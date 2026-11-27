@@ -8,7 +8,8 @@ RUN apk add --no-cache inotify-tools curl
 COPY pom.xml .
 COPY src ./src
 COPY docker/dev-run.sh /usr/local/bin/dev-run.sh
-RUN chmod +x /usr/local/bin/dev-run.sh
+# Strip CR so Windows (CRLF) checkouts still run under Alpine/Linux.
+RUN sed -i 's/\r$//' /usr/local/bin/dev-run.sh && chmod +x /usr/local/bin/dev-run.sh
 
 EXPOSE 8080 8081
 
