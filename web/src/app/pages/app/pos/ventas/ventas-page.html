@@ -91,7 +91,8 @@
         }
       </button>
     </div>
-    <div class="responsive-table rounded-xl border ui-panel">
+
+    <div class="hidden responsive-table rounded-xl border ui-panel md:block">
       <table class="w-full text-sm">
         <thead class="border-b border-outline-variant/20 bg-surface-container-low">
           <tr>
@@ -99,20 +100,13 @@
             <th class="px-4 py-3 text-left">Fecha</th>
             <th class="px-4 py-3 text-left">Cajero</th>
             <th class="px-4 py-3 text-right">Total</th>
+            <th class="px-4 py-3 text-right"><span class="sr-only">Detalle</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-outline-variant/15">
           @for (s of sales(); track s.saleId) {
-            <tr>
-              <td class="px-4 py-3 font-mono">
-                <button
-                  type="button"
-                  class="font-semibold text-primary"
-                  (click)="toggleDetails(s.saleId)"
-                >
-                  {{ s.folio }}
-                </button>
-              </td>
+            <tr class="hover:bg-surface-container-low/80">
+              <td class="px-4 py-3 font-mono font-semibold text-on-surface">{{ s.folio }}</td>
               <td class="px-4 py-3">{{ formatDateTime(s.occurredAt) }}</td>
               <td class="px-4 py-3">{{ operatorLabel(s.cashierOperatorId) }}</td>
               <td class="px-4 py-3 text-right tabular-nums">
@@ -126,61 +120,116 @@
                   </span>
                 }
               </td>
+              <td class="px-4 py-3 text-right">
+                <button
+                  type="button"
+                  class="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-semibold text-primary hover:bg-primary/10"
+                  (click)="openSaleDetail(s.saleId)"
+                  [attr.aria-haspopup]="'dialog'"
+                  [attr.aria-label]="'Ver detalle del ticket ' + s.folio"
+                >
+                  <span class="material-symbols-outlined text-base" aria-hidden="true">receipt_long</span>
+                  Ver detalle
+                </button>
+              </td>
             </tr>
-            @if (expandedSaleId() === s.saleId) {
-              <tr>
-                <td colspan="4" class="bg-surface-container-low px-4 py-3">
-                  <div class="space-y-2 font-sans text-xs text-on-surface-variant">
-                    @if (s.discountCentavos > 0) {
-                      <dl class="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-                        <div class="flex justify-between gap-3">
-                          <dt>Subtotal (bruto)</dt>
-                          <dd class="tabular-nums text-on-surface">{{ formatCentavos(s.grossCentavos) }}</dd>
-                        </div>
-                        <div class="flex justify-between gap-3">
-                          <dt>Descuento · {{ discountModeLabel(s.discountMode) }}</dt>
-                          <dd class="tabular-nums text-on-surface">−{{ formatCentavos(s.discountCentavos) }}</dd>
-                        </div>
-                        <div class="flex justify-between gap-3">
-                          <dt>Motivo</dt>
-                          <dd class="text-on-surface">{{ s.discountReason || '—' }}</dd>
-                        </div>
-                        <div class="flex justify-between gap-3">
-                          <dt>Total cobrado</dt>
-                          <dd class="tabular-nums font-semibold text-on-surface">
-                            {{ formatCentavos(s.totalCentavos) }}
-                          </dd>
-                        </div>
-                        <div class="flex justify-between gap-3 sm:col-span-2">
-                          <dt>Autorizó</dt>
-                          <dd class="text-on-surface">{{ operatorLabel(s.discountAuthorizedByOperatorId) }}</dd>
-                        </div>
-                      </dl>
-                    }
-                    @for (line of s.lines ?? []; track line.lineId) {
-                      <div>
-                        <span class="font-medium text-on-surface">{{ line.productName }}</span>
-                        · {{ formatCentavos(line.subtotalCentavos) }}
-                        @if (line.unitCostCentavos != null) {
-                          · Costo unitario {{ formatCentavos(line.unitCostCentavos) }}
-                        }
-                        @if (line.lineType === 'OPEN_AMOUNT') {
-                          <span class="ui-badge-warning">Abierto</span>
-                        }
-                        @if (line.lineType === 'PENDING_CATALOG') {
-                          <span class="ui-badge-warning">Sin catalogar</span>
-                        }
-                      </div>
-                    }
-                  </div>
-                </td>
-              </tr>
-            }
           }
         </tbody>
       </table>
     </div>
+
+    <div class="space-y-3 md:hidden" data-testid="ventas-mobile-list">
+      @for (s of sales(); track s.saleId) {
+        <article class="ui-panel rounded-xl p-4">
+          <div class="flex min-w-0 flex-col gap-1">
+            <div class="flex items-start justify-between gap-3">
+              <span class="font-mono font-semibold text-on-surface">{{ s.folio }}</span>
+              <span class="shrink-0 tabular-nums font-medium text-on-surface">{{
+                formatCentavos(s.totalCentavos)
+              }}</span>
+            </div>
+            <p class="text-xs text-on-surface-variant">{{ formatDateTime(s.occurredAt) }}</p>
+            <p class="text-sm text-on-surface-variant">{{ operatorLabel(s.cashierOperatorId) }}</p>
+            @if (s.discountCentavos > 0) {
+              <span
+                [class]="discountBadgeClass(s.discountMode) + ' mt-1 inline-flex w-fit rounded px-1.5 py-0.5 text-xs font-medium'"
+              >
+                {{ discountModeLabel(s.discountMode) }}
+                · −{{ formatCentavos(s.discountCentavos) }}
+              </span>
+            }
+          </div>
+          <button
+            type="button"
+            class="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-surface-container px-3 text-sm font-semibold text-primary"
+            (click)="openSaleDetail(s.saleId)"
+            [attr.aria-haspopup]="'dialog'"
+            [attr.aria-label]="'Ver detalle del ticket ' + s.folio"
+          >
+            <span class="material-symbols-outlined text-base" aria-hidden="true">receipt_long</span>
+            Ver detalle
+          </button>
+        </article>
+      }
+    </div>
   </app-data-state>
+
+  @if (selectedSale(); as sale) {
+    <div
+      class="fixed inset-0 z-50 flex items-stretch justify-center overflow-hidden p-0 sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="venta-ticket-titulo"
+      data-testid="sale-ticket-modal"
+    >
+      <div
+        class="absolute inset-0 bg-black/40 backdrop-blur-sm max-sm:hidden"
+        (click)="closeSaleDetail()"
+      ></div>
+      <div
+        class="relative z-10 flex h-dvh max-h-dvh min-h-0 w-full flex-col bg-surface-container-lowest sm:h-auto sm:max-h-[min(92dvh,40rem)] sm:max-w-md sm:rounded-2xl"
+      >
+        <header
+          class="flex shrink-0 items-start justify-between gap-3 border-b border-outline-variant/20 px-4 py-3 sm:px-5 sm:py-4"
+        >
+          <div class="flex min-w-0 items-start gap-2">
+            <span
+              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10"
+            >
+              <span class="material-symbols-outlined text-base text-primary" aria-hidden="true"
+                >receipt_long</span
+              >
+            </span>
+            <div class="min-w-0">
+              <h2 id="venta-ticket-titulo" class="font-headline text-base font-bold text-on-surface">
+                Ticket de venta
+              </h2>
+              <p class="truncate font-mono text-xs text-on-surface-variant">{{ sale.folio }}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container"
+            aria-label="Cerrar"
+            (click)="closeSaleDetail()"
+          >
+            <span class="material-symbols-outlined text-xl" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <div
+          class="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5 sm:px-5 sm:py-4"
+        >
+          <div class="mx-auto my-auto w-full max-w-sm">
+            <ng-container
+              [ngTemplateOutlet]="receiptDetail"
+              [ngTemplateOutletContext]="{ $implicit: sale }"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
   @if (metadata(); as pageInfo) {
     <div
       class="flex flex-col gap-3 px-2 py-3 text-sm text-on-surface-variant sm:flex-row sm:items-center sm:justify-between"
@@ -254,3 +303,71 @@
     }
   </section>
 </div>
+
+<ng-template #receiptDetail let-sale>
+  <div
+    class="mx-auto max-w-sm space-y-3 rounded-xl bg-surface-container-lowest px-4 py-4 text-sm text-on-surface"
+    data-testid="sale-receipt"
+  >
+    <header class="space-y-1 border-b border-dashed border-outline-variant/30 pb-3 text-center">
+      <p class="font-mono text-base font-bold tracking-wide">{{ sale.folio }}</p>
+      <p class="text-xs text-on-surface-variant">{{ formatDateTime(sale.occurredAt) }}</p>
+      <p class="text-xs text-on-surface-variant">Cajero: {{ operatorLabel(sale.cashierOperatorId) }}</p>
+    </header>
+
+    <ul class="space-y-2">
+      @for (line of sale.lines ?? []; track line.lineId) {
+        <li class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-medium text-on-surface">{{ line.productName }}</p>
+            @if (line.quantity !== 1) {
+              <p class="text-xs text-on-surface-variant">×{{ line.quantity }}</p>
+            }
+            <div class="mt-0.5 flex flex-wrap gap-1">
+              @if (line.lineType === 'OPEN_AMOUNT') {
+                <span class="ui-badge-warning rounded px-1.5 py-0.5 text-xs">Abierto</span>
+              }
+              @if (line.lineType === 'PENDING_CATALOG') {
+                <span class="ui-badge-warning rounded px-1.5 py-0.5 text-xs">Sin catalogar</span>
+              }
+            </div>
+          </div>
+          <span class="shrink-0 tabular-nums text-on-surface">{{
+            formatCentavos(line.subtotalCentavos)
+          }}</span>
+        </li>
+      }
+    </ul>
+
+    <div class="space-y-1.5 border-t border-dashed border-outline-variant/30 pt-3">
+      @if (sale.discountCentavos > 0) {
+        <div class="flex justify-between gap-3 text-on-surface-variant">
+          <span>Subtotal</span>
+          <span class="tabular-nums">{{ formatCentavos(sale.grossCentavos) }}</span>
+        </div>
+        <div class="flex items-start justify-between gap-3 text-on-surface-variant">
+          <span class="flex min-w-0 flex-wrap items-center gap-2">
+            Descuento
+            <span
+              [class]="discountBadgeClass(sale.discountMode) + ' inline-flex rounded px-1.5 py-0.5 text-xs font-medium'"
+            >
+              {{ discountModeLabel(sale.discountMode) }}
+            </span>
+          </span>
+          <span class="shrink-0 tabular-nums">−{{ formatCentavos(sale.discountCentavos) }}</span>
+        </div>
+        <p class="text-xs text-on-surface-variant">
+          Motivo: <span class="text-on-surface">{{ sale.discountReason || '—' }}</span>
+        </p>
+        <p class="text-xs text-on-surface-variant">
+          Autorizó:
+          <span class="text-on-surface">{{ operatorLabel(sale.discountAuthorizedByOperatorId) }}</span>
+        </p>
+      }
+      <div class="flex justify-between gap-3 pt-1 font-semibold text-on-surface">
+        <span>Total</span>
+        <span class="tabular-nums">{{ formatCentavos(sale.totalCentavos) }}</span>
+      </div>
+    </div>
+  </div>
+</ng-template>

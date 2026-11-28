@@ -1,4 +1,5 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, finalize, map, Observable, of, switchMap } from 'rxjs';
 
@@ -44,6 +45,7 @@ export function posSalesIncludeFilter(kind: PosSalesIncludeKind): Pick<
 @Component({
   selector: 'app-ventas-page',
   imports: [
+    NgTemplateOutlet,
     PageHeaderComponent,
     DataStateComponent,
     FormsModule,
@@ -83,10 +85,25 @@ export class VentasPageComponent implements OnInit {
   includeKind: PosSalesIncludeKind = 'all';
   /** `true` = más recientes primero (API `recent`). */
   readonly salesNewestFirst = signal(true);
-  readonly expandedSaleId = signal<string | null>(null);
+  /** Sale opened in the ticket modal; `null` when closed. */
+  readonly selectedSaleId = signal<string | null>(null);
+  readonly selectedSale = computed(
+    () => this.sales().find((sale) => sale.saleId === this.selectedSaleId()) ?? null,
+  );
 
-  toggleDetails(saleId: string): void {
-    this.expandedSaleId.update((current) => (current === saleId ? null : saleId));
+  openSaleDetail(saleId: string): void {
+    this.selectedSaleId.set(saleId);
+  }
+
+  closeSaleDetail(): void {
+    this.selectedSaleId.set(null);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.selectedSaleId() != null) {
+      this.closeSaleDetail();
+    }
   }
 
   toggleSalesOrder(): void {
@@ -143,6 +160,7 @@ export class VentasPageComponent implements OnInit {
 
     this.error.set(null);
     this.page.set(0);
+    this.selectedSaleId.set(null);
     this.loading.set(true);
     const narrowing = this.isNarrowed();
     const from = localDateTimeToInstant(this.dateTimeFrom);
@@ -190,6 +208,7 @@ export class VentasPageComponent implements OnInit {
   private cargarPagina(): void {
     const hqId = this.selectedHeadquarterId;
     if (hqId == null) return;
+    this.selectedSaleId.set(null);
     const from = localDateTimeToInstant(this.dateTimeFrom);
     const to = localDateTimeToExclusiveEndInstant(this.dateTimeTo);
     this.posAdmin.reportSales(this.salesQueryParams(hqId, from, to, this.page())).subscribe({
