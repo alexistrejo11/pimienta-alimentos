@@ -12,6 +12,7 @@ test.describe('Dashboard operaciones', () => {
     });
     await page.goto('/app/ops/dashboard');
     await expect(page.getByRole('heading', { name: 'Operaciones' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Sede activa' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Punto de venta — hoy' })).toBeVisible();
     await expect(page.getByRole('main').getByText('Gastos operativos', { exact: true })).toBeVisible();
     await expect(page.getByRole('main').getByRole('heading', { name: 'Inventario' })).toBeVisible();
@@ -24,6 +25,10 @@ test.describe('Dashboard operaciones', () => {
     });
     await page.goto('/app/ops/dashboard');
     await expect(page.getByRole('main').getByRole('heading', { name: 'Inventario' })).toBeVisible();
+    // Single assigned sede → read-only badge (no switcher select).
+    // Desktop ops bar + mobile header both mount the switcher; assert the desktop context.
+    await expect(page.getByLabel('Contexto de sede').getByLabel('Sede activa')).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Sede activa' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Punto de venta — hoy' })).toHaveCount(0);
     await expect(page.getByText('Ventas', { exact: true })).toHaveCount(0);
   });

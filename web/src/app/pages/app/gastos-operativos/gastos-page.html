@@ -18,16 +18,6 @@
     </div>
   } @else {
     <div class="flex flex-wrap items-end gap-4">
-      @if (showHeadquarterFilter()) {
-        <app-headquarter-select
-          class="max-w-xs"
-          label="Sede"
-          [catalog]="canManageOperatingExpenses() ? 'all' : 'assigned'"
-          [allowAll]="canManageOperatingExpenses()"
-          [value]="selectedHeadquarterId"
-          (valueChange)="onHeadquarterChange($event)"
-        />
-      }
       @if (canManageOperatingExpenses()) {
         <div class="flex flex-col gap-1 text-sm">
           <span class="font-medium">Rango</span>

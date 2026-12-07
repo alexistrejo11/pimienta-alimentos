@@ -1,0 +1,33 @@
+@if (branch.loading() && branch.availableSedes().length === 0) {
+  <p class="text-xs text-on-surface-variant">Cargando sede…</p>
+} @else if (branch.isUnassignedStaff()) {
+  <p class="text-xs font-medium text-on-surface-variant">Sin sede asignada</p>
+} @else if (branch.availableSedes().length === 0) {
+  <p class="text-xs text-on-surface-variant">No hay sedes disponibles</p>
+} @else if (!branch.canSwitch()) {
+  <div class="flex min-w-0 items-center gap-2" aria-label="Sede activa">
+    <span class="material-symbols-outlined shrink-0 text-base text-on-surface-variant" aria-hidden="true"
+      >store</span
+    >
+    <div class="min-w-0">
+      <p class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Sede</p>
+      <p class="truncate text-sm font-semibold text-on-surface">{{ branch.sedeName() }}</p>
+    </div>
+  </div>
+} @else {
+  <label class="flex min-w-0 items-center gap-2 text-sm">
+    <span class="material-symbols-outlined shrink-0 text-base text-on-surface-variant" aria-hidden="true"
+      >store</span
+    >
+    <span class="sr-only">Sede activa</span>
+    <select
+      class="max-w-[12rem] truncate rounded-lg border border-outline-variant/30 bg-surface-container px-2.5 py-1.5 text-sm font-semibold text-on-surface sm:max-w-[16rem]"
+      [ngModel]="branch.sedeId()"
+      (ngModelChange)="onSelect($event)"
+    >
+      @for (sede of branch.availableSedes(); track sede.id) {
+        <option [ngValue]="sede.id">{{ sede.name }}</option>
+      }
+    </select>
+  </label>
+}

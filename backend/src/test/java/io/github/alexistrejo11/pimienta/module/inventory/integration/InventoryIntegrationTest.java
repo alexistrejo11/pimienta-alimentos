@@ -12,7 +12,12 @@ import io.github.alexistrejo11.pimienta.module.account.user.core.domain.enums.Ac
 import io.github.alexistrejo11.pimienta.module.account.user.core.domain.enums.Role;
 import io.github.alexistrejo11.pimienta.module.account.user.infrastructure.adapter.out.persistence.UserJpaEntity;
 import io.github.alexistrejo11.pimienta.module.account.user.infrastructure.adapter.out.persistence.UserJpaRepository;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -780,6 +785,80 @@ class InventoryIntegrationTest {
         .perform(AccountTestRequests.getBearer("/api/v1/inventory/items/" + itemId, token))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.errorCode").value("ITEM_NOT_FOUND"));
+  }
+
+  @Test
+  void movements_searchByHeadquarterId_filtersToRequestedBranch() throws Exception {
+    TokenPair admin = obtainToken(Set.of(Role.ADMIN));
+    long hq1 = createHeadquarter(admin.token(), "MOV-HQ1-" + UUID.randomUUID());
+    long hq2 = createHeadquarter(admin.token(), "MOV-HQ2-" + UUID.randomUUID());
+    putPosSettings(admin.token(), hq1);
+    putPosSettings(admin.token(), hq2);
+    long loc1 = findPosLocationId(admin.token(), hq1);
+    long loc2 = findPosLocationId(admin.token(), hq2);
+
+    long item1 = createItem(admin.token(), "SKU-MOV1-" + UUID.randomUUID(), "Mov item 1");
+    long item2 = createItem(admin.token(), "SKU-MOV2-" + UUID.randomUUID(), "Mov item 2");
+    createInitialStock(admin.token(), item1, loc1, 5);
+    createInitialStock(admin.token(), item2, loc2, 7);
+
+    MvcResult hq1Movements =
+        mockMvc
+            .perform(
+                AccountTestRequests.getBearer(
+                    "/api/v1/inventory/movements?headquarterId=" + hq1 + "&page=0&size=50",
+                    admin.token()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items").isArray())
+            .andExpect(jsonPath("$.items.length()").value(greaterThanOrEqualTo(1)))
+            .andReturn();
+
+    MvcResult hq2Movements =
+        mockMvc
+            .perform(
+                AccountTestRequests.getBearer(
+                    "/api/v1/inventory/movements?headquarterId=" + hq2 + "&page=0&size=50",
+                    admin.token()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items").isArray())
+            .andExpect(jsonPath("$.items.length()").value(greaterThanOrEqualTo(1)))
+            .andReturn();
+
+    List<Number> hq1Dest =
+        JsonPath.read(hq1Movements.getResponse().getContentAsString(), "$.items[*].destinationLocationId");
+    List<Number> hq2Dest =
+        JsonPath.read(hq2Movements.getResponse().getContentAsString(), "$.items[*].destinationLocationId");
+
+    assertFalse(hq1Dest.isEmpty());
+    assertFalse(hq2Dest.isEmpty());
+    assertTrue(
+        hq1Dest.stream().allMatch(id -> id != null && id.longValue() == loc1),
+        "hq1 movements must only use loc1");
+    assertTrue(
+        hq2Dest.stream().allMatch(id -> id != null && id.longValue() == loc2),
+        "hq2 movements must only use loc2");
+    assertTrue(hq1Dest.stream().noneMatch(id -> id != null && id.longValue() == loc2));
+    assertTrue(hq2Dest.stream().noneMatch(id -> id != null && id.longValue() == loc1));
+  }
+
+  @Test
+  void directorWithoutAssignment_canQueryMovementsForConcreteHeadquarter() throws Exception {
+    TokenPair admin = obtainToken(Set.of(Role.ADMIN));
+    long hq = createHeadquarter(admin.token(), "MOV-DIR-" + UUID.randomUUID());
+    putPosSettings(admin.token(), hq);
+    long loc = findPosLocationId(admin.token(), hq);
+    long itemId = createItem(admin.token(), "SKU-DIR-" + UUID.randomUUID(), "Director mov item");
+    createInitialStock(admin.token(), itemId, loc, 3);
+
+    TokenPair director = obtainToken(Set.of(Role.DIRECTOR));
+    mockMvc
+        .perform(
+            AccountTestRequests.getBearer(
+                "/api/v1/inventory/movements?headquarterId=" + hq + "&page=0&size=20",
+                director.token()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items").isArray())
+        .andExpect(jsonPath("$.items.length()").value(greaterThanOrEqualTo(1)));
   }
 
   @Test

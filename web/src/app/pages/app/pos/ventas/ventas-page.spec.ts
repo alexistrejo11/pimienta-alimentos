@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
@@ -5,22 +6,13 @@ import { NgTemplateOutlet } from '@angular/common';
 import { of } from 'rxjs';
 
 import { SessionContextService } from '../../../../core/auth/session-context.service';
+import { OpsBranchContextService } from '../../../../core/ops/ops-branch-context.service';
 import { posDiscountModeLabel } from '../../../../core/i18n/enum-labels';
 import type { PosSaleReportResponse } from '../../../../core/model/pos/pos.dto';
 import { PosAdminService } from '../../../../core/pos/pos-admin.service';
 import { DataStateComponent } from '../../../../shared/ui/data-state/data-state';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header';
 import { VentasPageComponent, posSalesIncludeFilter } from './ventas-page';
-
-@Component({
-  selector: 'app-headquarter-select',
-  template: '',
-})
-class StubHeadquarterSelect {
-  readonly label = input('Sede');
-  readonly value = input<number | number[] | null>(null);
-  readonly valueChange = output<number | number[] | null>();
-}
 
 @Component({
   selector: 'app-product-select',
@@ -86,29 +78,41 @@ describe('Ventas POS discount filter', () => {
   });
 });
 
-describe('VentasPageComponent receipt modal', () => {
+describe('VentasPageComponent', () => {
+  const sedeId = signal<number | null>(10);
+  const isUnassignedStaff = signal(false);
+  const ensureConcreteSede = vi.fn();
+  const reportSales = vi.fn(() => of({ items: [], metadata: null }));
+  const reportProducts = vi.fn(() => of({ items: [], metadata: { totalPages: 1 } }));
+  const listOperators = vi.fn(() => of({ items: [], metadata: null }));
+
   let fixture: ComponentFixture<VentasPageComponent>;
   let component: VentasPageComponent;
 
   beforeEach(async () => {
+    sedeId.set(10);
+    isUnassignedStaff.set(false);
+    ensureConcreteSede.mockClear();
+    reportSales.mockClear();
+    reportProducts.mockClear();
+    listOperators.mockClear();
+
     await TestBed.configureTestingModule({
       imports: [VentasPageComponent],
       providers: [
         {
           provide: SessionContextService,
           useValue: {
-            isAdmin: () => true,
-            activeHeadquarterId: () => null,
-            selectHeadquarter: () => undefined,
+            ensureLoaded: () => of({ userId: 1 }),
           },
         },
         {
+          provide: OpsBranchContextService,
+          useValue: { sedeId, isUnassignedStaff, ensureConcreteSede },
+        },
+        {
           provide: PosAdminService,
-          useValue: {
-            listOperators: () => of({ items: [], metadata: null }),
-            reportSales: () => of({ items: [], metadata: null }),
-            reportProducts: () => of({ items: [], metadata: { totalPages: 1 } }),
-          },
+          useValue: { listOperators, reportSales, reportProducts },
         },
       ],
     })
@@ -119,7 +123,6 @@ describe('VentasPageComponent receipt modal', () => {
             FormsModule,
             PageHeaderComponent,
             DataStateComponent,
-            StubHeadquarterSelect,
             StubProductSelect,
           ],
         },
@@ -128,10 +131,33 @@ describe('VentasPageComponent receipt modal', () => {
 
     fixture = TestBed.createComponent(VentasPageComponent);
     component = fixture.componentInstance;
+  });
+
+  it('loads reports for the concrete global sede and hides the branch selector', async () => {
+    fixture.detectChanges();
     await fixture.whenStable();
+
+    expect(ensureConcreteSede).toHaveBeenCalled();
+    expect(reportSales).toHaveBeenCalledWith(expect.objectContaining({ headquarterId: 10 }));
+    expect(fixture.nativeElement.querySelector('app-headquarter-select')).toBeNull();
+  });
+
+  it('reloads when the global sede changes', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    reportSales.mockClear();
+
+    sedeId.set(22);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(reportSales).toHaveBeenCalledWith(expect.objectContaining({ headquarterId: 22 }));
   });
 
   it('opens a modal receipt without costo unitario and pairs Motivo/Autorizó', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+
     const discounted = saleFixture({
       saleId: 'sale-discount',
       folio: 'F-DESC',
@@ -146,6 +172,7 @@ describe('VentasPageComponent receipt modal', () => {
     component.sales.set([discounted]);
     component.loading.set(false);
     component.openSaleDetail('sale-discount');
+    fixture.detectChanges();
     await fixture.whenStable();
 
     const root = fixture.nativeElement as HTMLElement;
@@ -162,10 +189,14 @@ describe('VentasPageComponent receipt modal', () => {
   });
 
   it('keeps basic sale lines without unit cost in the modal', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+
     const basic = saleFixture({ saleId: 'sale-basic', folio: 'F-BASIC' });
     component.sales.set([basic]);
     component.loading.set(false);
     component.openSaleDetail('sale-basic');
+    fixture.detectChanges();
     await fixture.whenStable();
 
     const modal = (fixture.nativeElement as HTMLElement).querySelector(
@@ -178,6 +209,7 @@ describe('VentasPageComponent receipt modal', () => {
     expect(text).not.toMatch(/Autorizó:/);
 
     component.closeSaleDetail();
+    fixture.detectChanges();
     await fixture.whenStable();
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('[data-testid="sale-ticket-modal"]'),

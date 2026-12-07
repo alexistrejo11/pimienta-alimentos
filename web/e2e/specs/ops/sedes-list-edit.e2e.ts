@@ -16,7 +16,7 @@ test.describe('Sedes listado y edición', () => {
     });
     await page.goto('/app/ops/sedes');
     await expect(page.getByRole('heading', { name: 'Sedes' })).toBeVisible();
-    await expect(page.getByText('Sede Centro')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sede Centro' })).toBeVisible();
     expect(mockApi.callsMatching('GET', '/headquarters/10').length).toBeGreaterThan(0);
   });
 

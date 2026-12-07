@@ -149,27 +149,34 @@ class AccountHeadquarterAccessIntegrationTest {
   }
 
   @Test
-  void directorCanReadSalesForAssignedHeadquarterOnly() throws Exception {
+  void directorWithoutAssignment_canOperateOnAnyConcreteHeadquarter() throws Exception {
     TokenPair admin = obtainToken(Set.of(Role.ADMIN));
     long hq1 = createHeadquarter(admin.token(), "ACL-DIR1-" + UUID.randomUUID());
     long hq2 = createHeadquarter(admin.token(), "ACL-DIR2-" + UUID.randomUUID());
+    putPosSettings(admin.token(), hq1);
+    putPosSettings(admin.token(), hq2);
     TokenPair director = obtainToken(Set.of(Role.DIRECTOR));
-    assignHeadquarters(admin.token(), director.userId(), hq1);
 
-    String own =
+    mockMvc
+        .perform(AccountTestRequests.getBearer("/api/v1/headquarters/" + hq2, director.token()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value((int) hq2));
+
+    mockMvc
+        .perform(
+            AccountTestRequests.getBearer(
+                "/api/v1/inventory/dashboard?headquarterId=" + hq2, director.token()))
+        .andExpect(status().isOk());
+
+    String salesHq1 =
         "/api/v1/pos/admin/reports/sales?headquarterId=%d&from=2026-09-01T00:00:00Z&to=2026-09-30T00:00:00Z"
             .formatted(hq1);
-    String other =
+    String salesHq2 =
         "/api/v1/pos/admin/reports/sales?headquarterId=%d&from=2026-09-01T00:00:00Z&to=2026-09-30T00:00:00Z"
             .formatted(hq2);
 
-    mockMvc
-        .perform(AccountTestRequests.getBearer(own, director.token()))
-        .andExpect(status().isOk());
-    mockMvc
-        .perform(AccountTestRequests.getBearer(other, director.token()))
-        .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.errorCode").value("FORBIDDEN"));
+    mockMvc.perform(AccountTestRequests.getBearer(salesHq1, director.token())).andExpect(status().isOk());
+    mockMvc.perform(AccountTestRequests.getBearer(salesHq2, director.token())).andExpect(status().isOk());
   }
 
   @Test

@@ -1,9 +1,10 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 
 import { SessionContextService } from '../../../core/auth/session-context.service';
+import { OpsBranchContextService } from '../../../core/ops/ops-branch-context.service';
 import { clientZone } from '../../../core/i18n/client-zone';
 import {
   businessMonthToDate,
@@ -26,7 +27,6 @@ import {
 } from '../../../core/model/operating-expense/expense.dto';
 import type { PageMetadata } from '../../../core/model/common/pagination';
 import { DataStateComponent } from '../../../shared/ui/data-state/data-state';
-import { HeadquarterSelectComponent } from '../../../shared/ui/headquarter-select/headquarter-select';
 import { ListSearchFieldComponent } from '../../../shared/ui/list-search-field/list-search-field';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header';
 
@@ -44,13 +44,13 @@ interface ReceiptPreview {
     RouterLink,
     PageHeaderComponent,
     DataStateComponent,
-    HeadquarterSelectComponent,
     ListSearchFieldComponent,
   ],
   templateUrl: './gastos-page.html',
 })
 export class OperatingExpensesPageComponent implements OnInit {
   private readonly expenses = inject(OperatingExpenseService);
+  private readonly branch = inject(OpsBranchContextService);
   readonly session = inject(SessionContextService);
 
   readonly loading = signal(true);
@@ -61,6 +61,7 @@ export class OperatingExpensesPageComponent implements OnInit {
   readonly deletingId = signal<number | null>(null);
   readonly staffUnassigned = signal(false);
   readonly preview = signal<ReceiptPreview | null>(null);
+  readonly booted = signal(false);
   readonly formatMxn = formatMxn;
   readonly formatCompactDate = formatCompactDate;
   readonly categories = OPERATING_EXPENSE_CATEGORIES;
@@ -72,7 +73,6 @@ export class OperatingExpensesPageComponent implements OnInit {
     { id: 'month', label: 'Este mes' },
   ];
 
-  selectedHeadquarterId: number | null = null;
   fromDate = '';
   toDate = '';
   activePreset: ExpenseDatePreset | null = null;
@@ -84,39 +84,37 @@ export class OperatingExpensesPageComponent implements OnInit {
 
   readonly canManageOperatingExpenses = this.session.canManageOperatingExpenses;
 
+  constructor() {
+    effect(() => {
+      if (!this.booted()) return;
+      const id = this.branch.sedeId();
+      if (id == null) return;
+      untracked(() => {
+        this.page = 0;
+        this.cargar(id);
+      });
+    });
+  }
+
   ngOnInit(): void {
     this.session.ensureLoaded().subscribe({
       next: () => {
-        if (!this.canManageOperatingExpenses()) {
-          const assigned = this.session.assignedHeadquarterIds();
-          if (assigned.length === 0) {
-            this.staffUnassigned.set(true);
-            this.loading.set(false);
-            return;
-          }
-          if (assigned.length === 1) {
-            this.selectedHeadquarterId = assigned[0];
-          } else {
-            const active = this.session.activeHeadquarterId();
-            this.selectedHeadquarterId = active != null && assigned.includes(active) ? active : assigned[0];
-          }
-        } else {
-          const active = this.session.activeHeadquarterId();
-          if (active != null) this.selectedHeadquarterId = active;
+        this.branch.ensureConcreteSede();
+        if (this.branch.isUnassignedStaff()) {
+          this.staffUnassigned.set(true);
+          this.loading.set(false);
+          return;
+        }
+        if (this.canManageOperatingExpenses()) {
           const today = businessToday(new Date(), clientZone());
           this.fromDate = today;
           this.toDate = today;
           this.activePreset = 'today';
         }
-        this.cargar();
+        this.booted.set(true);
       },
       error: () => this.loading.set(false),
     });
-  }
-
-  showHeadquarterFilter(): boolean {
-    if (this.canManageOperatingExpenses()) return true;
-    return this.session.assignedHeadquarterIds().length > 1;
   }
 
   pageTitle(): string {
@@ -135,12 +133,6 @@ export class OperatingExpensesPageComponent implements OnInit {
 
   conceptTitle(row: OperatingExpenseResponse): string {
     return row.notes ? `${row.concept} — ${row.notes}` : row.concept;
-  }
-
-  onHeadquarterChange(id: number | number[] | null): void {
-    this.selectedHeadquarterId = typeof id === 'number' ? id : null;
-    this.page = 0;
-    this.cargar();
   }
 
   onDateChange(): void {
@@ -206,14 +198,14 @@ export class OperatingExpensesPageComponent implements OnInit {
     this.preview.set({ urls: current.urls, index });
   }
 
-  cargar(): void {
-    if (this.staffUnassigned()) return;
+  cargar(headquarterId = this.branch.sedeId()): void {
+    if (this.staffUnassigned() || headquarterId == null) return;
     const seq = ++this.loadSeq;
     this.error.set(null);
     this.loading.set(true);
     const managed = this.canManageOperatingExpenses();
     const filters = {
-      headquarterId: this.selectedHeadquarterId ?? undefined,
+      headquarterId,
       search: this.searchApplied,
       from: managed && this.fromDate ? this.fromDate : undefined,
       to: managed && this.toDate ? this.toDate : undefined,

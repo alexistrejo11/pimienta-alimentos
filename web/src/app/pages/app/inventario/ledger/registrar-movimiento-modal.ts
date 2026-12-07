@@ -1,14 +1,13 @@
-import { Component, HostListener, computed, inject, OnInit, output, signal } from '@angular/core';
+import { Component, HostListener, inject, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 
 import { SessionContextService } from '../../../../core/auth/session-context.service';
-import { HeadquarterLookupService } from '../../../../core/headquarters/headquarter-lookup.service';
+import { OpsBranchContextService } from '../../../../core/ops/ops-branch-context.service';
 import { parseApiError, type ParsedApiError } from '../../../../core/http/parse-api-error';
 import { InventoryService } from '../../../../core/inventory/inventory.service';
 import type { ItemResponse, StorageLocationResponse } from '../../../../core/model/inventory/inventory.dto';
 import type { StaffExitReason } from '../../../../core/model/inventory/inventory.enums';
-import { HeadquarterSelectComponent } from '../../../../shared/ui/headquarter-select/headquarter-select';
 import { ItemSelectComponent } from '../../../../shared/ui/item-select/item-select';
 
 type MovementKind = 'entry' | 'exit' | 'adjustment';
@@ -18,13 +17,13 @@ const STAFF_EXIT_REASONS: StaffExitReason[] = ['WASTE', 'WITHDRAWAL'];
 
 @Component({
   selector: 'app-registrar-movimiento-modal',
-  imports: [FormsModule, HeadquarterSelectComponent, ItemSelectComponent],
+  imports: [FormsModule, ItemSelectComponent],
   templateUrl: './registrar-movimiento-modal.html',
 })
 export class RegistrarMovimientoModalComponent implements OnInit {
   private readonly session = inject(SessionContextService);
+  private readonly branch = inject(OpsBranchContextService);
   private readonly inventory = inject(InventoryService);
-  private readonly hqLookup = inject(HeadquarterLookupService);
 
   readonly cerrar = output<void>();
   readonly registrado = output<string>();
@@ -38,9 +37,6 @@ export class RegistrarMovimientoModalComponent implements OnInit {
   readonly isAdmin = this.session.isAdmin;
   readonly exitReasons = STAFF_EXIT_REASONS;
 
-  readonly needsHeadquarter = computed(() => this.kind() !== 'adjustment');
-
-  selectedHeadquarterId: number | null = null;
   itemId: number | null = null;
   locationId: number | null = null;
   quantity = 1;
@@ -51,15 +47,8 @@ export class RegistrarMovimientoModalComponent implements OnInit {
   countedQuantity = 0;
   reason = '';
 
-  readonly effectiveHeadquarterId = computed(() =>
-    this.session.isAdmin() ? this.selectedHeadquarterId : this.session.activeHeadquarterId(),
-  );
-
   ngOnInit(): void {
-    void this.hqLookup.ensureLoaded();
-    if (!this.session.isAdmin()) {
-      this.selectedHeadquarterId = this.session.activeHeadquarterId();
-    }
+    this.branch.ensureConcreteSede();
     this.loadLocations();
   }
 
@@ -95,16 +84,6 @@ export class RegistrarMovimientoModalComponent implements OnInit {
     return reason === 'WASTE' ? 'Merma / Desperdicio' : 'Retiro';
   }
 
-  onHeadquarterChange(id: number | number[] | null): void {
-    this.selectedHeadquarterId = Array.isArray(id) ? (id[0] ?? null) : id;
-    this.session.selectHeadquarter(this.selectedHeadquarterId);
-    this.itemId = null;
-    this.locationId = null;
-    this.unitCost = 0;
-    this.error.set(null);
-    this.loadLocations();
-  }
-
   onItemChange(id: number | null): void {
     this.itemId = id;
   }
@@ -117,11 +96,7 @@ export class RegistrarMovimientoModalComponent implements OnInit {
   }
 
   loadLocations(): void {
-    if (this.kind() === 'adjustment') {
-      this.inventory.searchLocations({ page: 0, size: 100 }).subscribe((page) => this.locations.set(page.items));
-      return;
-    }
-    const hqId = this.effectiveHeadquarterId();
+    const hqId = this.branch.sedeId();
     if (hqId == null) {
       this.locations.set([]);
       return;
@@ -224,8 +199,8 @@ export class RegistrarMovimientoModalComponent implements OnInit {
   }
 
   private missingFields(): string | null {
-    if (this.needsHeadquarter() && this.session.isAdmin() && this.selectedHeadquarterId == null) {
-      return 'Selecciona la sede.';
+    if (this.branch.sedeId() == null) {
+      return 'No hay sede activa para registrar el movimiento.';
     }
     if (this.itemId == null) return 'Selecciona el artículo.';
     if (this.locationId == null) return 'Selecciona la ubicación.';

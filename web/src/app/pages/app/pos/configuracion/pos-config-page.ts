@@ -1,15 +1,15 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { SessionContextService } from '../../../../core/auth/session-context.service';
+import { OpsBranchContextService } from '../../../../core/ops/ops-branch-context.service';
 import { PosCatalogService } from '../../../../core/headquarters/pos-catalog.service';
 import { parseApiError, type ParsedApiError } from '../../../../core/http/parse-api-error';
 import type { PosSaleCategoryResponse, PosSettingsResponse } from '../../../../core/model/pos/pos.dto';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header';
 import { DataStateComponent } from '../../../../shared/ui/data-state/data-state';
-import { HeadquarterSelectComponent } from '../../../../shared/ui/headquarter-select/headquarter-select';
 
 export function openAmountSettingsValidator(control: AbstractControl): ValidationErrors | null {
   const enabled = control.get('allowOpenProducts')?.value === true;
@@ -36,21 +36,22 @@ function pesosToCentavos(pesos: number): number {
 
 @Component({
   selector: 'app-pos-config-page',
-  imports: [PageHeaderComponent, DataStateComponent, ReactiveFormsModule, HeadquarterSelectComponent, RouterLink],
+  imports: [PageHeaderComponent, DataStateComponent, ReactiveFormsModule, RouterLink],
   templateUrl: './pos-config-page.html',
 })
 export class PosConfigPageComponent implements OnInit {
   private readonly session = inject(SessionContextService);
+  readonly branch = inject(OpsBranchContextService);
   private readonly posCatalog = inject(PosCatalogService);
   private readonly fb = inject(FormBuilder);
 
-  readonly headquarterId = signal(0);
   readonly loading = signal(true);
   readonly saving = signal(false);
   readonly error = signal<ParsedApiError | null>(null);
   readonly settings = signal<PosSettingsResponse | null>(null);
   readonly saleCategories = signal<PosSaleCategoryResponse[]>([]);
-  readonly isAdmin = this.session.isAdmin;
+  readonly staffUnassigned = signal(false);
+  readonly booted = signal(false);
 
   readonly settingsForm = this.fb.nonNullable.group({
     currency: ['MXN', Validators.required],
@@ -71,32 +72,30 @@ export class PosConfigPageComponent implements OnInit {
 
   constructor() {
     this.settingsForm.addValidators(openAmountSettingsValidator);
+    effect(() => {
+      if (!this.booted()) return;
+      const id = this.branch.sedeId();
+      if (id == null) return;
+      untracked(() => {
+        this.settings.set(null);
+        this.cargar(id);
+      });
+    });
   }
 
   ngOnInit(): void {
     void this.session.ensureLoaded().subscribe({
       next: () => {
-        let id = Number(this.session.activeHeadquarterId() ?? 0);
-        if (id <= 0 && !this.session.isAdmin()) {
-          const assigned = this.session.assignedHeadquarterIds();
-          if (assigned.length > 0) {
-            id = assigned[0];
-            this.session.selectHeadquarter(id);
-          }
+        this.branch.ensureConcreteSede();
+        if (this.branch.isUnassignedStaff()) {
+          this.staffUnassigned.set(true);
+          this.loading.set(false);
+          return;
         }
-        this.headquarterId.set(id);
-        if (id > 0) this.cargar(id);
-        else this.loading.set(false);
+        this.booted.set(true);
       },
       error: () => this.loading.set(false),
     });
-  }
-
-  onHeadquarterChange(value: number | number[] | null): void {
-    if (typeof value !== 'number' || value === this.headquarterId()) return;
-    this.headquarterId.set(value);
-    this.settings.set(null);
-    this.cargar(value);
   }
 
   cargar(id: number): void {
@@ -144,11 +143,12 @@ export class PosConfigPageComponent implements OnInit {
 
   saveSettings(): void {
     if (this.saving()) return;
-    if (this.settingsForm.invalid || this.headquarterId() <= 0) return;
+    const id = this.branch.sedeId();
+    if (this.settingsForm.invalid || id == null) return;
     const v = this.settingsForm.getRawValue();
     this.saving.set(true);
     this.posCatalog
-      .updateSettings(this.headquarterId(), {
+      .updateSettings(id, {
         currency: v.currency,
         catalogStaleWarnHours: v.catalogStaleWarnHours,
         catalogStaleBlockHours: v.catalogStaleBlockHours,
@@ -217,12 +217,5 @@ export class PosConfigPageComponent implements OnInit {
 
   private sameCategory(left: string, right: string): boolean {
     return left.localeCompare(right, undefined, { sensitivity: 'base' }) === 0;
-  }
-
-  canAccess(): boolean {
-    const id = this.headquarterId();
-    if (id <= 0) return true;
-    if (this.session.isAdmin()) return true;
-    return this.session.assignedHeadquarterIds().includes(id);
   }
 }

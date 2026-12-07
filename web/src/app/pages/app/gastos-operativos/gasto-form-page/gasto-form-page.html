@@ -20,37 +20,6 @@
         <h2 class="font-headline mb-4 text-base font-bold text-on-surface">Datos del gasto</h2>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1.5">
-            @if (fixedHeadquarterLabel(); as sede) {
-              <span class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
-                >Sede</span
-              >
-              <p class="rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-2 text-sm">
-                {{ sede }}
-              </p>
-            } @else if (canManageOperatingExpenses()) {
-              <app-headquarter-select
-                label="Sede"
-                catalog="all"
-                [value]="form.controls.headquarterId.value"
-                (valueChange)="onHeadquarterChange($event)"
-              />
-            } @else {
-              <app-headquarter-select
-                label="Sede"
-                catalog="assigned"
-                [value]="form.controls.headquarterId.value"
-                (valueChange)="onHeadquarterChange($event)"
-              />
-            }
-            @if (form.controls.headquarterId.touched && form.controls.headquarterId.hasError('required')) {
-              <p class="ml-1 text-xs text-[var(--color-error)]">Requerido.</p>
-            }
-            @if (apiFieldMessage('headquarterId'); as m) {
-              <p class="ml-1 text-xs text-[var(--color-error)]">{{ m }}</p>
-            }
-          </div>
-
-          <div class="space-y-1.5">
             <label
               class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
               for="expense-amount"

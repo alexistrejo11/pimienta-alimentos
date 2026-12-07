@@ -1,9 +1,9 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { SessionContextService } from '../../../core/auth/session-context.service';
-import { HeadquarterLookupService } from '../../../core/headquarters/headquarter-lookup.service';
+import { OpsBranchContextService } from '../../../core/ops/ops-branch-context.service';
 import { InventoryService } from '../../../core/inventory/inventory.service';
 import { parseApiError, type ParsedApiError } from '../../../core/http/parse-api-error';
 import { inventoryStatusLabel, itemCategoryLabel } from '../../../core/i18n/enum-labels';
@@ -11,7 +11,6 @@ import type { GlobalInventoryResponse } from '../../../core/model/inventory/inve
 import type { InventoryStatus, ItemCategory } from '../../../core/model/inventory/inventory.enums';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header';
 import { DataStateComponent } from '../../../shared/ui/data-state/data-state';
-import { HeadquarterSelectComponent } from '../../../shared/ui/headquarter-select/headquarter-select';
 import { ListSearchFieldComponent } from '../../../shared/ui/list-search-field/list-search-field';
 
 @Component({
@@ -21,24 +20,40 @@ import { ListSearchFieldComponent } from '../../../shared/ui/list-search-field/l
     FormsModule,
     PageHeaderComponent,
     DataStateComponent,
-    HeadquarterSelectComponent,
     ListSearchFieldComponent,
   ],
   templateUrl: './inventario-page.html',
 })
 export class InventarioPageComponent implements OnInit {
   private readonly session = inject(SessionContextService);
+  private readonly branch = inject(OpsBranchContextService);
   private readonly inventory = inject(InventoryService);
-  private readonly hqLookup = inject(HeadquarterLookupService);
 
   readonly loading = signal(true);
   readonly error = signal<ParsedApiError | null>(null);
   readonly stock = signal<GlobalInventoryResponse[]>([]);
-  readonly metadata = signal<{ pageNumber: number; totalPages: number; totalElements: number; hasNext: boolean; hasPrevious: boolean } | null>(null);
-  readonly categories: ItemCategory[] = ['RAW_MATERIAL', 'FINISHED_GOOD', 'CONSUMABLE', 'SPARE_PART', 'PACKAGING', 'TOOL', 'MACHINE', 'FURNITURE', 'OTHER'];
+  readonly metadata = signal<{
+    pageNumber: number;
+    totalPages: number;
+    totalElements: number;
+    hasNext: boolean;
+    hasPrevious: boolean;
+  } | null>(null);
+  readonly staffUnassigned = signal(false);
+  readonly booted = signal(false);
+  readonly categories: ItemCategory[] = [
+    'RAW_MATERIAL',
+    'FINISHED_GOOD',
+    'CONSUMABLE',
+    'SPARE_PART',
+    'PACKAGING',
+    'TOOL',
+    'MACHINE',
+    'FURNITURE',
+    'OTHER',
+  ];
   readonly statuses: InventoryStatus[] = ['NORMAL', 'LOW_STOCK', 'OUT_OF_STOCK'];
 
-  selectedHeadquarterId: number | null = null;
   searchDraft = '';
   searchApplied = '';
   selectedCategory: ItemCategory | '' = '';
@@ -46,41 +61,35 @@ export class InventarioPageComponent implements OnInit {
   minCost: number | undefined;
   maxCost: number | undefined;
   page = 0;
-  private initialLoad = true;
 
   readonly inventoryStatusLabel = inventoryStatusLabel;
   readonly itemCategoryLabel = itemCategoryLabel;
 
-  readonly effectiveHeadquarterId = computed(() => {
-    if (this.session.isAdmin()) {
-      return this.selectedHeadquarterId;
-    }
-    return this.session.activeHeadquarterId();
-  });
-
-  ngOnInit(): void {
-    void this.hqLookup.ensureLoaded();
-    if (!this.session.isAdmin()) {
-      this.selectedHeadquarterId = this.session.activeHeadquarterId();
-      this.cargarStock();
-    } else {
-      this.loading.set(false);
-    }
+  constructor() {
+    effect(() => {
+      if (!this.booted()) return;
+      const id = this.branch.sedeId();
+      if (id == null) return;
+      untracked(() => {
+        this.page = 0;
+        this.cargarStock(id);
+      });
+    });
   }
 
-  onHeadquarterChange(id: number | number[] | null): void {
-    const hqId = Array.isArray(id) ? (id[0] ?? null) : id;
-    this.selectedHeadquarterId = hqId;
-    this.session.selectHeadquarter(hqId);
-    if (hqId == null) {
-      this.stock.set([]);
-      this.loading.set(false);
-      return;
-    }
-    if (this.initialLoad) {
-      this.initialLoad = false;
-    }
-    this.cargarStock();
+  ngOnInit(): void {
+    this.session.ensureLoaded().subscribe({
+      next: () => {
+        this.branch.ensureConcreteSede();
+        if (this.branch.isUnassignedStaff()) {
+          this.staffUnassigned.set(true);
+          this.loading.set(false);
+          return;
+        }
+        this.booted.set(true);
+      },
+      error: () => this.loading.set(false),
+    });
   }
 
   applySearch(term: string): void {
@@ -94,17 +103,27 @@ export class InventarioPageComponent implements OnInit {
     this.cargarStock();
   }
 
-  onFilterChange(): void { this.page = 0; this.cargarStock(); }
-  setPage(page: number): void { this.page = page; this.cargarStock(); }
+  onFilterChange(): void {
+    this.page = 0;
+    this.cargarStock();
+  }
 
-  cargarStock(): void {
-    const hqId = this.effectiveHeadquarterId();
+  setPage(page: number): void {
+    this.page = page;
+    this.cargarStock();
+  }
+
+  cargarStock(headquarterId = this.branch.sedeId()): void {
+    if (this.staffUnassigned() || headquarterId == null) {
+      this.loading.set(false);
+      return;
+    }
     this.error.set(null);
     this.loading.set(true);
     this.inventory
       .searchGlobalSummary({
         search: this.searchApplied,
-        headquarterId: hqId ?? undefined,
+        headquarterId,
         page: this.page,
         size: 20,
         category: this.selectedCategory || undefined,

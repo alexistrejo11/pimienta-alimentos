@@ -106,14 +106,6 @@
           <p class="rounded-lg bg-primary-fixed p-3 text-sm text-on-primary-fixed" role="alert">{{ err.message }}</p>
         }
 
-        @if (needsHeadquarter() && isAdmin()) {
-          <app-headquarter-select
-            label="Sede"
-            [value]="selectedHeadquarterId"
-            (valueChange)="onHeadquarterChange($event)"
-          />
-        }
-
         <app-item-select
           [value]="itemId"
           (valueChange)="onItemChange($event)"

@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, HostListener, inject, OnInit, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, finalize, map, Observable, of, switchMap } from 'rxjs';
 
 import { SessionContextService } from '../../../../core/auth/session-context.service';
+import { OpsBranchContextService } from '../../../../core/ops/ops-branch-context.service';
 import { posDiscountModeLabel } from '../../../../core/i18n/enum-labels';
 import { formatDateTime } from '../../../../core/i18n/format-date';
 import { PosAdminService } from '../../../../core/pos/pos-admin.service';
@@ -21,7 +22,6 @@ import type {
   PosSaleReportResponse,
 } from '../../../../core/model/pos/pos.dto';
 import type { PageMetadata } from '../../../../core/model/common/pagination';
-import { HeadquarterSelectComponent } from '../../../../shared/ui/headquarter-select/headquarter-select';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header';
 import { ProductSelectComponent } from '../../../../shared/ui/product-select/product-select';
 import { DataStateComponent } from '../../../../shared/ui/data-state/data-state';
@@ -49,7 +49,6 @@ export function posSalesIncludeFilter(kind: PosSalesIncludeKind): Pick<
     PageHeaderComponent,
     DataStateComponent,
     FormsModule,
-    HeadquarterSelectComponent,
     ProductSelectComponent,
   ],
   templateUrl: './ventas-page.html',
@@ -57,12 +56,15 @@ export function posSalesIncludeFilter(kind: PosSalesIncludeKind): Pick<
 export class VentasPageComponent implements OnInit {
   private readonly posAdmin = inject(PosAdminService);
   private readonly session = inject(SessionContextService);
+  private readonly branch = inject(OpsBranchContextService);
 
   readonly loading = signal(true);
   readonly error = signal<ParsedApiError | null>(null);
   readonly sales = signal<PosSaleReportResponse[]>([]);
   readonly metadata = signal<PageMetadata | null>(null);
   readonly page = signal(0);
+  readonly staffUnassigned = signal(false);
+  readonly booted = signal(false);
   readonly formatCentavos = formatCentavos;
   readonly formatDateTime = formatDateTime;
   readonly discountModeLabel = posDiscountModeLabel;
@@ -75,7 +77,6 @@ export class VentasPageComponent implements OnInit {
     [...this.productRows()].sort((a, b) => b.quantitySum - a.quantitySum),
   );
 
-  selectedHeadquarterId: number | null = null;
   /** Valores `datetime-local` (hora local del navegador). */
   dateTimeFrom = '';
   dateTimeTo = '';
@@ -90,6 +91,17 @@ export class VentasPageComponent implements OnInit {
   readonly selectedSale = computed(
     () => this.sales().find((sale) => sale.saleId === this.selectedSaleId()) ?? null,
   );
+
+  private operatorNames = new Map<number, string>();
+
+  constructor() {
+    effect(() => {
+      if (!this.booted()) return;
+      const id = this.branch.sedeId();
+      if (id == null) return;
+      untracked(() => this.cargar(id));
+    });
+  }
 
   openSaleDetail(saleId: string): void {
     this.selectedSaleId.set(saleId);
@@ -111,28 +123,22 @@ export class VentasPageComponent implements OnInit {
     this.cargar();
   }
 
-  private initialLoad = true;
-  private operatorNames = new Map<number, string>();
-
   ngOnInit(): void {
     this.dateTimeFrom = todayDateTimeLocalStart();
     this.dateTimeTo = todayDateTimeLocalEnd();
 
-    if (!this.session.isAdmin()) {
-      this.selectedHeadquarterId = this.session.activeHeadquarterId();
-      this.cargar();
-    } else {
-      this.loading.set(false);
-    }
-  }
-
-  onHeadquarterChange(value: number | number[] | null): void {
-    this.selectedHeadquarterId = typeof value === 'number' ? value : null;
-    this.session.selectHeadquarter(this.selectedHeadquarterId);
-    if (this.initialLoad && this.selectedHeadquarterId != null) {
-      this.initialLoad = false;
-      this.cargar();
-    }
+    this.session.ensureLoaded().subscribe({
+      next: () => {
+        this.branch.ensureConcreteSede();
+        if (this.branch.isUnassignedStaff()) {
+          this.staffUnassigned.set(true);
+          this.loading.set(false);
+          return;
+        }
+        this.booted.set(true);
+      },
+      error: () => this.loading.set(false),
+    });
   }
 
   discountBadgeClass(mode: string | null | undefined): string {
@@ -151,9 +157,8 @@ export class VentasPageComponent implements OnInit {
     return this.operatorNames.get(operatorId) ?? `Operador #${operatorId}`;
   }
 
-  cargar(): void {
-    const hqId = this.selectedHeadquarterId;
-    if (hqId == null) {
+  cargar(headquarterId = this.branch.sedeId()): void {
+    if (this.staffUnassigned() || headquarterId == null) {
       this.loading.set(false);
       return;
     }
@@ -166,7 +171,7 @@ export class VentasPageComponent implements OnInit {
     const from = localDateTimeToInstant(this.dateTimeFrom);
     const to = localDateTimeToExclusiveEndInstant(this.dateTimeTo);
 
-    this.posAdmin.listOperators({ headquarterId: hqId, page: 0, size: 200 }).subscribe({
+    this.posAdmin.listOperators({ headquarterId, page: 0, size: 200 }).subscribe({
       next: (ops) => {
         this.operatorNames = new Map(ops.items.map((op) => [op.id, op.displayName]));
       },
@@ -176,8 +181,8 @@ export class VentasPageComponent implements OnInit {
     });
 
     forkJoin({
-      sales: this.posAdmin.reportSales(this.salesQueryParams(hqId, from, to, this.page())),
-      products: this.fetchAllProductRows(hqId, from, to),
+      sales: this.posAdmin.reportSales(this.salesQueryParams(headquarterId, from, to, this.page())),
+      products: this.fetchAllProductRows(headquarterId, from, to),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -206,7 +211,7 @@ export class VentasPageComponent implements OnInit {
   }
 
   private cargarPagina(): void {
-    const hqId = this.selectedHeadquarterId;
+    const hqId = this.branch.sedeId();
     if (hqId == null) return;
     this.selectedSaleId.set(null);
     const from = localDateTimeToInstant(this.dateTimeFrom);

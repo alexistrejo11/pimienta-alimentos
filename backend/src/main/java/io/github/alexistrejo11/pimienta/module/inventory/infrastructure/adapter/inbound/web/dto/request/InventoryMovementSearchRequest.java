@@ -16,6 +16,7 @@ public class InventoryMovementSearchRequest extends PageableRequest {
   private MovementDirection direction;
   private Long itemId;
   private Long locationId;
+  private Long headquarterId;
   private String search;
   private ItemCategory category;
   private InventoryExitReason exitReason;
@@ -56,6 +57,14 @@ public class InventoryMovementSearchRequest extends PageableRequest {
 
   public void setLocationId(Long locationId) {
     this.locationId = locationId;
+  }
+
+  public Long getHeadquarterId() {
+    return headquarterId;
+  }
+
+  public void setHeadquarterId(Long headquarterId) {
+    this.headquarterId = headquarterId;
   }
 
   public String getSearch() { return search; }

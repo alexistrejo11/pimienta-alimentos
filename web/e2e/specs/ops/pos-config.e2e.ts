@@ -29,7 +29,8 @@ test.describe('POS configuración', () => {
 
     await page.goto('/app/ops/pos/configuracion');
     await expect(page.getByRole('heading', { name: 'Configuración de monto abierto' })).toBeVisible();
-    await page.getByRole('combobox', { name: 'Sede a configurar' }).selectOption({ label: 'Sede Centro' });
+    await expect(page.getByRole('combobox', { name: 'Sede a configurar' })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Sede activa' })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
     const put = mockApi.nextCall('PUT', '/headquarters/10/pos-settings');
     await page.getByRole('button', { name: 'Guardar políticas' }).click();

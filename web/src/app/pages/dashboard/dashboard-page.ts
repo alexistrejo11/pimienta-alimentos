@@ -1,9 +1,10 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, merge, of, Subject, switchMap, timer } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { SessionContextService } from '../../core/auth/session-context.service';
+import { OpsBranchContextService } from '../../core/ops/ops-branch-context.service';
 import { InventoryService } from '../../core/inventory/inventory.service';
 import type { InventoryDashboardResponse } from '../../core/model/inventory/inventory.dto';
 import {
@@ -17,7 +18,6 @@ import { clientZone } from '../../core/i18n/client-zone';
 import { formatDateTime } from '../../core/i18n/format-date';
 import { businessToday, formatMxn } from '../../core/operating-expenses/business-date';
 import { PosAdminService } from '../../core/pos/pos-admin.service';
-import { HeadquarterSelectComponent } from '../../shared/ui/headquarter-select/headquarter-select';
 
 interface PosTotals {
   salesCentavos: number;
@@ -49,7 +49,7 @@ const EMPTY_POS: PosTotals = {
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [HeadquarterSelectComponent, RouterLink],
+  imports: [RouterLink],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.css',
 })
@@ -57,6 +57,7 @@ export class DashboardPageComponent implements OnInit {
   private readonly posAdmin = inject(PosAdminService);
   private readonly expenses = inject(OperatingExpenseService);
   private readonly inventory = inject(InventoryService);
+  readonly branch = inject(OpsBranchContextService);
   readonly session = inject(SessionContextService);
 
   readonly posLoading = signal(false);
@@ -73,8 +74,9 @@ export class DashboardPageComponent implements OnInit {
   readonly inventoryLoading = signal(false);
   readonly inventoryError = signal<ParsedApiError | null>(null);
   readonly inventoryDash = signal<InventoryDashboardResponse | null>(null);
+  readonly staffUnassigned = signal(false);
+  readonly booted = signal(false);
 
-  readonly isAdmin = this.session.isAdmin;
   readonly canViewPosFinancials = this.session.canViewPosFinancials;
   readonly formatCentavos = formatCentavos;
   readonly formatMxn = formatMxn;
@@ -83,25 +85,28 @@ export class DashboardPageComponent implements OnInit {
   private readonly refresh$ = new Subject<void>();
   private pollingStarted = false;
 
+  constructor() {
+    effect(() => {
+      if (!this.booted()) return;
+      const id = this.branch.sedeId();
+      if (id == null) return;
+      untracked(() => this.refresh$.next());
+    });
+  }
+
   ngOnInit(): void {
     void this.session.ensureLoaded().subscribe({
       next: () => {
-        this.ensureStaffHeadquarter();
+        this.branch.ensureConcreteSede();
+        if (this.branch.isUnassignedStaff()) {
+          this.staffUnassigned.set(true);
+          return;
+        }
+        this.booted.set(true);
         this.startPolling();
       },
       error: () => this.startPolling(),
     });
-  }
-
-  /** Staff OPS: fija sede activa desde asignación cuando no hay selector en header. */
-  private ensureStaffHeadquarter(): void {
-    if (this.session.isAdmin()) return;
-    if (this.session.activeHeadquarterId() != null) return;
-    const assigned = this.session.assignedHeadquarterIds();
-    if (assigned.length > 0) {
-      this.session.selectHeadquarter(assigned[0]);
-      this.refresh$.next();
-    }
   }
 
   reload(): void {
@@ -110,11 +115,6 @@ export class DashboardPageComponent implements OnInit {
 
   formatStockValue(value: number): string {
     return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(value);
-  }
-
-  onHeadquarterChange(id: number | number[] | null): void {
-    this.session.selectHeadquarter(typeof id === 'number' ? id : null);
-    this.refresh$.next();
   }
 
   private startPolling(): void {
@@ -128,7 +128,8 @@ export class DashboardPageComponent implements OnInit {
     ticks$
       .pipe(
         switchMap(() => {
-          if (!this.session.canViewPosFinancials()) {
+          const hqId = this.branch.sedeId();
+          if (!this.session.canViewPosFinancials() || hqId == null) {
             this.posLoading.set(false);
             this.posTotals.set(EMPTY_POS);
             this.hasPosRows.set(false);
@@ -139,14 +140,12 @@ export class DashboardPageComponent implements OnInit {
           this.posError.set(null);
           this.posLoading.set(true);
           const range = todayInstantRange();
-          return this.posAdmin
-            .reportSummary(this.session.activeHeadquarterId() ?? undefined, range.from, range.to)
-            .pipe(
-              catchError((err: unknown) => {
-                this.posError.set(parseApiError(err));
-                return of(null);
-              }),
-            );
+          return this.posAdmin.reportSummary(hqId, range.from, range.to).pipe(
+            catchError((err: unknown) => {
+              this.posError.set(parseApiError(err));
+              return of(null);
+            }),
+          );
         }),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -160,14 +159,14 @@ export class DashboardPageComponent implements OnInit {
     ticks$
       .pipe(
         switchMap(() => {
-          if (!this.session.canViewPosFinancials()) {
+          const hqId = this.branch.sedeId();
+          if (!this.session.canViewPosFinancials() || hqId == null) {
             return of(null);
           }
           this.expenseError.set(null);
           this.expenseLoading.set(true);
           const day = businessToday(new Date(), clientZone());
-          const headquarterId = this.session.activeHeadquarterId() ?? undefined;
-          return this.expenses.summary({ headquarterId, from: day, to: day }).pipe(
+          return this.expenses.summary({ headquarterId: hqId, from: day, to: day }).pipe(
             catchError((err: unknown) => {
               this.expenseError.set(parseApiError(err));
               return of(null);
@@ -184,9 +183,15 @@ export class DashboardPageComponent implements OnInit {
     ticks$
       .pipe(
         switchMap(() => {
+          const hqId = this.branch.sedeId();
+          if (hqId == null) {
+            this.inventoryDash.set(null);
+            this.inventoryLoading.set(false);
+            return of(null);
+          }
           this.inventoryError.set(null);
           this.inventoryLoading.set(true);
-          return this.inventory.getDashboard(this.session.activeHeadquarterId()).pipe(
+          return this.inventory.getDashboard(hqId).pipe(
             catchError((err: unknown) => {
               this.inventoryError.set(parseApiError(err));
               return of(null);
@@ -203,7 +208,7 @@ export class DashboardPageComponent implements OnInit {
     ticks$
       .pipe(
         switchMap(() => {
-          const hqId = this.session.activeHeadquarterId();
+          const hqId = this.branch.sedeId();
           if (!this.session.canViewPosFinancials() || hqId == null) {
             this.activity.set([]);
             return of(null);
@@ -211,12 +216,14 @@ export class DashboardPageComponent implements OnInit {
           this.activityError.set(null);
           this.activityLoading.set(true);
           const range = todayInstantRange();
-          return this.posAdmin.reportSales({ headquarterId: hqId, from: range.from, to: range.to, page: 0, size: 8 }).pipe(
-            catchError((err: unknown) => {
-              this.activityError.set(parseApiError(err));
-              return of(null);
-            }),
-          );
+          return this.posAdmin
+            .reportSales({ headquarterId: hqId, from: range.from, to: range.to, page: 0, size: 8 })
+            .pipe(
+              catchError((err: unknown) => {
+                this.activityError.set(parseApiError(err));
+                return of(null);
+              }),
+            );
         }),
         takeUntilDestroyed(this.destroyRef),
       )

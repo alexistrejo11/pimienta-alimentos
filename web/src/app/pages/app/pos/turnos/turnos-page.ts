@@ -1,10 +1,11 @@
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, interval } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { SessionContextService } from '../../../../core/auth/session-context.service';
+import { OpsBranchContextService } from '../../../../core/ops/ops-branch-context.service';
 import { PosAdminService } from '../../../../core/pos/pos-admin.service';
 import {
   todayInstantRange,
@@ -19,7 +20,6 @@ import type {
 } from '../../../../core/model/pos/pos.dto';
 import { posShiftStatusLabel } from '../../../../core/i18n/enum-labels';
 import { formatDateTime } from '../../../../core/i18n/format-date';
-import { HeadquarterSelectComponent } from '../../../../shared/ui/headquarter-select/headquarter-select';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header';
 import { DataStateComponent } from '../../../../shared/ui/data-state/data-state';
 
@@ -27,12 +27,13 @@ type TurnosTab = 'active' | 'history';
 
 @Component({
   selector: 'app-turnos-page',
-  imports: [PageHeaderComponent, DataStateComponent, FormsModule, HeadquarterSelectComponent],
+  imports: [PageHeaderComponent, DataStateComponent, FormsModule],
   templateUrl: './turnos-page.html',
 })
 export class TurnosPageComponent implements OnInit {
   private readonly posAdmin = inject(PosAdminService);
   private readonly session = inject(SessionContextService);
+  private readonly branch = inject(OpsBranchContextService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -43,21 +44,33 @@ export class TurnosPageComponent implements OnInit {
   readonly shifts = signal<PosShiftListItemResponse[]>([]);
   readonly reconciliation = signal<PosShiftReconciliationResponse | null>(null);
   readonly selectedShiftId = signal<string | null>(null);
-  readonly isAdmin = this.session.isAdmin;
+  readonly staffUnassigned = signal(false);
+  readonly booted = signal(false);
   readonly canViewPosFinancials = this.session.canViewPosFinancials;
   readonly formatCentavos = formatCentavos;
   readonly formatDateTime = formatDateTime;
   readonly shiftStatusLabel = posShiftStatusLabel;
 
   tab: TurnosTab = 'active';
-  selectedHeadquarterId: number | null = null;
   dateFrom = '';
   dateTo = '';
   selectedOperatorId: number | null = null;
   operators: { id: number; displayName: string }[] = [];
 
-  private initialLoad = true;
   private pollStarted = false;
+
+  constructor() {
+    effect(() => {
+      if (!this.booted()) return;
+      const id = this.branch.sedeId();
+      if (id == null) return;
+      untracked(() => {
+        this.reconciliation.set(null);
+        this.selectedShiftId.set(null);
+        this.cargar(id);
+      });
+    });
+  }
 
   ngOnInit(): void {
     const range = todayInstantRange();
@@ -69,12 +82,18 @@ export class TurnosPageComponent implements OnInit {
       this.tab = 'history';
     }
 
-    if (!this.session.isAdmin()) {
-      this.selectedHeadquarterId = this.session.activeHeadquarterId();
-      this.cargar();
-    } else {
-      this.loading.set(false);
-    }
+    this.session.ensureLoaded().subscribe({
+      next: () => {
+        this.branch.ensureConcreteSede();
+        if (this.branch.isUnassignedStaff()) {
+          this.staffUnassigned.set(true);
+          this.loading.set(false);
+          return;
+        }
+        this.booted.set(true);
+      },
+      error: () => this.loading.set(false),
+    });
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const t = params.get('tab');
@@ -102,15 +121,6 @@ export class TurnosPageComponent implements OnInit {
     }
   }
 
-  onHeadquarterChange(value: number | number[] | null): void {
-    this.selectedHeadquarterId = typeof value === 'number' ? value : null;
-    this.session.selectHeadquarter(this.selectedHeadquarterId);
-    if (this.initialLoad && this.selectedHeadquarterId != null) {
-      this.initialLoad = false;
-      this.cargar();
-    }
-  }
-
   operatorLabel(row: PosShiftListItemResponse): string {
     if (row.cashierDisplayName?.trim()) return row.cashierDisplayName;
     if (row.cashierOperatorId != null) return `Operador #${row.cashierOperatorId}`;
@@ -132,16 +142,15 @@ export class TurnosPageComponent implements OnInit {
     return `${hours} h ${rem} min`;
   }
 
-  cargar(): void {
-    const hqId = this.selectedHeadquarterId;
-    if (hqId == null) {
+  cargar(headquarterId = this.branch.sedeId()): void {
+    if (this.staffUnassigned() || headquarterId == null) {
       this.loading.set(false);
       return;
     }
 
     this.error.set(null);
     this.loading.set(true);
-    this.loadOperators(hqId, () => this.fetchShifts(hqId));
+    this.loadOperators(headquarterId, () => this.fetchShifts(headquarterId));
     if (this.tab === 'active') {
       this.startPolling();
     }
@@ -149,7 +158,7 @@ export class TurnosPageComponent implements OnInit {
 
   selectShift(row: PosShiftListItemResponse): void {
     if (!this.session.canViewPosFinancials()) return;
-    const hqId = this.selectedHeadquarterId;
+    const hqId = this.branch.sedeId();
     if (hqId == null) return;
     this.selectedShiftId.set(row.shiftId);
     this.detailLoading.set(true);
@@ -205,8 +214,9 @@ export class TurnosPageComponent implements OnInit {
     interval(45_000)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        if (this.tab !== 'active' || this.selectedHeadquarterId == null || this.loading()) return;
-        this.fetchShifts(this.selectedHeadquarterId);
+        const hqId = this.branch.sedeId();
+        if (this.tab !== 'active' || hqId == null || this.loading()) return;
+        this.fetchShifts(hqId);
       });
   }
 }

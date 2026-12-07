@@ -18,8 +18,9 @@ test.describe('Catálogo POS', () => {
     });
 
     await page.goto('/app/ops/pos/catalogo');
-    await expect(page.getByRole('heading', { name: 'Productos' })).toBeVisible();
-    await page.getByRole('combobox', { name: 'Sede a configurar' }).selectOption({ label: 'Sede Centro' });
+    await expect(page.getByRole('heading', { name: 'Productos', exact: true })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Sede a configurar' })).toHaveCount(0);
+    await expect(page.getByRole('combobox', { name: 'Sede activa' })).toBeVisible();
     await expect(page.getByText('Salsa verde')).toBeVisible();
 
     const search = mockApi.nextCall('GET', '/headquarters/10/pos-catalog');

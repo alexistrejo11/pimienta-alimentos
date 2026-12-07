@@ -1,10 +1,10 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, expand, finalize, forkJoin, reduce } from 'rxjs';
 
 import { SessionContextService } from '../../../../core/auth/session-context.service';
-import { HeadquarterService } from '../../../../core/headquarters/headquarter.service';
+import { OpsBranchContextService } from '../../../../core/ops/ops-branch-context.service';
 import { PosCatalogService } from '../../../../core/headquarters/pos-catalog.service';
 import { PosLabelPrintService } from '../../../../core/pos/pos-label-print.service';
 import { parseApiError, type ParsedApiError } from '../../../../core/http/parse-api-error';
@@ -17,7 +17,6 @@ import type { StockPolicy } from '../../../../core/model/pos/pos.enums';
 import type { PageMetadata } from '../../../../core/model/common/pagination';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header';
 import { DataStateComponent } from '../../../../shared/ui/data-state/data-state';
-import { HeadquarterSelectComponent } from '../../../../shared/ui/headquarter-select/headquarter-select';
 import { ListSearchFieldComponent } from '../../../../shared/ui/list-search-field/list-search-field';
 import { SurtidoModalComponent } from './surtido-modal';
 
@@ -27,7 +26,6 @@ import { SurtidoModalComponent } from './surtido-modal';
     PageHeaderComponent,
     DataStateComponent,
     FormsModule,
-    HeadquarterSelectComponent,
     ListSearchFieldComponent,
     SurtidoModalComponent,
     RouterLink,
@@ -37,13 +35,12 @@ import { SurtidoModalComponent } from './surtido-modal';
 export class SedePosPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly session = inject(SessionContextService);
-  private readonly hqService = inject(HeadquarterService);
+  private readonly branch = inject(OpsBranchContextService);
   private readonly posCatalog = inject(PosCatalogService);
   private readonly labelPrint = inject(PosLabelPrintService);
 
   readonly headquarterId = signal(0);
   readonly globalMode = signal(false);
-  readonly sedeName = signal('');
   readonly pageLoading = signal(true);
   readonly catalogLoading = signal(false);
   readonly error = signal<ParsedApiError | null>(null);
@@ -69,6 +66,8 @@ export class SedePosPageComponent implements OnInit {
   readonly catalogHasBarcode = signal('');
   readonly printingLabels = signal(false);
   readonly printNotice = signal<string | null>(null);
+  readonly staffUnassigned = signal(false);
+  readonly booted = signal(false);
 
   readonly stockPolicies: StockPolicy[] = ['CONTROLLED', 'NOT_CONTROLLED'];
   readonly stockPolicyLabel = stockPolicyLabel;
@@ -84,34 +83,57 @@ export class SedePosPageComponent implements OnInit {
       .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })),
   );
 
-  ngOnInit(): void {
-    const routeId = this.route.snapshot.paramMap.get('id');
-    const id = routeId ? Number(routeId) : Number(this.session.activeHeadquarterId() ?? 0);
-    this.globalMode.set(!routeId);
-    this.headquarterId.set(id);
-    if (id > 0) this.loadInitial(id);
-    else this.pageLoading.set(false);
+  constructor() {
+    effect(() => {
+      if (!this.globalMode() || !this.booted()) return;
+      const id = this.branch.sedeId();
+      if (id == null) return;
+      untracked(() => {
+        if (id === this.headquarterId()) return;
+        this.catalogPage.set(0);
+        this.catalogSearchDraft.set('');
+        this.catalogSearchApplied.set('');
+        this.cerrarSurtido();
+        this.cancelCategoryEdit();
+        this.headquarterId.set(id);
+        this.loadInitial(id);
+      });
+    });
   }
 
-  onHeadquarterChange(value: number | number[] | null): void {
-    if (!this.globalMode() || typeof value !== 'number' || value === this.headquarterId()) return;
-    this.catalogPage.set(0);
-    this.catalogSearchDraft.set('');
-    this.catalogSearchApplied.set('');
-    this.cerrarSurtido();
-    this.cancelCategoryEdit();
-    this.headquarterId.set(value);
-    this.loadInitial(value);
+  ngOnInit(): void {
+    const routeId = this.route.snapshot.paramMap.get('id');
+    this.globalMode.set(!routeId);
+
+    if (routeId) {
+      const id = Number(routeId);
+      this.headquarterId.set(id);
+      if (id > 0) this.loadInitial(id);
+      else this.pageLoading.set(false);
+      return;
+    }
+
+    this.session.ensureLoaded().subscribe({
+      next: () => {
+        this.branch.ensureConcreteSede();
+        if (this.branch.isUnassignedStaff()) {
+          this.staffUnassigned.set(true);
+          this.pageLoading.set(false);
+          return;
+        }
+        const id = this.branch.sedeId() ?? 0;
+        this.headquarterId.set(id);
+        this.booted.set(true);
+        if (id > 0) this.loadInitial(id);
+        else this.pageLoading.set(false);
+      },
+      error: () => this.pageLoading.set(false),
+    });
   }
 
   loadInitial(id: number): void {
     this.error.set(null);
     this.pageLoading.set(true);
-
-    this.hqService.getById(id).subscribe({
-      next: (hq) => this.sedeName.set(hq.name),
-      error: () => {},
-    });
 
     forkJoin({
       categories: this.posCatalog.listCategories(id),
@@ -447,7 +469,8 @@ export class SedePosPageComponent implements OnInit {
 
   canAccess(): boolean {
     const id = this.headquarterId();
-    if (this.session.isAdmin()) return true;
+    if (id <= 0) return false;
+    if (this.session.isAdmin() || this.session.isDirector()) return true;
     return this.session.assignedHeadquarterIds().includes(id);
   }
 }

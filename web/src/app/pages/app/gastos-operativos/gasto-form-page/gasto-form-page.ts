@@ -4,12 +4,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { SessionContextService } from '../../../../core/auth/session-context.service';
+import { OpsBranchContextService } from '../../../../core/ops/ops-branch-context.service';
 import { clientZone } from '../../../../core/i18n/client-zone';
 import { businessToday } from '../../../../core/operating-expenses/business-date';
 import { OperatingExpenseService } from '../../../../core/operating-expenses/expense.service';
 import { compressReceiptImage } from '../../../../core/operating-expenses/receipt-image';
 import { markFormPristine } from '../../../../core/forms/mark-form-pristine';
-import { HeadquarterLookupService } from '../../../../core/headquarters/headquarter-lookup.service';
 import {
   fieldMessage,
   parseApiError,
@@ -22,7 +22,6 @@ import {
   type UpsertOperatingExpenseRequest,
 } from '../../../../core/model/operating-expense/expense.dto';
 import { ApiFormErrorComponent } from '../../../../shared/ui/api-form-error/api-form-error';
-import { HeadquarterSelectComponent } from '../../../../shared/ui/headquarter-select/headquarter-select';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header';
 
 const MAX_ATTACHMENTS = 5;
@@ -34,13 +33,7 @@ interface PendingReceipt {
 
 @Component({
   selector: 'app-operating-expense-form-page',
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    PageHeaderComponent,
-    ApiFormErrorComponent,
-    HeadquarterSelectComponent,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, PageHeaderComponent, ApiFormErrorComponent],
   templateUrl: './gasto-form-page.html',
 })
 export class OperatingExpenseFormPageComponent implements OnInit, OnDestroy {
@@ -49,7 +42,7 @@ export class OperatingExpenseFormPageComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly expenses = inject(OperatingExpenseService);
   private readonly session = inject(SessionContextService);
-  private readonly hqLookup = inject(HeadquarterLookupService);
+  private readonly branch = inject(OpsBranchContextService);
 
   readonly saving = signal(false);
   readonly loadingExisting = signal(false);
@@ -58,7 +51,6 @@ export class OperatingExpenseFormPageComponent implements OnInit, OnDestroy {
   readonly retained = signal<OperatingExpenseAttachmentResponse[]>([]);
   readonly pending = signal<PendingReceipt[]>([]);
   readonly previewUrl = signal<string | null>(null);
-  readonly fixedHeadquarterLabel = signal<string | null>(null);
   readonly staffUnassigned = signal(false);
 
   readonly canManageOperatingExpenses = this.session.canManageOperatingExpenses;
@@ -80,18 +72,22 @@ export class OperatingExpenseFormPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    void this.hqLookup.ensureLoaded();
     const isEditRoute = this.route.snapshot.url.some((segment) => segment.path === 'editar');
     const idRaw = isEditRoute ? this.route.snapshot.paramMap.get('id') : null;
 
     this.session.ensureLoaded().subscribe({
       next: () => {
+        this.branch.ensureConcreteSede();
         if (!this.canManageOperatingExpenses()) {
           this.form.controls.occurredOn.disable();
           this.form.controls.occurredOn.setValue(businessToday(new Date(), clientZone()));
         }
+        if (this.branch.isUnassignedStaff()) {
+          this.staffUnassigned.set(true);
+          return;
+        }
         if (!idRaw) {
-          this.prefillHeadquarter();
+          this.stampHeadquarterFromContext();
           return;
         }
         const id = Number(idRaw);
@@ -112,20 +108,10 @@ export class OperatingExpenseFormPageComponent implements OnInit, OnDestroy {
     return this.retained().length + this.pending().length;
   }
 
-  headquarterLabel(): string {
-    const id = this.form.controls.headquarterId.value;
-    return id == null ? '—' : this.hqLookup.name(id);
-  }
-
   apiFieldMessage(field: string): string | undefined {
     const parsed = this.apiError();
     if (!parsed) return undefined;
     return fieldMessage(parsed, field);
-  }
-
-  onHeadquarterChange(id: number | number[] | null): void {
-    this.form.controls.headquarterId.setValue(typeof id === 'number' ? id : null);
-    this.form.controls.headquarterId.markAsDirty();
   }
 
   async onFilesSelected(event: Event): Promise<void> {
@@ -158,6 +144,9 @@ export class OperatingExpenseFormPageComponent implements OnInit, OnDestroy {
 
   submit(): void {
     this.apiError.set(null);
+    if (!this.isEdit) {
+      this.stampHeadquarterFromContext();
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -167,6 +156,18 @@ export class OperatingExpenseFormPageComponent implements OnInit, OnDestroy {
     if (!Number.isFinite(amount) || amount <= 0) {
       this.form.controls.amount.setErrors({ min: true });
       this.form.controls.amount.markAsTouched();
+      return;
+    }
+    if (raw.headquarterId == null) {
+      this.apiError.set({
+        message: 'No hay sede activa para registrar el gasto.',
+        httpStatus: 400,
+        traceId: null,
+        errorCode: 'VALIDATION',
+        fieldErrors: [],
+        context: null,
+        rawBody: null,
+      });
       return;
     }
     const body: UpsertOperatingExpenseRequest = {
@@ -195,26 +196,10 @@ export class OperatingExpenseFormPageComponent implements OnInit, OnDestroy {
     });
   }
 
-  private prefillHeadquarter(): void {
-    if (this.canManageOperatingExpenses()) {
-      const active = this.session.activeHeadquarterId();
-      if (active != null) this.form.controls.headquarterId.setValue(active);
-      return;
-    }
-    const assigned = this.session.assignedHeadquarterIds();
-    if (assigned.length === 0) {
-      this.staffUnassigned.set(true);
-      return;
-    }
-    if (assigned.length === 1) {
-      this.form.controls.headquarterId.setValue(assigned[0]);
-      this.form.controls.headquarterId.disable();
-      this.fixedHeadquarterLabel.set(this.hqLookup.name(assigned[0]));
-      return;
-    }
-    const active = this.session.activeHeadquarterId();
-    const chosen = active != null && assigned.includes(active) ? active : assigned[0];
-    this.form.controls.headquarterId.setValue(chosen);
+  private stampHeadquarterFromContext(): void {
+    const sedeId = this.branch.sedeId();
+    if (sedeId == null) return;
+    this.form.controls.headquarterId.setValue(sedeId);
   }
 
   private loadOperatingExpense(id: number): void {

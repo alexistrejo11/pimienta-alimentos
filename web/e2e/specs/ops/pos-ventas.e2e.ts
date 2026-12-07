@@ -24,7 +24,8 @@ test.describe('Ventas POS', () => {
 
     await page.goto('/app/ops/pos/ventas');
     await expect(page.getByRole('heading', { name: 'Ventas POS' })).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Sede' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Sede activa' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Sede', exact: true })).toHaveCount(0);
     await expect(
       page.getByRole('button', { name: 'Ver detalle del ticket F-1', exact: true }).first(),
     ).toBeVisible();

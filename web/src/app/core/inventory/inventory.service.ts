@@ -145,6 +145,7 @@ export class InventoryService {
     if (params.direction) p = p.set('direction', params.direction);
     if (params.itemId != null) p = p.set('itemId', String(params.itemId));
     if (params.locationId != null) p = p.set('locationId', String(params.locationId));
+    if (params.headquarterId != null) p = p.set('headquarterId', String(params.headquarterId));
     if (params.search) p = p.set('search', params.search);
     if (params.category) p = p.set('category', params.category);
     if (params.exitReason) p = p.set('exitReason', params.exitReason);

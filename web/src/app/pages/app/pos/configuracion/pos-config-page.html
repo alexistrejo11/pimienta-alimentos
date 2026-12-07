@@ -6,22 +6,12 @@
     backLabel="Dashboard"
   />
 
-  @if (isAdmin()) {
-    <section class="ui-panel p-6">
-      <app-headquarter-select
-        label="Sede a configurar"
-        [value]="headquarterId()"
-        (valueChange)="onHeadquarterChange($event)"
-      />
-    </section>
-  }
-
-  @if (!canAccess()) {
-    <p class="text-sm text-red-700" role="alert">
-      No tienes acceso a la configuración POS de esta sede.
-    </p>
-  } @else if (headquarterId() <= 0) {
-    <p class="text-sm text-on-surface-variant">Selecciona una sede para editar sus políticas de caja.</p>
+  @if (staffUnassigned()) {
+    <div class="ui-panel p-6 text-sm text-on-surface-variant">
+      No tienes sede asignada. Pide a un administrador que te asigne una sede en Usuarios.
+    </div>
+  } @else if (!booted() || branch.sedeId() == null) {
+    <p class="text-sm text-on-surface-variant">Cargando sede…</p>
   } @else {
     <app-data-state [loading]="loading()" [error]="error()" [empty]="false">
       <section class="ui-panel p-6">

@@ -19,13 +19,6 @@
     </div>
   } @else {
     <div class="flex flex-wrap items-end gap-4">
-      <app-headquarter-select
-        class="max-w-xs"
-        label="Sede"
-        [allowAll]="session.isAdmin()"
-        [value]="selectedHeadquarterId"
-        (valueChange)="onHeadquarterChange($event)"
-      />
       <app-list-search-field
         class="max-w-md flex-1"
         label="Buscar"
