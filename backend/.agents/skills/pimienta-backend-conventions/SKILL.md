@@ -43,6 +43,7 @@ Older modules may use `adapter/` instead of `infrastructure/adapter/`, or `outbo
 - Web: **`ThingController`**, **`ThingWebMapper`**, DTOs with `@Schema`.
 - Persistence: **`ThingJpaEntity`**, **`ThingSpringDataRepository`**, **`ThingPersistenceMapper`**.
 - Persistence mappers: prefer **`blankToNull`** / `*OrNull` for optional strings/enums when writing JPA (task/contract/headquarter style). Some inventory mappers skip this — follow the gold style on new code.
+- String blank helpers: always use **`io.github.alexistrejo11.pimienta.shared.util.Strings`** (`Strings.blankToNull`, `Strings.nullToEmpty`). **Never** declare private `blankToNull` / `nullToEmpty` / `blankToEmpty` in domain or mappers — `ArchitectureRulesTest` fails the build if you do.
 
 ## HTTP layer
 

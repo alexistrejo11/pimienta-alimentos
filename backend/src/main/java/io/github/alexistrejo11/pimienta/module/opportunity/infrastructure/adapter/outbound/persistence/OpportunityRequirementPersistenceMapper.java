@@ -1,5 +1,6 @@
 package io.github.alexistrejo11.pimienta.module.opportunity.infrastructure.adapter.outbound.persistence;
 
+import io.github.alexistrejo11.pimienta.shared.util.Strings;
 import io.github.alexistrejo11.pimienta.module.opportunity.core.domain.OpportunityRequirement;
 import io.github.alexistrejo11.pimienta.module.opportunity.core.domain.enums.RequirementCategory;
 import io.github.alexistrejo11.pimienta.module.opportunity.core.domain.enums.RequirementStatus;
@@ -37,7 +38,7 @@ final class OpportunityRequirementPersistenceMapper {
     entity.setMandatory(domain.isMandatory());
     entity.setStatus(domain.getStatus().name());
     entity.setDueOn(domain.getDueOn());
-    entity.setNotes(blankToNull(domain.getNotes()));
+    entity.setNotes(Strings.blankToNull(domain.getNotes()));
     entity.setSortOrder(domain.getSortOrder());
     entity.setCreatedAt(domain.getCreatedAt());
     entity.setUpdatedAt(domain.getUpdatedAt());
@@ -67,11 +68,4 @@ final class OpportunityRequirementPersistenceMapper {
     }
   }
 
-  private static String blankToNull(String value) {
-    if (value == null) {
-      return null;
-    }
-    String t = value.strip();
-    return t.isEmpty() ? null : t;
-  }
 }

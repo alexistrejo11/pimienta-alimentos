@@ -61,7 +61,7 @@ orchestration and invariants that belong to application services.
   optional text, status-like fields that can be backfilled).
 - Keep **`nullable = false`** where the physical model requires it (`created_at`, `updated_at`,
   `version`, etc.).
-- Mappers should use **`blankToNull`** for strings and **`*OrNull`** for enums when writing to JPA.
+- Mappers / domain string blanks: call **`Strings.blankToNull`** (and `Strings.nullToEmpty` when needed) from `shared.util.Strings` — never copy private `blankToNull` / `nullToEmpty` / `blankToEmpty` helpers. Use **`*OrNull`** for enums when writing to JPA.
 
 ## Validation boundaries
 

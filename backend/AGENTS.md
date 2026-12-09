@@ -15,6 +15,7 @@ Quick invariants (detail in that skill):
 - Flyway: `db/migration/V{n}__*.sql`; enums as `VARCHAR` + `ck_*` CHECK — no PG `CREATE TYPE`.
 - Errors: `ErrorCode` + module exception extending `ResourceNotFoundException` / `ConflictException` → `ApiErrorResponse`.
 - Controllers thin: `@Valid` → `*Command` → use case → DTO; `@RateLimit` profiles; new lists use `PagedResponse`.
+- String blanks: use **`shared.util.Strings`** (`blankToNull` / `nullToEmpty`) — never private copies.
 - Unauthenticated secured calls → **401**; POS contracts → `../mobile/pos/docs/integration/`.
 
 ## Architecture (hexagonal, thin domain)
