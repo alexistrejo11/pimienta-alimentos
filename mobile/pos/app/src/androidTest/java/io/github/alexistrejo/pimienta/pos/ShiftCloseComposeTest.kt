@@ -1,4 +1,5 @@
 package io.github.alexistrejo.pimienta.pos
+import io.github.alexistrejo.pimienta.pos.ui.manager.*
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed

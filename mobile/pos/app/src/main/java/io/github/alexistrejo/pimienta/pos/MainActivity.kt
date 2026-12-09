@@ -1,4 +1,9 @@
 package io.github.alexistrejo.pimienta.pos
+import io.github.alexistrejo.pimienta.pos.ui.common.*
+import io.github.alexistrejo.pimienta.pos.ui.devices.*
+import io.github.alexistrejo.pimienta.pos.ui.manager.*
+import io.github.alexistrejo.pimienta.pos.ui.sale.*
+import io.github.alexistrejo.pimienta.pos.ui.setup.*
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
