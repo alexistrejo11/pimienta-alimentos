@@ -7,5 +7,8 @@ test.describe('Dashboard oficina', () => {
     await page.goto('/app/erp/dashboard');
     await expect(page.getByRole('heading', { name: 'Oficina' })).toBeVisible();
     await expect(page.getByLabel('Empleados activos')).toHaveText('12');
+    await expect(page.getByRole('combobox', { name: 'Sede activa' })).toHaveCount(0);
+    await expect(page.getByLabel('Contexto de sede')).toHaveCount(0);
   });
 });
+

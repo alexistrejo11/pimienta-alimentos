@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
   <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <app-page-header title="Movimientos" subtitle="Historial de entradas, salidas y ajustes" />
-    @if (canRegister()) {
+    @if (canRegister() && !staffUnassigned()) {
       <button
         type="button"
         class="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary"
@@ -12,6 +12,11 @@
       </button>
     }
   </div>
+  @if (staffUnassigned()) {
+    <div class="ui-panel p-6 text-sm text-on-surface-variant">
+      No tienes sede asignada. Pide a un administrador que te asigne una sede en Usuarios.
+    </div>
+  } @else {
   @if (notice()) {
     <p class="rounded-lg bg-accent-container p-3 text-sm text-on-accent" role="status">{{ notice() }}</p>
   }
@@ -49,5 +54,6 @@
   </app-data-state>
   @if (registrarAbierto()) {
     <app-registrar-movimiento-modal (cerrar)="cerrarRegistro()" (registrado)="onRegistrado($event)" />
+  }
   }
 </div>

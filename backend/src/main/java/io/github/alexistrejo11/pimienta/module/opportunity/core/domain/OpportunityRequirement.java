@@ -1,9 +1,9 @@
 package io.github.alexistrejo11.pimienta.module.opportunity.core.domain;
 
+import io.github.alexistrejo11.pimienta.shared.util.Strings;
 import io.github.alexistrejo11.pimienta.module.opportunity.core.domain.enums.RequirementCategory;
 import io.github.alexistrejo11.pimienta.module.opportunity.core.domain.enums.RequirementStatus;
 import io.github.alexistrejo11.pimienta.shared.BaseDomain;
-import io.github.alexistrejo11.pimienta.shared.util.Strings;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -91,6 +91,7 @@ public class OpportunityRequirement extends BaseDomain<Long> {
     this.deletedAt = LocalDateTime.now();
     touch();
   }
+
 
   public static SafeBuilder builder() {
     return new SafeBuilder();

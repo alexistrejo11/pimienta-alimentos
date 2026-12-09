@@ -1,9 +1,9 @@
 package io.github.alexistrejo11.pimienta.module.opportunity.infrastructure.adapter.outbound.persistence;
 
+import io.github.alexistrejo11.pimienta.shared.util.Strings;
 import io.github.alexistrejo11.pimienta.module.opportunity.core.domain.Organization;
 import io.github.alexistrejo11.pimienta.module.opportunity.core.domain.enums.OrganizationKind;
 import io.github.alexistrejo11.pimienta.module.opportunity.infrastructure.adapter.outbound.persistence.entity.OrganizationJpaEntity;
-import io.github.alexistrejo11.pimienta.shared.util.Strings;
 
 final class OrganizationPersistenceMapper {
 
@@ -51,4 +51,5 @@ final class OrganizationPersistenceMapper {
       return OrganizationKind.UNDEFINED;
     }
   }
+
 }

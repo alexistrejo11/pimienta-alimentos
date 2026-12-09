@@ -23,3 +23,10 @@ No extra follow-ups from this pass beyond the item above.
 ## 2026-09-23 — Item master delete is admin-only
 
 No extra follow-ups from this pass. `DELETE /inventory/items/{id}` is global catalog data and is now `ADMIN` only; other inventory deletes stay available to managers.
+
+## 2026-12-06 — Movement search by headquarterId
+
+- Added assertions that `GET /inventory/movements?headquarterId={id}` returns only movements whose destination location belongs to that HQ.
+- Added Director (no assignments) smoke for the same filter via full-catalog HQ access.
+
+No extra follow-ups from this pass.

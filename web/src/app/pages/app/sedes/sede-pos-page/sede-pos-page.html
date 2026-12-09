@@ -1,26 +1,19 @@
 <div class="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
-  <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-    <app-page-header
-      [title]="globalMode() ? 'Productos' : 'Productos — ' + (sedeName() || 'Sede')"
-      subtitle="Productos y precios del POS en esta sede"
-      [backLink]="globalMode() ? '/app/ops/dashboard' : '/app/ops/sedes/' + headquarterId()"
-      [backLabel]="globalMode() ? 'Dashboard' : 'Detalle de sede'"
-    />
-    @if (globalMode() && isAdmin()) {
-      <div class="w-full max-w-xs">
-        <app-headquarter-select
-          label="Sede a configurar"
-          [value]="headquarterId()"
-          (valueChange)="onHeadquarterChange($event)"
-        />
-      </div>
-    }
-  </div>
+  <app-page-header
+    title="Productos"
+    subtitle="Productos y precios del POS en esta sede"
+    [backLink]="globalMode() ? '/app/ops/dashboard' : '/app/ops/sedes/' + headquarterId()"
+    [backLabel]="globalMode() ? 'Dashboard' : 'Detalle de sede'"
+  />
 
-  @if (!canAccess()) {
+  @if (staffUnassigned()) {
+    <div class="ui-panel p-6 text-sm text-on-surface-variant">
+      No tienes sede asignada. Pide a un administrador que te asigne una sede en Usuarios.
+    </div>
+  } @else if (!canAccess()) {
     <p class="text-sm text-red-700" role="alert">No tienes acceso al catálogo POS de esta sede.</p>
   } @else if (headquarterId() <= 0) {
-    <p class="text-sm text-on-surface-variant">Selecciona una sede para ver su catálogo.</p>
+    <p class="text-sm text-on-surface-variant">Cargando sede…</p>
   } @else if (pageLoading()) {
     <app-data-state [loading]="true" [error]="null" [empty]="false" />
   } @else {

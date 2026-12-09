@@ -1,23 +1,15 @@
-# Local development on Ubuntu Jammy (glibc), same libc as the production runtime.
-# Maven 3.9 comes from the official image because Docker Hub has no Temurin 25 + Jammy Maven tag.
+# Local development: Maven + spring-boot:run so DevTools can restart on bind-mounted sources.
 # Build context: backend/
-FROM maven:3.9-eclipse-temurin-25 AS maven
-
-FROM eclipse-temurin:25-jdk-jammy
+FROM maven:3.9-eclipse-temurin-25-alpine
 WORKDIR /workspace
 
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends inotify-tools curl \
-  && rm -rf /var/lib/apt/lists/*
-
-COPY --from=maven /usr/share/maven /usr/share/maven
-RUN ln -s /usr/share/maven/bin/mvn /usr/bin/mvn
-ENV MAVEN_HOME=/usr/share/maven
+RUN apk add --no-cache inotify-tools curl
 
 COPY pom.xml .
 COPY src ./src
 COPY docker/dev-run.sh /usr/local/bin/dev-run.sh
-RUN chmod +x /usr/local/bin/dev-run.sh
+# Strip CR so Windows (CRLF) checkouts still run under Alpine/Linux.
+RUN sed -i 's/\r$//' /usr/local/bin/dev-run.sh && chmod +x /usr/local/bin/dev-run.sh
 
 EXPOSE 8080 8081
 

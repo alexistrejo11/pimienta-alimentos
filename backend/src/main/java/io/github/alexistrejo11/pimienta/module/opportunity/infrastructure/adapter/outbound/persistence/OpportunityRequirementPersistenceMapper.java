@@ -1,10 +1,10 @@
 package io.github.alexistrejo11.pimienta.module.opportunity.infrastructure.adapter.outbound.persistence;
 
+import io.github.alexistrejo11.pimienta.shared.util.Strings;
 import io.github.alexistrejo11.pimienta.module.opportunity.core.domain.OpportunityRequirement;
 import io.github.alexistrejo11.pimienta.module.opportunity.core.domain.enums.RequirementCategory;
 import io.github.alexistrejo11.pimienta.module.opportunity.core.domain.enums.RequirementStatus;
 import io.github.alexistrejo11.pimienta.module.opportunity.infrastructure.adapter.outbound.persistence.entity.OpportunityRequirementJpaEntity;
-import io.github.alexistrejo11.pimienta.shared.util.Strings;
 
 final class OpportunityRequirementPersistenceMapper {
 
@@ -67,4 +67,5 @@ final class OpportunityRequirementPersistenceMapper {
       return RequirementStatus.UNDEFINED;
     }
   }
+
 }

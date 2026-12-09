@@ -14,11 +14,12 @@ import {
   type ParsedApiError,
 } from '../../../core/http/parse-api-error';
 import type { LoginRequest } from '../../../core/model/account/auth.dto';
+import { ThemeToggleComponent } from '../../../shared/ui/theme-toggle/theme-toggle';
 import { BRAND_LOGO_URL, LANDING_COVER_IMAGE } from '../../home/brand';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ThemeToggleComponent],
   templateUrl: './login.html',
 })
 export class Login {

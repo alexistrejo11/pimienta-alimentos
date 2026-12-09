@@ -52,7 +52,8 @@ public class InventoryMovementController {
       @ParameterObject @ModelAttribute InventoryMovementSearchRequest filter) {
     Page<InventoryMovement> page =
          inventoryMovementQueryUseCases.search(
-             filter.toCriteria(headquarterAccessService.enforceHeadquarterScope(principal, null)),
+             filter.toCriteria(
+                 headquarterAccessService.enforceHeadquarterScope(principal, filter.getHeadquarterId())),
              filter.toPageable());
     return PagedResponse.map(page, InventoryMovementWebMapper::toResponse);
   }

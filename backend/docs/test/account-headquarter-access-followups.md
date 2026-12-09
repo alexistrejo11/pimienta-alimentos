@@ -18,3 +18,11 @@ No extra follow-ups from this pass.
 - Closed-shift history is enforced in the shift controller for floor staff, not only in the router.
 
 No extra follow-ups from this pass.
+
+## 2026-12-06 — Director full-catalog HQ access
+
+- `HeadquarterAccessService` now treats `DIRECTOR` like `ADMIN` for concrete HQ access (`requireHeadquarterAccess`, `enforceHeadquarterScope`, `enforceHeadquarterFilter`). Assignment rows are no longer required for Directors.
+- Global null-owned warehouse access (`requireGlobalPosAccess`) remains ADMIN-only.
+- Replaced the older “Director forbidden on unassigned HQ sales” assertion with `directorWithoutAssignment_canOperateOnAnyConcreteHeadquarter`.
+
+No extra follow-ups from this pass.

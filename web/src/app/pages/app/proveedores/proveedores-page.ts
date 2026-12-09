@@ -1,15 +1,15 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { SessionContextService } from '../../../core/auth/session-context.service';
+import { OpsBranchContextService } from '../../../core/ops/ops-branch-context.service';
 import { HeadquarterLookupService } from '../../../core/headquarters/headquarter-lookup.service';
 import { parseApiError, type ParsedApiError } from '../../../core/http/parse-api-error';
 import type { SupplierResponse } from '../../../core/model/supplier/supplier.dto';
 import { SupplierService } from '../../../core/suppliers/supplier.service';
 import { DataStateComponent } from '../../../shared/ui/data-state/data-state';
-import { HeadquarterSelectComponent } from '../../../shared/ui/headquarter-select/headquarter-select';
 import { ListSearchFieldComponent } from '../../../shared/ui/list-search-field/list-search-field';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header';
 
@@ -20,13 +20,13 @@ import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header'
     RouterLink,
     PageHeaderComponent,
     DataStateComponent,
-    HeadquarterSelectComponent,
     ListSearchFieldComponent,
   ],
   templateUrl: './proveedores-page.html',
 })
 export class ProveedoresPageComponent implements OnInit {
   readonly session = inject(SessionContextService);
+  private readonly branch = inject(OpsBranchContextService);
   private readonly suppliers = inject(SupplierService);
   private readonly hqLookup = inject(HeadquarterLookupService);
 
@@ -42,33 +42,35 @@ export class ProveedoresPageComponent implements OnInit {
   } | null>(null);
   readonly staffUnassigned = signal(false);
   readonly deletingId = signal<number | null>(null);
+  readonly booted = signal(false);
 
-  selectedHeadquarterId: number | null = null;
   searchDraft = '';
   searchApplied = '';
   page = 0;
 
-  readonly effectiveHeadquarterId = computed(() => {
-    if (this.session.isAdmin()) {
-      return this.selectedHeadquarterId;
-    }
-    return this.session.activeHeadquarterId();
-  });
+  constructor() {
+    effect(() => {
+      if (!this.booted()) return;
+      const id = this.branch.sedeId();
+      if (id == null) return;
+      untracked(() => {
+        this.page = 0;
+        this.cargar(id);
+      });
+    });
+  }
 
   ngOnInit(): void {
     void this.hqLookup.ensureLoaded();
     this.session.ensureLoaded().subscribe({
       next: () => {
-        if (!this.session.isAdmin()) {
-          const hq = this.session.activeHeadquarterId();
-          if (hq == null && this.session.assignedHeadquarterIds().length === 0) {
-            this.staffUnassigned.set(true);
-            this.loading.set(false);
-            return;
-          }
-          this.selectedHeadquarterId = hq;
+        this.branch.ensureConcreteSede();
+        if (this.branch.isUnassignedStaff()) {
+          this.staffUnassigned.set(true);
+          this.loading.set(false);
+          return;
         }
-        this.cargar();
+        this.booted.set(true);
       },
       error: () => this.loading.set(false),
     });
@@ -76,23 +78,6 @@ export class ProveedoresPageComponent implements OnInit {
 
   headquarterLabel(id: number): string {
     return this.hqLookup.name(id);
-  }
-
-  onHeadquarterChange(id: number | number[] | null): void {
-    const hqId = Array.isArray(id) ? (id[0] ?? null) : id;
-    if (hqId === this.selectedHeadquarterId) {
-      return;
-    }
-    this.selectedHeadquarterId = hqId;
-    this.session.selectHeadquarter(hqId);
-    if (hqId == null && !this.session.isAdmin()) {
-      this.items.set([]);
-      this.metadata.set(null);
-      this.loading.set(false);
-      return;
-    }
-    this.page = 0;
-    this.cargar();
   }
 
   applySearch(term: string): void {
@@ -111,15 +96,15 @@ export class ProveedoresPageComponent implements OnInit {
     this.cargar();
   }
 
-  cargar(): void {
+  cargar(headquarterId = this.branch.sedeId()): void {
+    if (this.staffUnassigned() || headquarterId == null) return;
     this.error.set(null);
     this.loading.set(true);
-    const hqId = this.effectiveHeadquarterId();
     this.suppliers
       .list({
         page: this.page,
         size: 20,
-        headquarterId: hqId ?? undefined,
+        headquarterId,
         search: this.searchApplied,
       })
       .pipe(finalize(() => this.loading.set(false)))

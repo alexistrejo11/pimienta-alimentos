@@ -269,6 +269,7 @@ export interface InventoryMovementSearchParams {
   exitReason?: InventoryExitReason;
   itemId?: number;
   locationId?: number;
+  headquarterId?: number;
   search?: string;
   category?: ItemCategory;
   fromDate?: string;

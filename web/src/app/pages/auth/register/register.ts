@@ -19,6 +19,7 @@ import {
 import type { RegisterRequest, RegisterResponse } from '../../../core/model/account/auth.dto';
 import type { Gender } from '../../../core/model/account/enums';
 import { accountStatusLabel, genderLabel } from '../../../core/i18n/enum-labels';
+import { ThemeToggleComponent } from '../../../shared/ui/theme-toggle/theme-toggle';
 import { BRAND_LOGO_URL, LANDING_COVER_IMAGE } from '../../home/brand';
 
 function passwordsMatch(control: AbstractControl): ValidationErrors | null {
@@ -36,7 +37,7 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ThemeToggleComponent],
   templateUrl: './register.html',
 })
 export class Register {

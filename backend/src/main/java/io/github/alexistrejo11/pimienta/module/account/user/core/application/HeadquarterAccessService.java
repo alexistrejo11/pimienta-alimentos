@@ -10,7 +10,10 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Enforces headquarter scope for sede staff. ADMIN bypasses checks. */
+/**
+ * Enforces headquarter scope for sede staff.
+ * ADMIN and DIRECTOR may operate on any concrete headquarter; MANAGER/EMPLOYEE stay assignment-scoped.
+ */
 @Service
 public class HeadquarterAccessService {
 
@@ -22,7 +25,7 @@ public class HeadquarterAccessService {
 
   @Transactional(readOnly = true)
   public void requireHeadquarterAccess(JwtAuthenticationContext principal, long headquarterId) {
-    if (isAdmin(principal)) {
+    if (hasFullCatalogAccess(principal)) {
       return;
     }
     if (isScopedStaff(principal) && assignedHeadquarters(principal).contains(headquarterId)) {
@@ -116,7 +119,7 @@ public class HeadquarterAccessService {
 
   @Transactional(readOnly = true)
   public Long enforceHeadquarterFilter(JwtAuthenticationContext principal, Long requestedHeadquarterId) {
-    if (isAdmin(principal)) {
+    if (hasFullCatalogAccess(principal)) {
       return requestedHeadquarterId;
     }
     if (isScopedStaff(principal)) {
@@ -132,10 +135,10 @@ public class HeadquarterAccessService {
     return requestedHeadquarterId;
   }
 
-  /** Returns all HQs in scope; null denotes an ADMIN-wide query. */
+  /** Returns all HQs in scope; null denotes a full-catalog (ADMIN/DIRECTOR) query. */
   @Transactional(readOnly = true)
   public List<Long> enforceHeadquarterScope(JwtAuthenticationContext principal, Long requestedHeadquarterId) {
-    if (isAdmin(principal)) {
+    if (hasFullCatalogAccess(principal)) {
       return requestedHeadquarterId == null ? null : List.of(requestedHeadquarterId);
     }
     if (requestedHeadquarterId != null) {
@@ -145,8 +148,13 @@ public class HeadquarterAccessService {
     return isScopedStaff(principal) ? List.copyOf(assignedHeadquarters(principal)) : List.of();
   }
 
+  /** ADMIN/DIRECTOR may select any concrete sede (ops full catalog). */
+  private boolean hasFullCatalogAccess(JwtAuthenticationContext principal) {
+    return isAdmin(principal) || isDirector(principal);
+  }
+
   private boolean isScopedStaff(JwtAuthenticationContext principal) {
-    return isDirector(principal) || isManager(principal) || hasRole(principal, "EMPLOYEE");
+    return isManager(principal) || hasRole(principal, "EMPLOYEE");
   }
 
   private static boolean hasRole(JwtAuthenticationContext principal, String role) {

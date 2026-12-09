@@ -12,7 +12,7 @@ import { SedeCardComponent } from './components/sede-card/sede-card';
 
 /** Página de listado de sedes con estadísticas y grid de tarjetas.
  *  Listado paginado y estadísticas: solo ADMIN (API GET /headquarters).
- *  Staff OPS: una sede asignada vía GET /headquarters/{id}. */
+ *  Staff OPS: todas las sedes asignadas vía GET /headquarters/{id}. */
 @Component({
   selector: 'app-sedes-page',
 
@@ -59,8 +59,7 @@ export class SedesPageComponent implements OnInit {
     }
 
     const assigned = this.session.assignedHeadquarterIds();
-    const hqId = assigned[0];
-    if (hqId == null) {
+    if (assigned.length === 0) {
       this.sedes.set([]);
       this.stats.set(null);
       this.managerUnassigned.set(true);
@@ -68,12 +67,11 @@ export class SedesPageComponent implements OnInit {
       return;
     }
 
-    this.service
-      .getById(hqId)
+    forkJoin(assigned.map((id) => this.service.getById(id)))
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (sede) => {
-          this.sedes.set([sede]);
+        next: (sedes) => {
+          this.sedes.set(sedes);
           this.stats.set(null);
         },
         error: (err: unknown) => this.error.set(parseApiError(err)),

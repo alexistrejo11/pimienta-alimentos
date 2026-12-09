@@ -191,9 +191,9 @@
   .auth-shell__overlay {
     background: linear-gradient(
       to top right,
-      color-mix(in srgb, var(--color-background) 92%, transparent),
-      color-mix(in srgb, var(--color-background) 55%, transparent),
-      color-mix(in srgb, var(--color-background) 92%, transparent)
+      color-mix(in srgb, var(--color-background) 72%, transparent),
+      color-mix(in srgb, var(--color-background) 40%, transparent),
+      color-mix(in srgb, var(--color-background) 72%, transparent)
     );
   }
 
@@ -295,18 +295,18 @@
   }
 
   .auth-footnote {
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 400;
-    color: var(--color-outline-variant);
+    color: var(--color-on-surface-variant);
   }
 
   .auth-footnote a,
   .auth-link {
-    font-weight: 600;
-    color: var(--color-on-surface-variant);
+    font-weight: 700;
+    color: var(--color-primary);
     text-decoration: underline;
     text-underline-offset: 4px;
-    text-decoration-color: color-mix(in srgb, var(--color-outline-variant) 55%, transparent);
+    text-decoration-color: color-mix(in srgb, var(--color-primary) 45%, transparent);
     transition: text-decoration-color 150ms;
   }
 

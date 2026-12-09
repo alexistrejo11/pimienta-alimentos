@@ -6,17 +6,7 @@
         Resumen del día: punto de venta e inventario.
       </p>
     </div>
-    <div class="flex flex-wrap items-end gap-3">
-      @if (isAdmin()) {
-        <!-- Solo admin elige sede; el resto usa la sede activa de sesión. -->
-        <app-headquarter-select
-          class="w-full sm:w-auto sm:min-w-[12rem]"
-          label="Sede"
-          [allowAll]="true"
-          [value]="session.activeHeadquarterId()"
-          (valueChange)="onHeadquarterChange($event)"
-        />
-      }
+    @if (!staffUnassigned()) {
       <button
         type="button"
         class="rounded-lg border border-outline-variant/30 px-4 py-2 text-sm font-semibold text-on-surface transition hover:bg-surface-container"
@@ -24,149 +14,155 @@
       >
         Actualizar
       </button>
-    </div>
+    }
   </header>
 
-  @if (canViewPosFinancials()) {
-  <section class="flex flex-col gap-4">
-    <h2 class="font-headline text-lg font-bold text-on-surface">Punto de venta — hoy</h2>
-    @if (posLoading() && !hasPosRows()) {
-      <p class="text-sm text-on-surface-variant">Cargando resumen POS…</p>
-    } @else if (posError(); as err) {
-      <p class="text-sm text-error" role="alert">{{ err.message }}</p>
-    } @else {
-      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="list">
-        <li class="ui-panel p-5">
-          <p class="text-xs font-medium uppercase text-on-surface-variant">Ventas</p>
-          <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().salesCentavos) }}</p>
-        </li>
-        <li class="ui-panel p-5">
-          <p class="text-xs font-medium uppercase text-on-surface-variant">Venta efectivo</p>
-          <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().cashSalesCentavos) }}</p>
-        </li>
-        <li class="ui-panel p-5">
-          <p class="text-xs font-medium uppercase text-on-surface-variant">Venta tarjeta</p>
-          <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().cardSalesCentavos) }}</p>
-        </li>
-        <li class="ui-panel p-5">
-          <a routerLink="/app/ops/gastos-operativos" class="block">
-            <p class="text-xs font-medium uppercase text-on-surface-variant">Gastos operativos</p>
-            @if (expenseError(); as err) {
-              <p class="mt-2 text-sm text-error" role="alert">{{ err.message }}</p>
-            } @else if (expenseLoading() && expenseTotal() == null) {
-              <p class="mt-2 text-sm text-on-surface-variant">Cargando…</p>
-            } @else {
-              <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ formatMxn(expenseTotal() ?? 0) }}</p>
-            }
-          </a>
-        </li>
-        <li class="ui-panel p-5">
-          <p class="text-xs font-medium uppercase text-on-surface-variant">Tickets</p>
-          <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ posTotals().ticketCount }}</p>
-        </li>
-        <li class="ui-panel p-5">
-          <p class="text-xs font-medium uppercase text-on-surface-variant">Mermas</p>
-          <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ posTotals().wasteCount }}</p>
-        </li>
-        <li class="ui-panel p-5">
-          <p class="text-xs font-medium uppercase text-on-surface-variant">Cancelaciones</p>
-          <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ posTotals().cancellationCount }}</p>
-        </li>
-        <li class="ui-panel p-5">
-          <p class="text-xs font-medium uppercase text-on-surface-variant">Productos abiertos</p>
-          <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().openProductCentavos) }}</p>
-          <p class="mt-1 text-xs text-on-surface-variant">
-            {{ posTotals().openProductLineCount }} líneas
-          </p>
-        </li>
-        <li class="ui-panel p-5">
-          <a routerLink="/app/ops/pos/dispositivos" class="block">
-            <p class="text-xs font-medium uppercase text-on-surface-variant">Dispositivos</p>
-            <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ posTotals().deviceCount }}</p>
-          </a>
-        </li>
-      </ul>
+  @if (staffUnassigned()) {
+    <div class="ui-panel p-6 text-sm text-on-surface-variant">
+      No tienes sede asignada. Pide a un administrador que te asigne una sede en Usuarios.
+    </div>
+  } @else {
+    @if (canViewPosFinancials()) {
+      <section class="flex flex-col gap-4">
+        <h2 class="font-headline text-lg font-bold text-on-surface">Punto de venta — hoy</h2>
+        @if (posLoading() && !hasPosRows()) {
+          <p class="text-sm text-on-surface-variant">Cargando resumen POS…</p>
+        } @else if (posError(); as err) {
+          <p class="text-sm text-error" role="alert">{{ err.message }}</p>
+        } @else {
+          <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="list">
+            <li class="ui-panel p-5">
+              <p class="text-xs font-medium uppercase text-on-surface-variant">Ventas</p>
+              <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().salesCentavos) }}</p>
+            </li>
+            <li class="ui-panel p-5">
+              <p class="text-xs font-medium uppercase text-on-surface-variant">Venta efectivo</p>
+              <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().cashSalesCentavos) }}</p>
+            </li>
+            <li class="ui-panel p-5">
+              <p class="text-xs font-medium uppercase text-on-surface-variant">Venta tarjeta</p>
+              <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().cardSalesCentavos) }}</p>
+            </li>
+            <li class="ui-panel p-5">
+              <a routerLink="/app/ops/gastos-operativos" class="block">
+                <p class="text-xs font-medium uppercase text-on-surface-variant">Gastos operativos</p>
+                @if (expenseError(); as err) {
+                  <p class="mt-2 text-sm text-error" role="alert">{{ err.message }}</p>
+                } @else if (expenseLoading() && expenseTotal() == null) {
+                  <p class="mt-2 text-sm text-on-surface-variant">Cargando…</p>
+                } @else {
+                  <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ formatMxn(expenseTotal() ?? 0) }}</p>
+                }
+              </a>
+            </li>
+            <li class="ui-panel p-5">
+              <p class="text-xs font-medium uppercase text-on-surface-variant">Tickets</p>
+              <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ posTotals().ticketCount }}</p>
+            </li>
+            <li class="ui-panel p-5">
+              <p class="text-xs font-medium uppercase text-on-surface-variant">Mermas</p>
+              <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ posTotals().wasteCount }}</p>
+            </li>
+            <li class="ui-panel p-5">
+              <p class="text-xs font-medium uppercase text-on-surface-variant">Cancelaciones</p>
+              <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ posTotals().cancellationCount }}</p>
+            </li>
+            <li class="ui-panel p-5">
+              <p class="text-xs font-medium uppercase text-on-surface-variant">Productos abiertos</p>
+              <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().openProductCentavos) }}</p>
+              <p class="mt-1 text-xs text-on-surface-variant">
+                {{ posTotals().openProductLineCount }} líneas
+              </p>
+            </li>
+            <li class="ui-panel p-5">
+              <a routerLink="/app/ops/pos/dispositivos" class="block">
+                <p class="text-xs font-medium uppercase text-on-surface-variant">Dispositivos</p>
+                <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ posTotals().deviceCount }}</p>
+              </a>
+            </li>
+          </ul>
+        }
+      </section>
     }
-  </section>
-  }
 
-  <section class="flex flex-col gap-4">
-    <h2 class="font-headline text-lg font-bold text-on-surface">Inventario</h2>
-    @if (inventoryLoading() && !inventoryDash()) {
-      <p class="text-sm text-on-surface-variant">Cargando inventario…</p>
-    } @else if (inventoryError(); as err) {
-      <p class="text-sm text-error" role="alert">{{ err.message }}</p>
-    } @else if (inventoryDash(); as inv) {
-      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="list">
-        <li class="ui-panel p-5">
-          <a routerLink="/app/ops/inventario" class="block">
-            <p class="text-xs font-medium uppercase text-on-surface-variant">SKUs con existencia</p>
-            <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ inv.skuCount }}</p>
-          </a>
-        </li>
-        <li class="ui-panel p-5">
-          <a routerLink="/app/ops/inventario" class="block">
-            <p class="text-xs font-medium uppercase text-on-surface-variant">Bajo stock</p>
-            <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ inv.lowStockCount }}</p>
-          </a>
-        </li>
-        <li class="ui-panel p-5">
-          <a routerLink="/app/ops/inventario" class="block">
-            <p class="text-xs font-medium uppercase text-on-surface-variant">Sin existencias</p>
-            <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ inv.outOfStockCount }}</p>
-          </a>
-        </li>
-        <li class="ui-panel p-5">
-          <p class="text-xs font-medium uppercase text-on-surface-variant">Unidades disponibles</p>
-          <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ inv.totalAvailableQuantity }}</p>
-        </li>
-        <li class="ui-panel p-5">
-          <p class="text-xs font-medium uppercase text-on-surface-variant">Valor en stock</p>
-          <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatStockValue(inv.totalStockValue) }}</p>
-        </li>
-      </ul>
-    }
-  </section>
-
-  @if (canViewPosFinancials() && session.activeHeadquarterId() != null) {
     <section class="flex flex-col gap-4">
-      <div class="flex items-end justify-between gap-3">
-        <div>
-          <h2 class="font-headline text-lg font-bold text-on-surface">Actividad reciente</h2>
-          <p class="text-sm text-on-surface-variant">Ventas de hoy. Se actualiza automáticamente.</p>
-        </div>
-        <span class="hidden text-xs text-on-surface-variant sm:inline">Cada 30 s</span>
-      </div>
-      @if (activityLoading() && activity().length === 0) {
-        <p class="text-sm text-on-surface-variant">Cargando actividad…</p>
-      } @else if (activityError(); as err) {
+      <h2 class="font-headline text-lg font-bold text-on-surface">Inventario</h2>
+      @if (inventoryLoading() && !inventoryDash()) {
+        <p class="text-sm text-on-surface-variant">Cargando inventario…</p>
+      } @else if (inventoryError(); as err) {
         <p class="text-sm text-error" role="alert">{{ err.message }}</p>
-      } @else if (activity().length === 0) {
-        <p class="text-sm text-on-surface-variant">Sin ventas registradas hoy.</p>
-      } @else {
-        <div class="responsive-table ui-panel">
-          <table class="w-full text-sm">
-            <thead class="ui-panel-muted">
-              <tr>
-                <th class="px-4 py-3 text-left">Folio</th>
-                <th class="px-4 py-3 text-left">Dispositivo</th>
-                <th class="px-4 py-3 text-left">Hora</th>
-                <th class="px-4 py-3 text-right">Total</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-outline-variant/15">
-              @for (sale of activity(); track sale.saleId) {
-                <tr>
-                  <td class="px-4 py-3 font-mono">{{ sale.folio }}</td>
-                  <td class="px-4 py-3">{{ sale.deviceId }}</td>
-                  <td class="px-4 py-3">{{ formatDateTime(sale.occurredAt) }}</td>
-                  <td class="px-4 py-3 text-right tabular-nums">{{ formatCentavos(sale.totalCentavos) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+      } @else if (inventoryDash(); as inv) {
+        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="list">
+          <li class="ui-panel p-5">
+            <a routerLink="/app/ops/inventario" class="block">
+              <p class="text-xs font-medium uppercase text-on-surface-variant">SKUs con existencia</p>
+              <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ inv.skuCount }}</p>
+            </a>
+          </li>
+          <li class="ui-panel p-5">
+            <a routerLink="/app/ops/inventario" class="block">
+              <p class="text-xs font-medium uppercase text-on-surface-variant">Bajo stock</p>
+              <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ inv.lowStockCount }}</p>
+            </a>
+          </li>
+          <li class="ui-panel p-5">
+            <a routerLink="/app/ops/inventario" class="block">
+              <p class="text-xs font-medium uppercase text-on-surface-variant">Sin existencias</p>
+              <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ inv.outOfStockCount }}</p>
+            </a>
+          </li>
+          <li class="ui-panel p-5">
+            <p class="text-xs font-medium uppercase text-on-surface-variant">Unidades disponibles</p>
+            <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ inv.totalAvailableQuantity }}</p>
+          </li>
+          <li class="ui-panel p-5">
+            <p class="text-xs font-medium uppercase text-on-surface-variant">Valor en stock</p>
+            <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatStockValue(inv.totalStockValue) }}</p>
+          </li>
+        </ul>
       }
     </section>
+
+    @if (canViewPosFinancials() && branch.sedeId() != null) {
+      <section class="flex flex-col gap-4">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <h2 class="font-headline text-lg font-bold text-on-surface">Actividad reciente</h2>
+            <p class="text-sm text-on-surface-variant">Ventas de hoy. Se actualiza automáticamente.</p>
+          </div>
+          <span class="hidden text-xs text-on-surface-variant sm:inline">Cada 30 s</span>
+        </div>
+        @if (activityLoading() && activity().length === 0) {
+          <p class="text-sm text-on-surface-variant">Cargando actividad…</p>
+        } @else if (activityError(); as err) {
+          <p class="text-sm text-error" role="alert">{{ err.message }}</p>
+        } @else if (activity().length === 0) {
+          <p class="text-sm text-on-surface-variant">Sin ventas registradas hoy.</p>
+        } @else {
+          <div class="responsive-table ui-panel">
+            <table class="w-full text-sm">
+              <thead class="ui-panel-muted">
+                <tr>
+                  <th class="px-4 py-3 text-left">Folio</th>
+                  <th class="px-4 py-3 text-left">Dispositivo</th>
+                  <th class="px-4 py-3 text-left">Hora</th>
+                  <th class="px-4 py-3 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant/15">
+                @for (sale of activity(); track sale.saleId) {
+                  <tr>
+                    <td class="px-4 py-3 font-mono">{{ sale.folio }}</td>
+                    <td class="px-4 py-3">{{ sale.deviceId }}</td>
+                    <td class="px-4 py-3">{{ formatDateTime(sale.occurredAt) }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums">{{ formatCentavos(sale.totalCentavos) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
   }
 </div>

@@ -43,12 +43,6 @@ export class SessionContextService {
       this.isManager() ||
       this.roles().includes(AppRole.EMPLOYEE),
   );
-  /** First assigned sede for non-admin staff. Administrators use the global selector. */
-  readonly managerHeadquarterId = computed(() => {
-    if (this.isAdmin()) return null;
-    const ids = this.assignedHeadquarterIds();
-    return ids.length > 0 ? ids[0] : null;
-  });
   readonly canAccessPos = this.canOperateOps;
   readonly isUnassigned = computed(
     () => this.roles().length === 1 && this.roles()[0] === AppRole.USER,
@@ -108,9 +102,18 @@ export class SessionContextService {
     this.activeHeadquarterId.set(this.restoreHeadquarter(assignedIds));
   }
 
-  /** Select a headquarters scope. Administrators may use null for global scope. */
+  /**
+   * Select a headquarters scope.
+   * - ADMIN: concrete id or null (null only meaningful outside ops)
+   * - DIRECTOR: any concrete id; reject null
+   * - MANAGER / EMPLOYEE: only assigned ids; reject null / foreign ids
+   */
   selectHeadquarter(id: number | null): void {
-    if (!this.isAdmin() && (id == null || !this.assignedHeadquarterIds().includes(id))) {
+    if (this.isAdmin()) {
+      if (id != null && (!Number.isInteger(id) || id <= 0)) return;
+    } else if (this.isDirector()) {
+      if (id == null || !Number.isInteger(id) || id <= 0) return;
+    } else if (id == null || !this.assignedHeadquarterIds().includes(id)) {
       return;
     }
     this.activeHeadquarterId.set(id);
@@ -133,10 +136,16 @@ export class SessionContextService {
         ? null
         : sessionStorage.getItem(this.storageKeyPrefix + this.userId());
     const storedId = stored == null ? null : Number(stored);
-    if (this.isAdmin()) {
-      return storedId != null && Number.isInteger(storedId) && storedId > 0 ? storedId : null;
+    const concreteStored =
+      storedId != null && Number.isInteger(storedId) && storedId > 0 ? storedId : null;
+
+    // Full-catalog roles may restore any concrete id (ops ensureConcreteSede corrects null/invalid).
+    if (this.isAdmin() || this.isDirector()) {
+      return concreteStored;
     }
-    return storedId != null && assignedIds.includes(storedId) ? storedId : assignedIds[0] ?? null;
+    return concreteStored != null && assignedIds.includes(concreteStored)
+      ? concreteStored
+      : (assignedIds[0] ?? null);
   }
 
   private persistHeadquarter(id: number | null): void {

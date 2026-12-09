@@ -33,14 +33,10 @@ public final class StubOperatingExpenseReceiptStorage implements OperatingExpens
   }
 
   @Override
-  public String storeWebp(byte[] webp, long headquarterId, LocalDate occurredOn) {
+  public String storeJpeg(byte[] jpeg, long headquarterId, LocalDate occurredOn) {
     String key = OperatingExpenseObjectKeys.build(folder, headquarterId, occurredOn, UUID.randomUUID());
-    objects.put(key, webp);
+    objects.put(key, jpeg);
     return key;
-  }
-
-  public byte[] bytes(String key) {
-    return objects.get(key);
   }
 
   @Override
