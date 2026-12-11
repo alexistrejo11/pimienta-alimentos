@@ -106,17 +106,14 @@ internal fun CatalogPanel(
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // Scanner-only mirror: never take focus or open the soft keyboard on the sale screen.
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = onSearch,
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusProperties { canFocus = false },
-                    placeholder = { Text("Escanea un producto", style = MaterialTheme.typography.bodyMedium) },
-                    singleLine = true,
-                    readOnly = true,
-                    colors = catalogFieldColors(),
+                // Hint / last scan mirror — not an editable field (avoids soft keyboard affordance).
+                Text(
+                    text = search.ifBlank { "Escanea un producto" },
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (onToggleHideBarcoded != null) {
                     Spacer(Modifier.width(6.dp))
@@ -124,7 +121,7 @@ internal fun CatalogPanel(
                         label = if (hideBarcoded) "Sin código de barras" else "Todos",
                         click = onToggleHideBarcoded,
                         selected = hideBarcoded,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
             }

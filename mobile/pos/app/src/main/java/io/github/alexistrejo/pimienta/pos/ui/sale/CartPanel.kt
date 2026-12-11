@@ -77,15 +77,13 @@ internal fun CartPanel(
     val total = accepted?.chargeCentavos ?: gross
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize().padding(12.dp)) {
+            // Compact header: title + portrait catalog jump; no folio/count subtitle (list already shows lines).
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
-                    Text("Venta activa", style = MaterialTheme.typography.titleMedium)
-                    Text("Folio al confirmar · ${cart.sumOf { it.quantity }} artículos", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Text("Carrito", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 if (onShowCatalog != null) {
                     PosButton(
                         label = "◀ Ver catálogo",
@@ -95,9 +93,9 @@ internal fun CartPanel(
                     )
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(6.dp))
 
             if (cart.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
