@@ -197,11 +197,11 @@ class ProvisioningRepository(private val context: Context, private val provider:
     private suspend fun <T> callDevice(block: suspend (DeviceApi) -> T): Result<T> {
         val state = db.syncDao().state()
         val baseUrl = state?.baseUrl?.trim()?.takeIf { it.isNotEmpty() }
-            ?: return Result.failure(IllegalStateException("Dispositivo no enrolado."))
+            ?: return Result.failure(IllegalStateException("Dispositivo no conectado."))
         return when (val outcome = session.withAuth(baseUrl) { api -> block(api) }) {
             is AuthenticatedCallOutcome.Success -> Result.success(outcome.value)
             AuthenticatedCallOutcome.MissingAccess ->
-                Result.failure(IllegalStateException("Sesión del dispositivo inválida. Vuelve a enrolar."))
+                Result.failure(IllegalStateException("Sesión del dispositivo inválida. Vuelve a conectar la tablet."))
             AuthenticatedCallOutcome.MissingRefresh ->
                 Result.failure(IllegalStateException(DeviceSessionPolicy.missingRefreshTokenMessage()))
             is AuthenticatedCallOutcome.CallFailed -> Result.failure(outcome.error)

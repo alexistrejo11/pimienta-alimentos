@@ -14,6 +14,6 @@ suspend fun runForegroundSync(context: Context): String {
         PosSyncNowOutcome.RETRY -> lastError?.let { PosApiUserMessages.from(IllegalStateException(it)) }
             ?: "No se pudo sincronizar ahora. Revisa la red."
         PosSyncNowOutcome.FAILURE -> lastError?.let { PosApiUserMessages.from(IllegalStateException(it)) }
-            ?: "No se pudo sincronizar. Vuelve a enrolar si el dispositivo fue revocado."
+            ?: "No se pudo sincronizar. Vuelve a conectar la tablet si el dispositivo fue revocado."
     }
 }

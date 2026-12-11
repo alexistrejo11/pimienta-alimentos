@@ -26,7 +26,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
-// Collects the one-time enrollment code without exposing technical configuration.
+// Collects the one-time device link code; user-facing copy avoids the technical word "enrolar".
 @Composable
 internal fun EnrollmentScreen(
     busy: Boolean,
@@ -46,9 +46,16 @@ internal fun EnrollmentScreen(
                 .padding(28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Enrolar dispositivo", style = MaterialTheme.typography.headlineSmall)
-            Text("Ingresa el código de un solo uso generado en la Web Central.")
-            Text("Código de enrolamiento", style = MaterialTheme.typography.labelLarge)
+            Text("Conectar dispositivo", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Esta tablet debe vincularse al servidor de Pimienta para vender y sincronizar catálogo, turnos y ventas.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                "En la Web Central genera un código de un solo uso e ingrésalo aquí. Elige un nombre claro para esta caja (por ejemplo Caja 1 o Patio).",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text("Código de conexión", style = MaterialTheme.typography.labelLarge)
             // Tablet-safe digits: Compose buttons, not the system keyboard stolen by the HID wedge.
             Numpad(
                 value = code,
@@ -74,7 +81,7 @@ internal fun EnrollmentScreen(
             )
             if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
             PosButton(
-                label = if (busy) "Enrolando…" else "Enrolar dispositivo",
+                label = if (busy) "Conectando…" else "Conectar dispositivo",
                 click = { onEnroll(code, name.trim()) },
                 enabled = canEnroll,
                 primary = true,

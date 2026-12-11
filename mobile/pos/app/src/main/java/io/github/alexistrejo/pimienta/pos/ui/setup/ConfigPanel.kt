@@ -313,7 +313,7 @@ private fun DeviceNameSettings(repository: PosRepository) {
             )
         }
         Text(
-            "Solo esta tablet. El nombre se envía al servidor sin volver a enrolar.",
+            "Solo esta tablet. El nombre se envía al servidor sin volver a conectar.",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

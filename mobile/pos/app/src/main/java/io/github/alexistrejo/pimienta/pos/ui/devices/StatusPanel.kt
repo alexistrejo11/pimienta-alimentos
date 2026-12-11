@@ -157,7 +157,7 @@ internal fun StatusPanel(
                         )
                     } else {
                         Text(
-                            "Dispositivo aún no enrolado en este modo.",
+                            "Dispositivo aún no conectado en este modo.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

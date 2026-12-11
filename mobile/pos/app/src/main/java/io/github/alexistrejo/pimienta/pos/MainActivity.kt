@@ -385,7 +385,7 @@ private fun Loading(
             PosButton("Sincronizar con el servidor", reload, primary = true)
             if (onResetEnrollment != null) {
                 Spacer(Modifier.height(12.dp))
-                PosButton("Volver a enrolar dispositivo", onResetEnrollment, primary = false)
+                PosButton("Volver a conectar dispositivo", onResetEnrollment, primary = false)
             }
         }
     }

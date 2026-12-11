@@ -15,11 +15,11 @@ class PosApiUserMessagesTest {
     @Test
     fun mapsEnrollmentErrorCodesToSpanish() {
         assertEquals(
-            "El código de enrolamiento no es válido. Verifica que esté bien escrito.",
+            "El código de conexión no es válido. Verifica que esté bien escrito.",
             PosApiUserMessages.messageFor("POS_ENROLLMENT_CODE_INVALID", 400),
         )
         assertEquals(
-            "El código de enrolamiento ya expiró. Pide uno nuevo en la Web Central.",
+            "El código de conexión ya expiró. Pide uno nuevo en la Web Central.",
             PosApiUserMessages.messageFor("POS_ENROLLMENT_CODE_EXPIRED", 400),
         )
         assertEquals(
@@ -62,7 +62,7 @@ class PosApiUserMessagesTest {
         val message = PosApiUserMessages.from(exception)
 
         assertEquals(
-            "El código de enrolamiento ya expiró. Pide uno nuevo en la Web Central.",
+            "El código de conexión ya expiró. Pide uno nuevo en la Web Central.",
             message,
         )
         assertFalse(message.contains("HTTP", ignoreCase = true))
