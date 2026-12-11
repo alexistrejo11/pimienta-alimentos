@@ -1,10 +1,10 @@
 # CI/CD for the Angular web app.
 #
 # Flow:
-#   1) test     — install + unit tests + production build (PRs and main).
-#   2) publish  — build & push image to GHCR (main only, after test passes).
-#   3) deploy   — SSH to the VPS → pull THIS image, recreate the container,
-#                 remove ONLY unused images for this project.
+#   1) test     — unit tests + production build (PRs and main).
+#   2) build    — native amd64 + arm64 Docker images (no QEMU).
+#   3) publish  — multi-arch :latest / :sha tags on GHCR.
+#   4) deploy   — SSH to the VPS → pull, recreate container, prune unused.
 #
 # Required GitHub secrets:
 #   SSH_HOST           — VPS address (IP or hostname)
@@ -15,6 +15,8 @@
 #
 # Server layout (homelab compose, not web/docker-compose.yml in this repo):
 #   $WEB_DEPLOY_PATH/docker-compose.yml  (service name: web)
+#
+# Homelab VPS is linux/arm64. Native ARM runners avoid QEMU hangs on npm ci.
 
 name: Web CI-CD
 
@@ -40,7 +42,7 @@ env:
 
 jobs:
   # ---------------------------------------------------------------------------
-  # Unit tests + production build (must pass before publish/deploy)
+  # test — unit tests + production build
   # ---------------------------------------------------------------------------
   test:
     runs-on: ubuntu-latest
@@ -67,18 +69,30 @@ jobs:
         run: npm run build
 
   # ---------------------------------------------------------------------------
-  # Login, build and push Docker image to ghcr.io
+  # build — one native image per architecture (amd64 + arm64)
   # ---------------------------------------------------------------------------
-  publish:
+  build:
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+            platform: linux/amd64
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+    name: build (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
       - name: Lowercase image name
-        run: echo "IMAGE=$(echo '${{ env.IMAGE_NAME }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+        id: meta
+        run: echo "image=$(echo '${{ env.IMAGE_NAME }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -90,22 +104,72 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build and push
+      - name: Build and push image
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: ./web
-          # Native amd64 only. arm64 via QEMU SIGILL's inside npm ci (Playwright /
-          # native addons) and the buildx step hangs instead of failing.
-          platforms: linux/amd64
+          platforms: ${{ matrix.platform }}
           push: true
-          tags: |
-            ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          outputs: type=image,name=${{ steps.meta.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=web-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=web-${{ matrix.arch }}
+
+      - name: Save image id
+        run: |
+          mkdir -p /tmp/digests
+          digest="${{ steps.build.outputs.digest }}"
+          touch "/tmp/digests/${digest#sha256:}"
+
+      - name: Upload image id
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-image-${{ matrix.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
 
   # ---------------------------------------------------------------------------
-  # Deploy — Direct SSH via Host IP
+  # publish — tag :latest and :sha as a multi-arch image
+  # ---------------------------------------------------------------------------
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lowercase image name
+        id: meta
+        run: echo "image=$(echo '${{ env.IMAGE_NAME }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Download image ids
+        uses: actions/download-artifact@v4
+        with:
+          pattern: web-image-*
+          path: /tmp/digests
+          merge-multiple: true
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Tag multi-arch image
+        working-directory: /tmp/digests
+        run: |
+          set -euo pipefail
+          IMAGE="${{ steps.meta.outputs.image }}"
+          docker buildx imagetools create \
+            -t "${IMAGE}:latest" \
+            -t "${IMAGE}:${{ github.sha }}" \
+            $(printf "${IMAGE}@sha256:%s " *)
+
+  # ---------------------------------------------------------------------------
+  # deploy — SSH to VPS
   # ---------------------------------------------------------------------------
   deploy:
     needs: publish
