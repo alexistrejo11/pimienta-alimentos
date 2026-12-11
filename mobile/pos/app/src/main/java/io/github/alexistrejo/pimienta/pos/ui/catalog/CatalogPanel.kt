@@ -106,10 +106,13 @@ internal fun CatalogPanel(
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // Scanner-only mirror: never take focus or open the soft keyboard on the sale screen.
                 OutlinedTextField(
                     value = search,
                     onValueChange = onSearch,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusProperties { canFocus = false },
                     placeholder = { Text("Escanea un producto", style = MaterialTheme.typography.bodyMedium) },
                     singleLine = true,
                     readOnly = true,

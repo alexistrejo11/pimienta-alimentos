@@ -1,6 +1,7 @@
 package io.github.alexistrejo.pimienta.pos.ui.common
 
-import android.content.Context
+import android.os.Build
+import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -30,8 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.core.content.ContextCompat
 import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
 import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
@@ -56,20 +57,29 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// Forces Android to show the on-screen soft keyboard on focus/tap even when an external USB/Bluetooth HID scanner is connected.
+// Forces the on-screen IME on focus/tap even with a USB/Bluetooth HID scanner (hardware keyboard) attached.
+// Never uses toggleSoftInput: show + toggle on the same tap hides the keyboard that just opened.
 @Composable
 internal fun rememberForceSoftKeyboardInteractionSource(): Pair<MutableInteractionSource, () -> Unit> {
-    val context = LocalContext.current
+    val view = LocalView.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    val forceShow = remember(context, keyboardController) {
+    val forceShow = remember(view, keyboardController) {
         {
             keyboardController?.show()
-            runCatching {
-                val imm = ContextCompat.getSystemService(context, InputMethodManager::class.java)
-                imm?.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0)
+            val target = view.findFocus() ?: view
+            target.post {
+                runCatching {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        target.windowInsetsController?.show(WindowInsets.Type.ime())
+                    }
+                    val imm = ContextCompat.getSystemService(target.context, InputMethodManager::class.java)
+                    // SHOW_FORCED still needed when Android treats the HID wedge as a hardware keyboard.
+                    @Suppress("DEPRECATION")
+                    imm?.showSoftInput(target, InputMethodManager.SHOW_FORCED)
+                }
             }
             Unit
         }
