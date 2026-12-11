@@ -64,7 +64,7 @@ class EscPosEncoderTest {
     @Test
     fun encodes_shift_close_summary_ticket_with_product_breakdown() {
         val document = OperationalDocument(
-            title = "Corte de Caja",
+            title = "Cierre de turno",
             folio = "SHIFT-01",
             occurredAt = Instant.parse("2026-09-10T18:00:00Z"),
             lines = listOf(
@@ -90,7 +90,7 @@ class EscPosEncoderTest {
         val bytes = EscPosEncoder(PrinterProfiles.pos5890A).encode(document)
         val text = bytes.toString(Charset.forName("CP850"))
 
-        assertTrue(text.contains("Corte de Caja"))
+        assertTrue(text.contains("Cierre de turno"))
         assertTrue(text.contains("Cajero: Juan Perez"))
         assertTrue(text.contains("Autorizo: Maria Manager"))
         assertTrue(text.contains("Fondo inicial"))
@@ -107,7 +107,7 @@ class EscPosEncoderTest {
     @Test
     fun shift_close_shortage_prints_a_signed_amount_not_a_broken_remainder() {
         val document = OperationalDocument(
-            title = "Corte de Caja",
+            title = "Cierre de turno",
             folio = "SHIFT-02",
             occurredAt = Instant.parse("2026-09-10T18:00:00Z"),
             lines = listOf(PrintableLine("Diferencia", "1", -2_050)),

@@ -77,12 +77,12 @@ class ShiftCloseComposeTest {
             }
         }
 
-        // Navigate to "Caja y Corte de Caja" section
+        // Navigate to "Cerrar turno" section
         composeRule.onNodeWithText("Sección: Resumen del día").performClick()
-        composeRule.onNodeWithText("Caja y Corte de Caja").performClick()
+        composeRule.onNodeWithText("Cerrar turno").performClick()
 
-        // Click "Iniciar Corte de Caja"
-        composeRule.onNodeWithText("Iniciar Corte de Caja").performClick()
+        // Click "Iniciar cierre de turno"
+        composeRule.onNodeWithText("Iniciar cierre de turno").performClick()
 
         // Verify "Conteo ciego de caja" dialog is shown
         composeRule.onNodeWithText("Conteo ciego de caja").assertIsDisplayed()
@@ -96,7 +96,7 @@ class ShiftCloseComposeTest {
         composeRule.onNodeWithText("Enviar a validación").performClick()
 
         // Verify Validation stage is shown
-        composeRule.onNodeWithText("Validar Corte de Caja · ${mgr1.displayName}").assertIsDisplayed()
+        composeRule.onNodeWithText("Validar cierre de turno · ${mgr1.displayName}").assertIsDisplayed()
 
         // Click "Aprobar con PIN"
         composeRule.onNodeWithText("Aprobar con PIN").performClick()
@@ -110,8 +110,8 @@ class ShiftCloseComposeTest {
         // Wait for asynchronous shift close transaction to complete
         composeRule.waitForIdle()
 
-        // Verify completion screen "✓ Corte de Caja Completado" is displayed
-        composeRule.onNodeWithText("✓ Corte de Caja Completado").assertIsDisplayed()
+        // Verify completion screen "✓ Turno cerrado" is displayed
+        composeRule.onNodeWithText("✓ Turno cerrado").assertIsDisplayed()
 
         // Click "Finalizar y salir al inicio" button
         composeRule.onNodeWithText("Finalizar y salir al inicio", substring = true).performClick()
@@ -142,10 +142,10 @@ class ShiftCloseComposeTest {
             }
         }
 
-        // Navigate to "Caja y Corte de Caja" section
+        // Navigate to "Cerrar turno" section
         composeRule.onNodeWithText("Sección: Resumen del día").performClick()
-        composeRule.onNodeWithText("Caja y Corte de Caja").performClick()
-        composeRule.onNodeWithText("Iniciar Corte de Caja").performClick()
+        composeRule.onNodeWithText("Cerrar turno").performClick()
+        composeRule.onNodeWithText("Iniciar cierre de turno").performClick()
 
         // 1. Enter count in COUNTING stage
         composeRule.onAllNodesWithText("5")[0].performClick()
@@ -165,7 +165,7 @@ class ShiftCloseComposeTest {
         restorationTester.emulateSavedInstanceStateRestore()
 
         // Verify validation dialog is preserved after rotation
-        composeRule.onNodeWithText("Validar Corte de Caja · ${mgr1.displayName}").assertIsDisplayed()
+        composeRule.onNodeWithText("Validar cierre de turno · ${mgr1.displayName}").assertIsDisplayed()
 
         // 3. Approve with PIN "1234" to reach COMPLETED stage
         composeRule.onNodeWithText("Aprobar con PIN").performClick()
@@ -178,8 +178,8 @@ class ShiftCloseComposeTest {
         // Simulate screen rotation during COMPLETED stage (shift is now CLOSED in DB)
         restorationTester.emulateSavedInstanceStateRestore()
 
-        // Verify completion screen "✓ Corte de Caja Completado" is STILL displayed after rotation
-        composeRule.onNodeWithText("✓ Corte de Caja Completado").assertIsDisplayed()
+        // Verify completion screen "✓ Turno cerrado" is STILL displayed after rotation
+        composeRule.onNodeWithText("✓ Turno cerrado").assertIsDisplayed()
 
         // Click "Finalizar y salir al inicio" button
         composeRule.onNodeWithText("Finalizar y salir al inicio", substring = true).performClick()

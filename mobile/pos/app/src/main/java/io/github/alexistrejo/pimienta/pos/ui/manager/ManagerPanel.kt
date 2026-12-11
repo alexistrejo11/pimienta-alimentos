@@ -86,7 +86,7 @@ import kotlinx.coroutines.withContext
 // Describes the local Manager workspace navigation.
 private enum class ManagerSection(val label: String) {
     DASHBOARD("Resumen del día"),
-    Z_CLOSE("Caja y Corte de Caja"),
+    Z_CLOSE("Cerrar turno"),
     HISTORY("Historial"),
     PRODUCTS("Productos"),
     CONFIG("Configuración"),

@@ -108,9 +108,9 @@ internal fun ZClosePanel(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Caja y Corte de Caja", style = MaterialTheme.typography.headlineSmall)
+            Text("Cerrar turno", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "Resumen del turno activo (${shift.id.take(4).uppercase()}). El desglose de arqueo y mix comercial se muestra al validar el corte, después del conteo ciego.",
+                "Resumen del turno activo (${shift.id.take(4).uppercase()}). El arqueo y el detalle de ventas se muestran al validar el cierre, después del conteo ciego.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
@@ -128,7 +128,7 @@ internal fun ZClosePanel(
                         "Tarjeta" to privacyMoney(shiftSummary.cardSalesCentavos),
                         "Sangrías" to "${shiftSummary.withdrawalCount} · ${privacyMoney(shiftSummary.withdrawalsCentavos)}",
                         "Ventas canceladas" to shiftSummary.cancelledCount.toString(),
-                        "Efectivo teórico" to privacyMoney(shiftSummary.expectedCashCentavos),
+                        "Efectivo esperado" to privacyMoney(shiftSummary.expectedCashCentavos),
                     )
                 )
             }
@@ -138,7 +138,7 @@ internal fun ZClosePanel(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 PosButton("Ver sangrías del turno", { withdrawalsOpen = true }, modifier = Modifier.weight(1f))
-                PosButton("Iniciar Corte de Caja", { zCloseOpen = true }, primary = true, modifier = Modifier.weight(1f))
+                PosButton("Iniciar cierre de turno", { zCloseOpen = true }, primary = true, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -183,7 +183,7 @@ private fun ShiftCashBreakdown(close: ShiftCloseBreakdown) {
     }
 }
 
-// Shows the commercial mix only on Corte Z validation, not while preparing the count.
+// Shows sales breakdown only on close validation, not while preparing the blind count.
 @Composable
 private fun ShiftCommercialBreakdown(close: ShiftCloseBreakdown) {
     Surface(
@@ -192,7 +192,7 @@ private fun ShiftCommercialBreakdown(close: ShiftCloseBreakdown) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Resumen comercial del turno", style = MaterialTheme.typography.titleMedium)
+            Text("Ventas del turno", style = MaterialTheme.typography.titleMedium)
             BreakdownLine("Venta bruta (${close.ticketCount} tickets)", close.grossCentavos)
             BreakdownLine("(-) Descuentos / cortesías", close.discountsCentavos)
             BreakdownLine("(=) Venta neta", close.netCentavos, emphasized = true)
@@ -318,7 +318,7 @@ private fun ZCloseDialog(
                     CountStage.VALIDATION -> {
                         val counted = attempt?.totalCentavos ?: 0
                         val expected = liveClose?.expectedCashCentavos ?: 0L
-                        Text("Validar Corte de Caja · ${manager.displayName}", style = MaterialTheme.typography.titleLarge)
+                        Text("Validar cierre de turno · ${manager.displayName}", style = MaterialTheme.typography.titleLarge)
                         liveClose?.let {
                             ShiftCommercialBreakdown(it)
                             ShiftCashBreakdown(it)
@@ -344,7 +344,7 @@ private fun ZCloseDialog(
                         ) {
                             Checkbox(checked = printSummaryTicket, onCheckedChange = { printSummaryTicket = it })
                             Spacer(Modifier.width(6.dp))
-                            Text("Imprimir ticket comprobante de Corte de Caja", style = MaterialTheme.typography.bodyMedium)
+                            Text("Imprimir ticket de cierre de turno", style = MaterialTheme.typography.bodyMedium)
                         }
                         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -379,7 +379,7 @@ private fun ZCloseDialog(
                         ) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    "✓ Corte de Caja Completado",
+                                    "✓ Turno cerrado",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -392,9 +392,9 @@ private fun ZCloseDialog(
                             }
                         }
 
-                        Text("Resumen del Corte Z", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Resumen del cierre", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text("Conteo físico en caja: ${privacyMoney(counted)}")
-                        Text("Efectivo teórico esperado: ${privacyMoney(expected)}")
+                        Text("Efectivo esperado: ${privacyMoney(expected)}")
                         Text(
                             "Diferencia final: ${privacyMoney(diff)}",
                             fontWeight = FontWeight.Bold,
@@ -403,7 +403,7 @@ private fun ZCloseDialog(
 
                         if (printSummaryTicket) {
                             Text(
-                                "Se ha enviado el ticket comprobante de Corte de Caja a la cola de impresión.",
+                                "Se ha enviado el ticket de cierre de turno a la cola de impresión.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
