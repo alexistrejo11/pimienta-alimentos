@@ -32,11 +32,10 @@ class EscPosEncoder(private val profile: PrinterProfile = PrinterProfiles.generi
             val qtyStr = if (line.quantity.isNotBlank()) "${line.quantity} " else ""
             val left = "$qtyStr${line.label}"
             if (amountStr.isBlank()) {
-                writeLine(output, left.take(profile.paperWidth.columns))
+                // Full wrap: do not truncate labels without an amount column.
+                writeLine(output, left)
             } else {
-                val maxLeft = (profile.paperWidth.columns - amountStr.length - 1).coerceAtLeast(1)
-                val leftTruncated = left.take(maxLeft).padEnd(maxLeft)
-                writeLine(output, "$leftTruncated $amountStr")
+                writeWrappedAmountLine(output, left, amountStr)
             }
         }
         output.write("-".repeat(profile.paperWidth.columns).toByteArray(charset))
@@ -85,6 +84,20 @@ class EscPosEncoder(private val profile: PrinterProfile = PrinterProfiles.generi
             instant.atZone(zone).format(formatter)
         } catch (e: Exception) {
             instant.toString().take(19).replace('T', ' ')
+        }
+    }
+
+    // Keeps the amount on the first row; overflow of qty+name continues on the next lines.
+    private fun writeWrappedAmountLine(output: ByteArrayOutputStream, left: String, amountStr: String) {
+        val columns = profile.paperWidth.columns
+        val maxLeft = (columns - amountStr.length - 1).coerceAtLeast(1)
+        val chunks = if (left.isEmpty()) listOf("") else left.chunked(maxLeft)
+        chunks.forEachIndexed { index, chunk ->
+            if (index == 0) {
+                writeLine(output, "${chunk.padEnd(maxLeft)} $amountStr")
+            } else {
+                writeLine(output, chunk)
+            }
         }
     }
 

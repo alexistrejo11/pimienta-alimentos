@@ -129,4 +129,46 @@ class EscPosEncoderTest {
         assertFalse(bytes.toList().contains(0x1D.toByte()))
         assertFalse(bytes.toString(Charset.forName("CP850")).contains("PIMIENTA"))
     }
+
+    @Test
+    fun long_product_name_wraps_instead_of_truncating_and_keeps_amount() {
+        // 58 mm = 32 columns; amount "1,250.00" leaves a short first-line name slot.
+        val document = TicketDocument(
+            title = "Ticket de compra",
+            folio = "T1-001-0099",
+            occurredAt = Instant.parse("2026-09-10T12:00:00Z"),
+            lines = listOf(
+                PrintableLine("Jugo de Naranja Natural 500ml con pulpa", "2", 12_500),
+            ),
+            totalCentavos = 12_500,
+            paymentLabel = "Efectivo",
+        )
+
+        val text = EscPosEncoder(PrinterProfiles.pos5890A).encode(document).toString(Charset.forName("CP850"))
+
+        assertTrue(text.contains("Jugo de Naranja"))
+        assertTrue(text.contains("500ml"))
+        assertTrue(text.contains("con pulpa"))
+        // 12_500 centavos → 125.00; must stay on the first name row, not truncated away.
+        assertTrue(text.contains("125.00"))
+    }
+
+    @Test
+    fun long_label_without_amount_wraps_fully() {
+        val document = OperationalDocument(
+            title = "Cierre de turno",
+            folio = "SHIFT-03",
+            occurredAt = Instant.parse("2026-09-10T18:00:00Z"),
+            lines = listOf(
+                PrintableLine("--- PRODUCTOS VENDIDOS ---"),
+                PrintableLine("Chilaquiles verdes con pollo y crema especial", "3"),
+            ),
+            totalCentavos = 0,
+        )
+
+        val text = EscPosEncoder(PrinterProfiles.pos5890A).encode(document).toString(Charset.forName("CP850"))
+
+        assertTrue(text.contains("Chilaquiles verdes"))
+        assertTrue(text.contains("crema especial"))
+    }
 }
