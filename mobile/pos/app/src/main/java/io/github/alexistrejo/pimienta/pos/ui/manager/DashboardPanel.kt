@@ -68,7 +68,6 @@ import io.github.alexistrejo.pimienta.pos.data.update.ReleaseCheckOutcome
 import io.github.alexistrejo.pimienta.pos.data.local.entity.SaleEntity
 import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
 import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
-import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseBreakdown
 import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseCalculator
@@ -88,7 +87,13 @@ internal fun DashboardPanel(summary: DashboardSummary?, pendingEvents: Int, modi
                 MetricGrid(summary, pendingEvents)
                 Text("Productos más vendidos hoy", style = MaterialTheme.typography.titleMedium)
                 if (summary.topProducts.isEmpty()) EmptySurface("Aún no hay ventas registradas hoy.") else summary.topProducts.forEachIndexed { index, product ->
-                    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.extraSmall) { Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Text("${index + 1}", modifier = Modifier.width(32.dp)); Text(product.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis); Text("${product.quantity} · ${Money.format(product.amountCentavos)}", fontWeight = FontWeight.SemiBold) } }
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.extraSmall) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${index + 1}", modifier = Modifier.width(32.dp))
+                            Text(product.name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${product.quantity} · ${privacyMoney(product.amountCentavos)}", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
         }
@@ -100,13 +105,13 @@ internal fun DashboardPanel(summary: DashboardSummary?, pendingEvents: Int, modi
 private fun MetricGrid(summary: DashboardSummary, pendingEvents: Int) {
     MetricTiles(
         listOf(
-            "Ventas netas" to Money.format(summary.netCentavos),
-            "Ventas brutas" to Money.format(summary.grossCentavos),
-            "Descuentos / cortesías" to Money.format(summary.discountsCentavos),
+            "Ventas netas" to privacyMoney(summary.netCentavos),
+            "Ventas brutas" to privacyMoney(summary.grossCentavos),
+            "Descuentos / cortesías" to privacyMoney(summary.discountsCentavos),
             "Tickets" to summary.ticketCount.toString(),
-            "Ticket promedio" to Money.format(summary.averageTicketCentavos),
-            "Efectivo cobrado" to Money.format(summary.cashCollectedCentavos),
-            "Sangrías" to "${summary.withdrawalCount} · ${Money.format(summary.withdrawalsCentavos)}",
+            "Ticket promedio" to privacyMoney(summary.averageTicketCentavos),
+            "Efectivo cobrado" to privacyMoney(summary.cashCollectedCentavos),
+            "Sangrías" to "${summary.withdrawalCount} · ${privacyMoney(summary.withdrawalsCentavos)}",
             "Mermas" to summary.wasteCount.toString(),
             "Ventas canceladas" to summary.cancelledCount.toString(),
             "Pendientes sync" to pendingEvents.toString(),

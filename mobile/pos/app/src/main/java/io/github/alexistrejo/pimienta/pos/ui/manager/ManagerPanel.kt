@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -125,6 +126,11 @@ internal fun ManagerPanel(
     var summary by remember { mutableStateOf<DashboardSummary?>(null) }
     var webCentralMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var refreshToken by remember { mutableStateOf(0) }
+    // Admin can reveal; Gerente always masks resumen money (shoulder-surfing at the register).
+    var adminHideMoney by remember {
+        mutableStateOf(if (manager.isAdmin) repository.managerMoneyHidden() else false)
+    }
+    val moneyHidden = !manager.isAdmin || adminHideMoney
     val scope = rememberCoroutineScope()
     LaunchedEffect(effectiveShift?.id, refreshToken) { summary = withContext(Dispatchers.IO) { repository.dailySummary() } }
 
@@ -148,26 +154,58 @@ internal fun ManagerPanel(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val landscape = maxWidth > maxHeight
-        Column(Modifier.fillMaxSize()) {
-            ManagerHeader(effectiveShift, manager, onReturnToSale) { webCentralMessage = "La URL de Web Central se configurará con el entorno de la sede; las operaciones locales siguen disponibles." }
-            webCentralMessage?.let { Text(it, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            if (landscape) Row(Modifier.weight(1f).fillMaxWidth()) {
-                ManagerSideNav(section, { section = it }, availableSections, Modifier.width(188.dp).fillMaxHeight())
-                HorizontalDivider(modifier = Modifier.fillMaxHeight().width(1.dp))
-                sectionContent(Modifier.weight(1f))
-            } else {
-                ManagerCompactNav(section, { section = it }, availableSections)
-                sectionContent(Modifier.weight(1f))
+    CompositionLocalProvider(LocalManagerMoneyHidden provides moneyHidden) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            val landscape = maxWidth > maxHeight
+            Column(Modifier.fillMaxSize()) {
+                ManagerHeader(
+                    shift = effectiveShift,
+                    manager = manager,
+                    moneyHidden = adminHideMoney,
+                    showMoneyPrivacyToggle = manager.isAdmin,
+                    onToggleMoneyPrivacy = {
+                        val next = !adminHideMoney
+                        adminHideMoney = next
+                        repository.setManagerMoneyHidden(next)
+                    },
+                    onReturn = onReturnToSale,
+                    onOpenWebCentral = {
+                        webCentralMessage =
+                            "La URL de Web Central se configurará con el entorno de la sede; las operaciones locales siguen disponibles."
+                    },
+                )
+                webCentralMessage?.let {
+                    Text(
+                        it,
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (landscape) Row(Modifier.weight(1f).fillMaxWidth()) {
+                    ManagerSideNav(section, { section = it }, availableSections, Modifier.width(188.dp).fillMaxHeight())
+                    HorizontalDivider(modifier = Modifier.fillMaxHeight().width(1.dp))
+                    sectionContent(Modifier.weight(1f))
+                } else {
+                    ManagerCompactNav(section, { section = it }, availableSections)
+                    sectionContent(Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
-// Keeps return and Web Central shortcuts visible in every section.
+// Keeps return, money privacy (Admin), and Web Central shortcuts visible in every section.
 @Composable
-private fun ManagerHeader(shift: ShiftEntity?, manager: LocalUserEntity, onReturn: () -> Unit, onOpenWebCentral: () -> Unit) {
+private fun ManagerHeader(
+    shift: ShiftEntity?,
+    manager: LocalUserEntity,
+    moneyHidden: Boolean,
+    showMoneyPrivacyToggle: Boolean,
+    onToggleMoneyPrivacy: () -> Unit,
+    onReturn: () -> Unit,
+    onOpenWebCentral: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -190,6 +228,14 @@ private fun ManagerHeader(shift: ShiftEntity?, manager: LocalUserEntity, onRetur
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (showMoneyPrivacyToggle) {
+            PosButton(
+                label = if (moneyHidden) "Mostrar $" else "Ocultar $",
+                click = onToggleMoneyPrivacy,
+                selected = moneyHidden,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
             )
         }
         PosButton(

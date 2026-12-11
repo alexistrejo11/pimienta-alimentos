@@ -120,15 +120,15 @@ internal fun ZClosePanel(
             } else {
                 MetricTiles(
                     listOf(
-                        "Ventas netas" to Money.format(shiftSummary.netCentavos),
-                        "Ventas brutas" to Money.format(shiftSummary.grossCentavos),
-                        "Descuentos / cortesías" to Money.format(shiftSummary.discountsCentavos),
+                        "Ventas netas" to privacyMoney(shiftSummary.netCentavos),
+                        "Ventas brutas" to privacyMoney(shiftSummary.grossCentavos),
+                        "Descuentos / cortesías" to privacyMoney(shiftSummary.discountsCentavos),
                         "Tickets" to shiftSummary.ticketCount.toString(),
-                        "Efectivo cobrado" to Money.format(shiftSummary.cashSalesCentavos),
-                        "Tarjeta" to Money.format(shiftSummary.cardSalesCentavos),
-                        "Sangrías" to "${shiftSummary.withdrawalCount} · ${Money.format(shiftSummary.withdrawalsCentavos)}",
+                        "Efectivo cobrado" to privacyMoney(shiftSummary.cashSalesCentavos),
+                        "Tarjeta" to privacyMoney(shiftSummary.cardSalesCentavos),
+                        "Sangrías" to "${shiftSummary.withdrawalCount} · ${privacyMoney(shiftSummary.withdrawalsCentavos)}",
                         "Ventas canceladas" to shiftSummary.cancelledCount.toString(),
-                        "Efectivo teórico" to Money.format(shiftSummary.expectedCashCentavos),
+                        "Efectivo teórico" to privacyMoney(shiftSummary.expectedCashCentavos),
                     )
                 )
             }
@@ -215,7 +215,7 @@ private fun BreakdownLine(label: String, amount: Long, emphasized: Boolean = fal
             color = if (emphasized) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            Money.format(amount),
+            privacyMoney(amount),
             style = if (emphasized) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
             fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Normal,
         )
@@ -323,9 +323,9 @@ private fun ZCloseDialog(
                             ShiftCommercialBreakdown(it)
                             ShiftCashBreakdown(it)
                         }
-                        Text("Conteo físico: ${Money.format(counted)}")
+                        Text("Conteo físico: ${privacyMoney(counted)}")
                         Text(
-                            "Diferencia: ${Money.format(ShiftCloseCalculator.differenceCentavos(counted, expected))}",
+                            "Diferencia: ${privacyMoney(ShiftCloseCalculator.differenceCentavos(counted, expected))}",
                             fontWeight = FontWeight.Bold,
                         )
                         OutlinedTextField(
@@ -393,10 +393,10 @@ private fun ZCloseDialog(
                         }
 
                         Text("Resumen del Corte Z", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Conteo físico en caja: ${Money.format(counted)}")
-                        Text("Efectivo teórico esperado: ${Money.format(expected)}")
+                        Text("Conteo físico en caja: ${privacyMoney(counted)}")
+                        Text("Efectivo teórico esperado: ${privacyMoney(expected)}")
                         Text(
-                            "Diferencia final: ${Money.format(diff)}",
+                            "Diferencia final: ${privacyMoney(diff)}",
                             fontWeight = FontWeight.Bold,
                             color = if (diff == 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         )

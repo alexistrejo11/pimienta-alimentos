@@ -147,6 +147,11 @@ class PosRepository(private val provider: PosDatabaseProvider, private val mode:
     fun setSalesCardShowSku(enabled: Boolean) {
         localPreferences.setSalesCardShowSku(enabled)
     }
+    // Admin Manager resumen privacy; Gerente ignores this and always sees masked amounts in UI.
+    fun managerMoneyHidden(): Boolean = localPreferences.managerMoneyHidden()
+    fun setManagerMoneyHidden(hidden: Boolean) {
+        localPreferences.setManagerMoneyHidden(hidden)
+    }
     // Effective site high-sale threshold from the cached policy; null when the site disabled it.
     fun highSaleWarningCentavos(): Long? = HighSaleWarning.thresholdCentavos(database.syncProjectionDao().policy())
     // Effective site high-change threshold from the cached policy; null when the site disabled it.
