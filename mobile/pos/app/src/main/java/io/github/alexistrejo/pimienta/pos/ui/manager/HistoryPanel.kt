@@ -105,6 +105,13 @@ internal fun HistoryPanel(shift: ShiftEntity, manager: LocalUserEntity, reposito
                 "Historial exclusivo de ventas del turno activo (${shift.id.take(4).uppercase()}). Muestra los tickets generados durante este turno.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (!manager.isAdmin) {
+                Text(
+                    "Solo un Administrador puede cancelar ventas en efectivo. Puedes consultar y reimprimir.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -126,7 +133,16 @@ internal fun HistoryPanel(shift: ShiftEntity, manager: LocalUserEntity, reposito
                     modifier = Modifier.weight(1f),
                 ) {
                     items(visibleSales, key = { it.id }) { sale ->
-                        SaleHistoryRow(sale, repository, { message = it; refresh() }, { cancelSaleId = sale.id })
+                        SaleHistoryRow(
+                            sale = sale,
+                            repository = repository,
+                            notice = { message = it; refresh() },
+                            onCancel = if (manager.isAdmin) {
+                                { cancelSaleId = sale.id }
+                            } else {
+                                null
+                            },
+                        )
                     }
                     if (filtered.size > visibleSales.size) {
                         item {
@@ -143,20 +159,34 @@ internal fun HistoryPanel(shift: ShiftEntity, manager: LocalUserEntity, reposito
             message?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
-    cancelSale?.let { sale ->
-        CancellationDialog(
-            sale = sale,
-            manager = manager,
-            repository = repository,
-            onDismiss = { cancelSaleId = null },
-            onDone = { notice -> message = notice; cancelSaleId = null; scope.launch { sales = withContext(Dispatchers.IO) { repository.salesForShift(shift.id) }; refresh() } },
-        )
+    if (manager.isAdmin) {
+        cancelSale?.let { sale ->
+            CancellationDialog(
+                sale = sale,
+                authorizer = manager,
+                repository = repository,
+                onDismiss = { cancelSaleId = null },
+                onDone = { notice ->
+                    message = notice
+                    cancelSaleId = null
+                    scope.launch {
+                        sales = withContext(Dispatchers.IO) { repository.salesForShift(shift.id) }
+                        refresh()
+                    }
+                },
+            )
+        }
     }
 }
 
-// Renders one sale row and exposes the allowed local reprint action.
+// Renders one sale row; Cancelar efectivo only when an Admin opened Manager.
 @Composable
-private fun SaleHistoryRow(sale: SaleEntity, repository: PosRepository, notice: (String) -> Unit, cancel: () -> Unit) {
+private fun SaleHistoryRow(
+    sale: SaleEntity,
+    repository: PosRepository,
+    notice: (String) -> Unit,
+    onCancel: (() -> Unit)?,
+) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.extraSmall) {
@@ -167,19 +197,36 @@ private fun SaleHistoryRow(sale: SaleEntity, repository: PosRepository, notice: 
             }
             Text("${sale.paymentMethod} · ${if (sale.status == "CANCELLED") "CANCELADA" else "CONFIRMADA"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PosButton("Reimprimir", { scope.launch { withContext(Dispatchers.IO) { repository.requestReprint(sale.id) }; PrintWorker.enqueue(context); notice("Reimpresión enviada a la impresora o a la cola local.") } }, modifier = Modifier.weight(1f))
-                if (sale.paymentMethod == "CASH" && sale.status != "CANCELLED") PosButton("Cancelar efectivo", cancel, modifier = Modifier.weight(1f))
+                PosButton(
+                    "Reimprimir",
+                    {
+                        scope.launch {
+                            withContext(Dispatchers.IO) { repository.requestReprint(sale.id) }
+                            PrintWorker.enqueue(context)
+                            notice("Reimpresión enviada a la impresora o a la cola local.")
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                if (onCancel != null && sale.paymentMethod == "CASH" && sale.status != "CANCELLED") {
+                    PosButton("Cancelar efectivo", onCancel, modifier = Modifier.weight(1f))
+                }
             }
         }
     }
 }
 
-// Captures the required reason and local Manager signature for a cash cancellation.
+// Admin already signed into Manager; only the mandatory reason is collected here.
 @Composable
-private fun CancellationDialog(sale: SaleEntity, manager: LocalUserEntity, repository: PosRepository, onDismiss: () -> Unit, onDone: (String) -> Unit) {
+private fun CancellationDialog(
+    sale: SaleEntity,
+    authorizer: LocalUserEntity,
+    repository: PosRepository,
+    onDismiss: () -> Unit,
+    onDone: (String) -> Unit,
+) {
     var reason by rememberSaveable { mutableStateOf("") }
     val (reasonInteraction, forceReasonKeyboard) = rememberForceSoftKeyboardInteractionSource()
-    var pin by rememberSaveable { mutableStateOf("") }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
     // Blocks a second confirmation while the first cancellation is still being saved.
     var working by remember { mutableStateOf(false) }
@@ -195,7 +242,10 @@ private fun CancellationDialog(sale: SaleEntity, manager: LocalUserEntity, repos
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("Cancelar venta en efectivo", style = MaterialTheme.typography.titleLarge)
-                Text("El ticket se conserva como cancelado y se revierte el movimiento de inventario.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Autoriza ${authorizer.displayName}. El ticket se conserva como cancelado y se revierte el inventario.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it },
@@ -207,36 +257,35 @@ private fun CancellationDialog(sale: SaleEntity, manager: LocalUserEntity, repos
                     singleLine = true,
                     colors = catalogFieldColors(),
                 )
-                Text("PIN de ${manager.displayName}", style = MaterialTheme.typography.labelLarge)
-                Numpad(pin, { pin = it }, masked = true)
                 message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PosButton("Cerrar", onDismiss, modifier = Modifier.weight(1f))
-                    PosButton("Confirmar cancelación", {
-                        if (working) return@PosButton
-                        if (reason.isBlank() || pin.length < 4) {
-                            message = "Captura motivo y PIN de cuatro dígitos."
-                        } else {
-                            working = true
-                            scope.launch {
-                                val validPin = withContext(Dispatchers.IO) { repository.authenticate(manager.id, pin) }
-                                if (!validPin) {
-                                    message = "PIN de ${manager.displayName} incorrecto."
-                                    pin = ""
-                                    working = false
-                                    return@launch
-                                }
-                                val ok = withContext(Dispatchers.IO) { repository.cancelCashSale(sale, manager, pin, reason) }
-                                if (ok) {
-                                    SyncWorker.enqueue(context)
-                                    onDone("Venta ${sale.folio} cancelada y auditada.")
-                                } else {
-                                    message = "No se pudo cancelar la venta."
-                                    working = false
+                    PosButton(
+                        "Confirmar cancelación",
+                        {
+                            if (working) return@PosButton
+                            if (reason.isBlank()) {
+                                message = "Captura el motivo de la cancelación."
+                            } else {
+                                working = true
+                                scope.launch {
+                                    val ok = withContext(Dispatchers.IO) {
+                                        repository.cancelCashSale(sale, authorizer, reason)
+                                    }
+                                    if (ok) {
+                                        SyncWorker.enqueue(context)
+                                        onDone("Venta ${sale.folio} cancelada y auditada.")
+                                    } else {
+                                        message = "No se pudo cancelar la venta."
+                                        working = false
+                                    }
                                 }
                             }
-                        }
-                    }, enabled = !working, primary = true, modifier = Modifier.weight(1f))
+                        },
+                        enabled = !working,
+                        primary = true,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
