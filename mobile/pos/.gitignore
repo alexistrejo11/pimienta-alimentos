@@ -1,3 +1,6 @@
+# Make / Waydroid runtime PIDs
+.make/run/
+
 # Gradle
 .gradle/
 .gradle-pos/
