@@ -144,7 +144,7 @@ La línea se llama `Producto abierto · {categoría}`, no modifica inventario y 
 
 ## Descuento
 
-Un cajero solicita un descuento sobre el total de la venta antes de confirmarla. La interfaz conserva el carrito y abre una superficie temporal de autorización: importe fijo positivo en pesos, motivo obligatorio y PIN de Manager/Superadmin. Si se autoriza, muestra importe, motivo y nuevo total. Solo existe un descuento por venta MVP; no se aceptan porcentajes ni descuentos por línea.
+Un cajero solicita un descuento sobre el total de la venta antes de confirmarla. La interfaz conserva el carrito y abre una superficie temporal de autorización: importe fijo positivo en pesos, motivo obligatorio y PIN de Manager/Superadmin. Si se autoriza, muestra importe, motivo y nuevo total. Solo existe un descuento por venta; no se aceptan porcentajes ni descuentos por línea.
 
 Si el importe autorizado cubre el total, la operación se clasifica como `CORTESIA`: no recibe efectivo ni tarjeta, se confirma como venta de cortesía y conserva sus movimientos de inventario. Si es parcial, el total neto restante sigue el flujo normal de efectivo o tarjeta externa.
 

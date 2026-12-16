@@ -35,7 +35,7 @@ Carrito recibe: Producto pendiente de catálogo · {barcode}
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-No hay teclado alfanumérico, selector de categoría ni creación de producto local. Hasta que llegue el delta de catálogo con el producto real, cada lectura del mismo barcode vuelve a pedir importe; el MVP no memoriza precios provisionales.
+No hay teclado alfanumérico, selector de categoría ni creación de producto local. Hasta que llegue el delta de catálogo con el producto real, cada lectura del mismo barcode vuelve a pedir importe; el POS no memoriza precios provisionales.
 
 ## Datos y efectos
 

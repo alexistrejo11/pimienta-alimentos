@@ -1,12 +1,12 @@
 # Producto POS
 
-Este directorio contiene la definición de producto del nuevo Punto de Venta (POS). Es independiente de la implementación: no define tablas, APIs ni tecnologías salvo cuando una restricción operativa lo hace necesario.
+Este directorio contiene la definición de producto del Punto de Venta (POS) usado para cobrar en cafetería. Es independiente de la implementación: no define tablas, APIs ni tecnologías salvo cuando una restricción operativa lo hace necesario.
 
 ## Documentos
 
 - [Contexto y problema](01-contexto-y-problema.md): situación actual, usuarios y restricciones del entorno.
-- [Propuesta de MVP](02-propuesta-mvp.md): resultado que se busca entregar y reglas ya acordadas.
-- [Decisiones pendientes](03-decisiones-pendientes.md): temas que debemos resolver antes de especificar el sistema en detalle.
+- [Alcance del producto](02-alcance-del-producto.md): alcance operativo y reglas ya acordadas.
+- [Decisiones pendientes](03-decisiones-pendientes.md): reglas ya acordadas y temas que siguen abiertos.
 
 ## Estado
 

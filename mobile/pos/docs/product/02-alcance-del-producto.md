@@ -1,8 +1,8 @@
-# Propuesta de MVP
+# Alcance del producto
 
-## Resultado esperado
+## Resultado
 
-Entregar una caja Android capaz de consultar un catálogo local, construir y cobrar ventas localmente, registrar excepciones y sincronizar las ventas de manera segura cuando haya conectividad.
+La caja Android consulta un catálogo local, construye y cobra ventas localmente, registra excepciones y sincroniza las ventas de manera segura cuando hay conectividad.
 
 ## Experiencia de caja
 
@@ -11,7 +11,7 @@ La caja usa una única pantalla dividida:
 - **Zona de catálogo:** búsqueda rápida y cuadrícula de productos, incluidos productos que no tienen código de barras.
 - **Zona de venta:** carrito activo y controles de pago visibles sin abrir un modal.
 
-El lector debe estar listo para recibir lecturas de forma continua. Para pagos habituales, el cajero agrega los productos y confirma el pago desde la misma pantalla. Se contemplan controles de efectivo exacto, billetes rápidos y tarjeta; el detalle de los medios de pago se definirá antes de implementar.
+El lector debe estar listo para recibir lecturas de forma continua. Para pagos habituales, el cajero agrega los productos y confirma el pago desde la misma pantalla. Se contemplan controles de efectivo exacto, billetes rápidos y tarjeta.
 
 ## Operación sin conexión
 
@@ -33,7 +33,7 @@ Los fallos técnicos temporales —por ejemplo, ausencia de red, tiempo de esper
 
 ## Alcance de sede
 
-El MVP opera una única sede. No obstante, cada tablet, turno, venta, movimiento de inventario, corte, usuario autorizado y reporte consolidado debe pertenecer a una sede concreta. No se mezclan catálogo operativo, inventario ni reportes de sedes distintas.
+El POS opera una única sede. No obstante, cada tablet, turno, venta, movimiento de inventario, corte, usuario autorizado y reporte consolidado debe pertenecer a una sede concreta. No se mezclan catálogo operativo, inventario ni reportes de sedes distintas.
 
 La interfaz inicial no necesita permitir elegir sede ni transferir mercancía entre sedes. Esta separación prepara una expansión futura sin cambiar el significado de las transacciones ya registradas. El nombre técnico definitivo de la entidad se alineará con el modelo existente del backend —por ejemplo, `Headquarter`, `Project` o `Sucursal`— antes de diseñar contratos e implementación.
 
@@ -43,7 +43,7 @@ El catálogo maestro es global: la identidad y datos base del producto —nombre
 
 Cada sede mantiene de forma independiente su inventario, disponibilidad para venta y precio efectivo. Un producto puede estar disponible en una sede y no en otra. Tiene un precio base maestro, y cada sede puede definir un precio local; si no existe ese ajuste, hereda el precio base. Las ventas conservan siempre el precio capturado, no el precio que resulte después de cambios globales o locales.
 
-En el MVP, la única sede usa por defecto los precios base. La tablet recibe únicamente el catálogo operativo de su sede, incluido su precio efectivo y disponibilidad, para que añadir una segunda sede no requiera cambiar el comportamiento local de caja.
+En la operación actual, la única sede usa por defecto los precios base. La tablet recibe únicamente el catálogo operativo de su sede, incluido su precio efectivo y disponibilidad, para que añadir una segunda sede no requiera cambiar el comportamiento local de caja.
 
 El catálogo disponible en caja será una copia local actualizable. Los cambios remotos de catálogo se aplican posteriormente y no alteran ventas ya cerradas.
 
@@ -98,15 +98,15 @@ Para evitar duplicados durante reintentos, cada venta debe tener un identificado
 
 ### Información base del producto
 
-Para el MVP, un producto cuenta con identificador, nombre, código opcional, categoría simple, precio de venta y costo de adquisición. La categoría es texto, por ejemplo `Desayunos` o `Bebidas`; no requiere todavía una estructura relacional independiente.
+Un producto cuenta con identificador, nombre, código opcional, categoría simple, precio de venta y costo de adquisición. La categoría es texto, por ejemplo `Desayunos` o `Bebidas`; no requiere una estructura relacional independiente.
 
-El precio de venta es el importe final al público: incluye IVA. El POS no calcula, desglosa ni muestra impuestos por separado en la pantalla de caja ni en el ticket del MVP.
+El precio de venta es el importe final al público: incluye IVA. El POS no calcula, desglosa ni muestra impuestos por separado en la pantalla de caja ni en el ticket.
 
 La facturación electrónica queda fuera de alcance. El ticket impreso por el POS es un comprobante de compra operativo y no una factura fiscal.
 
 Un producto también declara si controla inventario. Si lo controla, tiene una cantidad disponible y un umbral mínimo de alerta. Si no lo controla —por ejemplo, un alimento preparado al momento— su cantidad de stock no aplica y no debe representarse artificialmente como cero.
 
-La unidad de venta puede ser pieza o peso/granel. Para productos por peso, el precio se expresa por kilogramo y la cantidad vendida se registra con la precisión necesaria. No habrá báscula conectada al POS en el MVP: los artículos llegarán etiquetados y el lector obtendrá de esa etiqueta el producto y su peso para calcular el importe.
+La unidad de venta puede ser pieza o peso/granel. Para productos por peso, el precio se expresa por kilogramo y la cantidad vendida se registra con la precisión necesaria. No hay báscula conectada al POS: los artículos llegarán etiquetados y el lector obtendrá de esa etiqueta el producto y su peso para calcular el importe.
 
 La etiqueta contiene directamente la identificación del producto y el peso. Al escanearla, el POS interpreta ambos valores localmente y calcula el importe sin consultar un servicio remoto. El formato exacto de codificación se definirá a partir del proveedor o impresora de etiquetas disponible; no se debe inventar un formato incompatible.
 
@@ -121,9 +121,9 @@ La pantalla única combina tres mecanismos simultáneos:
 - **Cuadrícula por categoría:** categorías visibles como pestañas y botones grandes para productos preparados o de venta directa que normalmente no se escanean.
 - **Búsqueda por texto:** filtrado inmediato por nombre para artículos poco frecuentes.
 
-### Fuera de alcance inicial
+### Fuera de alcance
 
-No se incluyen variantes, tamaños, extras, combos, imágenes pesadas embebidas ni una estructura relacional compleja de categorías. Los descuentos por producto, promociones, cupones y listas de precios especiales tampoco forman parte del MVP.
+No se incluyen variantes, tamaños, extras, combos, imágenes pesadas embebidas ni una estructura relacional compleja de categorías. Los descuentos por producto, promociones, cupones y listas de precios especiales tampoco forman parte del alcance actual.
 
 ## Administración local y administración central
 
@@ -193,11 +193,11 @@ Superadmin crea posteriormente el producto real con ese barcode en la Web Centra
 
 ## Pagos y caja
 
-### Medios de pago del MVP
+### Medios de pago
 
-El MVP definido admite efectivo y tarjeta mediante una terminal física externa de Mercado Pago. El tipo `MIXTO` queda reservado en el modelo de pagos, pero no se habilita ni se diseña su flujo hasta confirmarlo con el cliente. Transferencias y vales quedan fuera de alcance inicial.
+El POS admite efectivo y tarjeta mediante una terminal física externa de Mercado Pago. El tipo `MIXTO` queda reservado en el modelo de pagos, pero no se habilita ni se diseña su flujo hasta confirmarlo con el cliente. Transferencias y vales quedan fuera de alcance inicial.
 
-La terminal de Mercado Pago opera de forma independiente del POS. La cajera captura el monto en la terminal y, solo después de ver un cobro aprobado, confirma el pago con tarjeta en el POS. En esta fase no se integra una API ni SDK de Mercado Pago; por tanto, el POS registra el medio como `TARJETA_EXTERNA_MP`, pero no puede verificar automáticamente la aprobación con Mercado Pago.
+La terminal de Mercado Pago opera de forma independiente del POS. La cajera captura el monto en la terminal y, solo después de ver un cobro aprobado, confirma el pago con tarjeta en el POS. No se integra una API ni SDK de Mercado Pago; por tanto, el POS registra el medio como `TARJETA_EXTERNA_MP`, pero no verifica automáticamente la aprobación con Mercado Pago.
 
 Para hacer auditable la confirmación manual, el POS debe registrar al menos el importe, cajero, fecha y terminal. Si la terminal muestra una referencia u últimos dígitos, podrán capturarse como dato opcional de respaldo sin detener la fila.
 
@@ -223,7 +223,7 @@ Efectivo esperado = fondo inicial + ventas en efectivo netas - devoluciones de e
 
 El cajero captura el conteo físico y el POS calcula la diferencia de caja para auditoría. El total cobrado por tarjeta se informa por separado y no forma parte del efectivo esperado.
 
-Las sangrías de resguardo se definen más adelante en este documento. Gastos, pagos a proveedores, ingresos adicionales y otros retiros de efectivo no forman parte del MVP y deben permanecer fuera del flujo de caja.
+Las sangrías de resguardo se definen más adelante en este documento. Gastos, pagos a proveedores, ingresos adicionales y otros retiros de efectivo no forman parte del alcance actual y deben permanecer fuera del flujo de caja.
 
 Cada tablet admite un único turno activo. No se puede abrir otro hasta cerrar el actual. Los cambios de cajero se realizan en lapsos sin atención: se completa el corte, se libera la tablet y el siguiente cajero abre un nuevo turno con su fondo inicial declarado.
 
@@ -267,9 +267,9 @@ Cuando un cajero solicite un descuento, cortesía o cancelación, la venta se ma
 
 La autorización no cambia la identidad de la sesión del cajero: el responsable de cobrar y el responsable de autorizar quedan registrados por separado.
 
-### Descuentos del MVP
+### Descuentos
 
-El MVP permite un descuento único **por importe fijo en pesos** sobre el total de una venta. No se captura como porcentaje. Siempre requiere autorización en sitio de un manager o superadmin mediante PIN y un motivo obligatorio. Debe registrar el importe descontado, el responsable que lo autorizó, el motivo y la fecha.
+El POS permite un descuento único **por importe fijo en pesos** sobre el total de una venta. No se captura como porcentaje. Siempre requiere autorización en sitio de un manager o superadmin mediante PIN y un motivo obligatorio. Debe registrar el importe descontado, el responsable que lo autorizó, el motivo y la fecha.
 
 Un descuento cuyo importe cubre el total se registra explícitamente como una **cortesía**. La venta se confirma con medio de pago `CORTESIA`, sin efectivo ni cargo de tarjeta, pero conserva sus líneas y por tanto sus movimientos de inventario cuando correspondan. En el Corte Z se muestra separada de efectivo y tarjeta.
 
@@ -289,15 +289,15 @@ El cajero puede eliminar artículos o vaciar el carrito sin autorización mientr
 
 ### Después de confirmar el cobro
 
-En el MVP, solo puede cancelarse por completo una venta pagada exclusivamente en efectivo. La cancelación requiere autorización en pantalla mediante el PIN de un manager o superadmin y solo está disponible para tickets del turno en curso.
+En la operación actual, solo puede cancelarse por completo una venta pagada exclusivamente en efectivo. La cancelación requiere autorización en pantalla mediante el PIN de un manager o superadmin y solo está disponible para tickets del turno en curso.
 
 Al cancelar una venta en efectivo, el sistema conserva el ticket original como evidencia, registra quién autorizó y cuándo, revierte los movimientos de inventario de los artículos controlados y descuenta el efectivo devuelto del esperado en caja. No se permiten cancelaciones parciales en esta fase.
 
-Las ventas pagadas mediante tarjeta externa de Mercado Pago no se pueden cancelar desde el POS MVP una vez confirmadas. La aplicación no conoce todavía el proceso de reembolso de la terminal externa y no debe simularlo ni compensarlo con efectivo. Cualquier incidencia de este tipo se resuelve por el procedimiento externo vigente hasta que se diseñe una integración o proceso formal de devoluciones.
+Las ventas pagadas mediante tarjeta externa de Mercado Pago no se pueden cancelar desde el POS una vez confirmadas. La aplicación no conoce todavía el proceso de reembolso de la terminal externa y no debe simularlo ni compensarlo con efectivo. Cualquier incidencia de este tipo se resuelve por el procedimiento externo vigente hasta que se diseñe una integración o proceso formal de devoluciones.
 
 ## Sangrías de efectivo durante el turno
 
-Una **sangría** es el retiro físico de efectivo para resguardo cuando el cajón se llena. No es un Corte Z, no cierra el turno ni cambia al cajero. El MVP admite exclusivamente el motivo `RESGUARDO_EFECTIVO`; gastos, pagos a proveedores, ingresos adicionales y retiros genéricos quedan fuera del alcance.
+Una **sangría** es el retiro físico de efectivo para resguardo cuando el cajón se llena. No es un Corte Z, no cierra el turno ni cambia al cajero. El POS admite exclusivamente el motivo `RESGUARDO_EFECTIVO`; gastos, pagos a proveedores, ingresos adicionales y retiros genéricos quedan fuera del alcance.
 
 El cajero inicia la sangría desde el botón operativo fijo de la caja y captura un importe positivo mediante numpad. Un Manager o Superadmin la confirma con su PIN como firma de autorización. La operación crea un registro inmutable de sangría, una entrada de auditoría, un evento de sincronización y un trabajo de impresión en la misma transacción local. El registro conserva su UUID, folio visible, tablet, sede, turno, importe, motivo, fecha/hora, cajero del turno y autorizador. No se admite editar ni borrar una sangría confirmada.
 
@@ -329,7 +329,7 @@ Una venta ya cobrada sigue siendo válida si la impresora se queda sin papel, se
 
 La pantalla de venta y el historial de tickets del turno permiten reimprimir un comprobante. Las reimpresiones se registran para auditoría y deben identificarse como duplicado o reimpresión, sin generar otra venta ni otro cobro.
 
-## Reportes del MVP
+## Reportes
 
 ### Corte de turno local en tablet
 
@@ -354,14 +354,14 @@ El panel administrativo central ofrece información consolidada de las tablets y
 
 Los reportes centrales deben indicar o considerar el retraso de sincronización cuando existan eventos pendientes en alguna tablet; un reporte consolidado no puede asumir que incluye ventas que aún permanecen offline.
 
-## Límites explícitos del MVP
+## Límites explícitos del producto
 
 - No se garantiza inventario global exacto entre las dos tablets mientras ambas estén desconectadas. La diferencia se acepta temporalmente y se refleja en el saldo central —incluso negativo— cuando las ventas se sincronizan.
 - La aplicación no autoriza por sí misma pagos bancarios sin conexión. La integración con una terminal de pago depende de las capacidades del proveedor adquirente.
 - No hay devoluciones parciales ni cancelación postventa desde el POS para tarjeta externa.
 - La impresión es un resultado operativo importante, pero una falla de impresión no invalida una venta ya confirmada; debe poder reintentarse.
 
-## Criterios de éxito iniciales
+## Criterios de éxito
 
 - Se puede cobrar con el servicio remoto y la LAN desconectados.
 - Una venta habitual no requiere navegar entre pantallas ni abrir modales.

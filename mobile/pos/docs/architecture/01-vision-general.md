@@ -9,7 +9,7 @@ Se propone un **monolito modular offline-first** en ambos extremos:
 - PostgreSQL como persistencia central consolidada;
 - Room/SQLite como persistencia operativa de cada tablet.
 
-No se propone un servidor local en la LAN para el MVP. Cada tablet conserva autonomía total y sincroniza directamente con el backend cloud cuando hay internet.
+No se usa un servidor local en la LAN. Cada tablet conserva autonomía total y sincroniza directamente con el backend cloud cuando hay internet.
 
 ```text
 ┌────────────────────────────┐          ┌────────────────────────────┐
@@ -84,7 +84,7 @@ La impresión y la red ocurren después del `COMMIT`. Su falla no revierte un co
 
 ## Decisiones para evitar complejidad innecesaria
 
-- Sin microservicios para el MVP.
+- Sin microservicios para esta operación.
 - Sin servidor LAN obligatorio.
 - Sin event sourcing completo: se conservan hechos importantes y una bitácora, pero el estado operativo también vive en tablas consultables.
 - Sin sincronización genérica tabla-a-tabla.

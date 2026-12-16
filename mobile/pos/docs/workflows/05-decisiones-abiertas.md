@@ -1,4 +1,4 @@
-# Decisiones abiertas antes de implementar
+# Decisiones abiertas
 
 Estas decisiones no bloquean la documentación de los workflows ya definidos, pero sí deben cerrarse antes de construir el flujo o integración correspondiente. Se separan para no convertir supuestos en código.
 
@@ -6,7 +6,7 @@ Estas decisiones no bloquean la documentación de los workflows ya definidos, pe
 
 ### Pago mixto: confirmar alcance primero
 
-El tipo `MIXTO` permanece reservado en el modelo de pagos, pero no está habilitado en el MVP. Antes de diseñar componentes, cambios o una interfaz específica, el cliente debe confirmar que realmente necesita combinar efectivo y tarjeta en una venta. Si se confirma, se definirá como un workflow independiente.
+El tipo `MIXTO` permanece reservado en el modelo de pagos, pero no está habilitado en el POS. Antes de diseñar componentes, cambios o una interfaz específica, el cliente debe confirmar que realmente necesita combinar efectivo y tarjeta en una venta. Si se confirma, se definirá como un workflow independiente.
 
 ### Cambio de usuario con carrito activo
 

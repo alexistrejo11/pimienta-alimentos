@@ -95,14 +95,14 @@ flowchart TD
     B --> C{Acción}
     C -- Reimprimir --> D[Crear PrintJob de duplicado]
     C -- Cancelar --> E{¿Efectivo y turno actual?}
-    E -- No --> F[Mostrar no cancelable en MVP]
+    E -- No --> F[Mostrar no cancelable]
     E -- Sí --> G[Solicitar motivo y PIN Manager/Superadmin]
     G --> H{Autorizado?}
     H -- No --> B
     H -- Sí --> I[Transacción: cancelación + devolución + inventario inverso + Outbox]
 ```
 
-La cancelación postventa nunca elimina el ticket ni sus pagos originales. Solo se permite a ventas totalmente en efectivo, dentro del turno activo. Tarjeta externa muestra el estado no cancelable en MVP.
+La cancelación postventa nunca elimina el ticket ni sus pagos originales. Solo se permite a ventas totalmente en efectivo, dentro del turno activo. Tarjeta externa muestra el estado no cancelable.
 
 ## Administración que no vive en tablet
 

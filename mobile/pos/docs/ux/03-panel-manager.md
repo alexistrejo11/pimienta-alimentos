@@ -153,7 +153,7 @@ Solo tras enviar el conteo se muestra al Manager/Superadmin el desglose comercia
 
 Al aprobar, el POS congela el corte, registra el evento de cierre e intenta imprimirlo. La falta de red o impresión no bloquea el cierre; impresión y sincronización quedan pendientes si fallan.
 
-El comprobante de Corte Z contiene esos mismos dos bloques, además de mermas, cancelaciones y estado de sincronización. No se muestran gastos, pagos a proveedores ni ingresos adicionales porque no forman parte del MVP definido.
+El comprobante de Corte Z contiene esos mismos dos bloques, además de mermas, cancelaciones y estado de sincronización. No se muestran gastos, pagos a proveedores ni ingresos adicionales porque no forman parte del alcance actual definido.
 
 ## Inventario operativo
 
@@ -187,7 +187,7 @@ Muestra únicamente ventas creadas por la tablet, incluyendo las pendientes de s
 │ 10:22 · T1-104-0023 · $115.00 · Efectivo · Impreso                   │
 │          [Reimprimir] [Cancelar]                                     │
 │ 10:19 · T1-104-0022 · $76.00  · Tarjeta externa · Impreso            │
-│          [Reimprimir] [No cancelable en MVP]                         │
+│          [Reimprimir] [No cancelable]                                    │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 

@@ -16,7 +16,7 @@ Estos documentos conectan las reglas de [producto](../product/README.md), la [ar
 - [Venta y pagos](02-venta-y-pagos.md): happy path, efectivo, tarjeta externa y monto abierto.
 - [Manager, turno e inventario](03-manager-turno-inventario.md): Corte Z, historial, cancelación, mermas y reposiciones.
 - [Procesos asíncronos y recuperación](04-asincronia-y-recuperacion.md): impresión, outbox, sincronización y errores.
-- [Decisiones abiertas](05-decisiones-abiertas.md): temas que deben confirmarse antes de implementación.
+- [Decisiones abiertas](05-decisiones-abiertas.md): temas que siguen abiertos.
 
 ## Regla transversal
 

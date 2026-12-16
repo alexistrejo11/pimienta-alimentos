@@ -43,7 +43,7 @@ El `PosController` vacío actual **no** es el diseño. Sustituirlo por controlle
 | `inventory` stock + movements | Ledger en location `POS` por sede (D4, D10) |
 | `account.user` | Solo si `PosOperator.user_id` no es null |
 | Security / rate limit / errores / paginación | Igual que `/api/v1` |
-| `files` | Fuera del MVP |
+| `files` | Fuera del alcance actual |
 
 Tabla nueva / extendida:
 
@@ -54,7 +54,7 @@ Tabla nueva / extendida:
 | `pos_devices` | Tablets |
 | `storage_locations` | Reusada; filas `LocationType.POS` + `headquarter_id` |
 
-## Qué no se toca en el MVP POS
+## Qué no se toca en el POS
 
 CRM, contracts, payroll, tasks, notifications (salvo aviso futuro de incidencia), files management, attendance.
 

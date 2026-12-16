@@ -58,7 +58,7 @@ La línea aparece en ticket e historial, no modifica inventario y no puede trans
 
 Solo Superadmin, desde la web central, puede clasificar y aceptar la venta con nota de auditoría. Un Manager puede consultar el historial local, pero no reescribe una venta ya cobrada. La venta no se vincula posteriormente a un producto ni genera inventario histórico; una corrección de existencias se hace mediante conteo físico o ajuste maestro independiente.
 
-## Límites del MVP
+## Límites del producto
 
 - No hay texto libre, foto, variantes ni combos dentro de monto abierto.
 - No se permite cambiar precio o categoría después de confirmar la venta.

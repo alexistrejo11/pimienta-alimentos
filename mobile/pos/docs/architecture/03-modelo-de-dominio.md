@@ -27,7 +27,7 @@ Identidad maestra global del producto:
 - ID global;
 - nombre y descripción;
 - código/SKU o barcode opcional y único;
-- categoría textual en MVP;
+- categoría textual;
 - costo y precio base;
 - unidad de venta: pieza o kilogramo;
 - controla inventario o no;
@@ -74,7 +74,7 @@ Snapshot oficial del Corte Z: pagos por método, efectivo esperado y contado, di
 
 ### `CashWithdrawal` (sangría)
 
-Hecho inmutable de salida física de efectivo para resguardo durante un turno abierto. En el MVP su único tipo/motivo permitido es `SAFEKEEPING` / `RESGUARDO_EFECTIVO`; no modela gastos, proveedores ni ingresos de caja.
+Hecho inmutable de salida física de efectivo para resguardo durante un turno abierto. En la operación actual su único tipo/motivo permitido es `SAFEKEEPING` / `RESGUARDO_EFECTIVO`; no modela gastos, proveedores ni ingresos de caja.
 
 Conserva UUID técnico, folio visible consecutivo por tablet y turno, sede, dispositivo, turno, importe positivo, motivo, fecha/hora, cajero titular del turno y Manager/Superadmin que lo autorizó. Al confirmarse crea también `AuditEntry`, `OutboxEvent` y `PrintJob` en la misma transacción local. El saldo teórico de efectivo se deriva de las ventas y estas sangrías; no existe un saldo editable de cajón.
 
@@ -111,7 +111,7 @@ Cambiar el catálogo nunca modifica una línea confirmada.
 
 ### `SaleDiscount`
 
-Descuento único de la venta, parcial o total, con importe fijo en pesos, motivo obligatorio y autorización de Manager/Superadmin. No hay porcentajes ni descuentos por línea en el MVP. Si cubre el total, la venta queda marcada como cortesía.
+Descuento único de la venta, parcial o total, con importe fijo en pesos, motivo obligatorio y autorización de Manager/Superadmin. No hay porcentajes ni descuentos por línea. Si cubre el total, la venta queda marcada como cortesía.
 
 ### `Payment`
 
@@ -212,10 +212,10 @@ Hecho local 1 ── 1 OutboxEvent
 2. Una venta confirmada no se edita ni elimina.
 3. Confirmar venta crea pagos, movimientos, outbox y trabajo de impresión atómicamente.
 4. El total pagado aplicado equivale al total final de la venta.
-5. Un descuento requiere autorización y existe como máximo uno por venta MVP.
+5. Un descuento requiere autorización y existe como máximo uno por venta.
 6. Una venta confirmada no permite cambiar precios ni descuentos; toda modificación posterior sigue el flujo de cancelación autorizado.
 7. El monto abierto manual requiere importe positivo, categoría y descripción. Una línea pendiente de catálogo requiere barcode crudo e importe positivo, usa categoría generada y no tiene `productId`.
-8. Solo una venta totalmente en efectivo puede cancelarse después del cobro en MVP.
+8. Solo una venta totalmente en efectivo puede cancelarse después del cobro.
 9. Solo productos con inventario controlado generan movimientos de stock por venta.
 10. Folio visible y UUID interno nunca se reutilizan.
 11. Cerrar turno requiere conteo ciego y aprobación de Manager/Superadmin.

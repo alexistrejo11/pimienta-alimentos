@@ -1,6 +1,6 @@
 # Pimienta Alimentos
 
-Operations software for **Pimienta Alimentos** (food company): public site, staff workspace, REST API, and a school-cafeteria POS in early development. The former CRM module has been retired; convocatorias live in `module.opportunity`.
+Operations software for **Pimienta Alimentos** (food company): public site, staff workspace, REST API, and a school-cafeteria POS used in production to charge sales. The former CRM module has been retired; convocatorias live in `module.opportunity`.
 
 ## Apps
 
@@ -8,7 +8,7 @@ Operations software for **Pimienta Alimentos** (food company): public site, staf
 |-----|------|
 | [backend/AGENTS.md](backend/AGENTS.md) | Spring Boot API (`/api/v1`) |
 | [web/AGENTS.md](web/AGENTS.md) | Angular 21 marketing site + authenticated workspace |
-| [mobile/pos/AGENTS.md](mobile/pos/AGENTS.md) | Android Compose POS (scaffold) |
+| [mobile/pos/AGENTS.md](mobile/pos/AGENTS.md) | Android Compose POS for cafeteria checkout |
 
 Work in the app folder that owns the change. Read that app’s `AGENTS.md` before coding.
 

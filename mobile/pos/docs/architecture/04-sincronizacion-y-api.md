@@ -1,8 +1,8 @@
-# Sincronización y contrato preliminar de API
+# Sincronización y contrato de API
 
 ## Alcance
 
-Este documento define capacidades y formas generales. Las rutas, nombres de campos y separación final de DTOs deben validarse contra el backend existente antes de implementar.
+Este documento define capacidades y formas generales del contrato de sincronización. El contrato canónico implementado está en [integración](../integration/01-contrato-implementado.md).
 
 La API se divide conceptualmente en:
 
@@ -71,7 +71,7 @@ La tablet envía eventos por `deviceSequence`. El backend no necesita imponer un
 
 Una respuesta de lote puede mezclar resultados. La tablet actualiza cada fila de outbox de forma independiente; no marca todo el lote como exitoso si solo una parte fue aceptada.
 
-Eventos mínimos del MVP:
+Eventos del POS:
 
 - `SHIFT_OPENED`;
 - `SALE_CONFIRMED`;
@@ -85,7 +85,7 @@ Eventos mínimos del MVP:
 - `TICKET_REPRINTED`;
 - `OVERRIDE_AUTHORIZED`.
 
-No es obligatorio que cada evento corresponda a un endpoint distinto. Para el MVP, un endpoint de ingesta por lotes reduce superficie y conserva un protocolo uniforme.
+No es obligatorio que cada evento corresponda a un endpoint distinto. En el contrato actual, un endpoint de ingesta por lotes reduce superficie y conserva un protocolo uniforme.
 
 ## Descarga de datos maestros
 
@@ -112,7 +112,7 @@ GET /api/v1/pos/sync/changes?cursor={cursor}
 
 La respuesta incluye operaciones `upsert`/desactivación y `nextCursor`. La tablet guarda `nextCursor` únicamente después de aplicar todo el lote. No se usa la hora del dispositivo como cursor de sincronización.
 
-## Endpoints preliminares de Device API
+## Endpoints de Device API
 
 ### Enrolamiento y sesión de dispositivo
 
@@ -126,9 +126,9 @@ La respuesta incluye operaciones `upsert`/desactivación y `nextCursor`. La tabl
 - `GET /api/v1/pos/sync/changes?cursor=...` — cambios incrementales de catálogo, stock, usuarios y configuración.
 - `POST /api/v1/pos/sync/events` — ingesta idempotente de eventos en lote con resultado individual.
 
-Para el MVP, estas rutas cubren el cliente. Un endpoint específico como `/sales/sync` puede existir internamente, pero no es necesario si la ingesta de eventos está bien tipada y versionada.
+En el contrato actual, estas rutas cubren el cliente. Un endpoint específico como `/sales/sync` puede existir internamente, pero no es necesario si la ingesta de eventos está bien tipada y versionada.
 
-## Endpoints preliminares de Admin API
+## Endpoints de Admin API
 
 Estas capacidades pueden reutilizar endpoints existentes del backend; la lista identifica necesidades, no obliga a duplicarlas.
 
@@ -204,7 +204,7 @@ Si la tablet pierde la respuesta después del commit, reenvía el mismo evento y
 - El backend informa una versión mínima de app; la política de actualización obligatoria debe definirse antes de producción.
 - Los eventos pendientes creados por una versión anterior deben seguir siendo aceptables durante la ventana de soporte acordada.
 
-## Fuera del contrato MVP
+## Fuera del contrato actual
 
 - Comunicación directa entre tablets.
 - Servidor o gateway LAN.
