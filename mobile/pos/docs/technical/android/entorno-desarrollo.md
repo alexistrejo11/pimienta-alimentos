@@ -1,10 +1,10 @@
 # Entorno de desarrollo Android
 
-El proyecto usa el Gradle Wrapper (`gradlew.bat`) y el plugin de Kotlin de
+El proyecto usa el Gradle Wrapper (`./gradlew`) y el plugin de Kotlin de
 Gradle. No es necesario instalar `gradle` ni `kotlinc` globalmente. Android
 Studio incluye un JDK compatible y Gradle compila Kotlin a través del plugin.
 
-## Configuración recomendada en Windows
+## Configuración recomendada
 
 1. Instalar Android Studio estable.
 2. Abrir este proyecto desde Android Studio.
@@ -17,47 +17,36 @@ El JDK requerido debe ser el que soporte la versión de Android Gradle Plugin
 del catálogo. No se debe fijar una ruta absoluta de Java en el repositorio,
 porque cambiaría entre computadoras.
 
-## Terminal PowerShell
+## Terminal
 
-Para compilar fuera de Android Studio, usar:
+Para compilar fuera de Android Studio, exportar el JDK de Android Studio y
+usar el wrapper:
 
-```powershell
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-& "$env:JAVA_HOME\bin\java.exe" -version
-.\gradlew.bat :app:assembleDebug
+```bash
+export JAVA_HOME="$HOME/android-studio/jbr"
+"$JAVA_HOME/bin/java" -version
+./gradlew :app:assembleDebug
 ```
 
-También se puede cargar el JDK automáticamente en la sesión actual:
-
-```powershell
-. .\scripts\use-android-studio-jdk.ps1
-.\gradlew.bat :app:assembleDebug
-```
-
-El script también fija `GRADLE_USER_HOME` dentro de tu perfil de usuario para
-que la caché y las descargas del Wrapper no intenten escribirse en la raíz del
-disco.
-
-La ruta puede variar si Android Studio se instaló en otra carpeta. También se
-puede configurar `JAVA_HOME` permanentemente desde las variables de entorno de
-Windows. En tu computadora también puede existir un JDK `openjdk-25*` bajo
-`%USERPROFILE%\.jdks\`, y el script lo intenta detectar automáticamente. El
-proyecto no necesita `KOTLIN_HOME`.
+La ruta de `JAVA_HOME` varía según la instalación de Android Studio
+(`~/android-studio/jbr`, `/opt/android-studio/jbr` u otra). También se puede
+usar un JDK LTS ya instalado en el sistema. El proyecto no necesita
+`KOTLIN_HOME`.
 
 Si Gradle o Android Gradle Plugin reporta una versión no soportada, selecciona
 `Embedded JDK (jbr)` en Android Studio o usa un JDK LTS compatible.
 
 ## Diagnóstico rápido
 
-```powershell
-Get-Command java
+```bash
+command -v java
 java -version
-$env:JAVA_HOME
-.\gradlew.bat --version
+echo "$JAVA_HOME"
+./gradlew --version
 ```
 
-Si Android Studio compila pero PowerShell no, el problema es únicamente la
-variable `JAVA_HOME` de la terminal. Se debe cerrar y abrir la terminal después
+Si Android Studio compila pero la terminal no, el problema es únicamente la
+variable `JAVA_HOME` de esa sesión. Hay que cerrar y abrir la terminal después
 de cambiar variables de entorno.
 
 ## Nota sobre el backend
