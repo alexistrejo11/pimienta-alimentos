@@ -7,6 +7,7 @@ Production **Kotlin + Jetpack Compose** point-of-sale for school cafeterias. Tab
 - Device API OkHttp clients (enroll, sync, telemetry, release check) send `X-Trace-Id`. APK downloads do not.
 - Room `telemetry_event.traceId` is nullable TEXT added in migration 20→21.
 - Product intent (Spanish) lives in [docs/product/](docs/product/README.md). Do not invent product rules that contradict those docs.
+- On Linux, build and try the POS without Android Studio. Use the Waydroid + Weston + `Makefile` flow in [docs/technical/android/entorno-desarrollo.md](docs/technical/android/entorno-desarrollo.md): `make init`, `make play`, `make run`, `make stop`. Those start commands stay attached to the terminal; Ctrl+C stops Weston and the Waydroid session. Do not change Waydroid resolution (`persist.waydroid.width` / `height`, `wm size`).
 
 ## Comments (beginner-friendly)
 

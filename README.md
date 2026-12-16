@@ -66,6 +66,10 @@ cd mobile/pos
 ./gradlew :app:test
 ```
 
+On Linux, device testing does not require Android Studio. From `mobile/pos`,
+`make init` starts Waydroid and `make play` installs the debug APK. See
+[mobile/pos/docs/technical/android/entorno-desarrollo.md](mobile/pos/docs/technical/android/entorno-desarrollo.md).
+
 ## Delivery
 
 - Changes under `web/` publish and deploy the web container from `main`.

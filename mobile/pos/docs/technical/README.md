@@ -7,7 +7,7 @@ el POS. No es el tracking de avance; ese vive en
 ## Android
 
 - [Blueprint técnico](android/blueprint-tecnico.md)
-- [Entorno de desarrollo](android/entorno-desarrollo.md)
+- [Entorno de desarrollo](android/entorno-desarrollo.md) — Linux sin Android Studio: SDK, Waydroid, Weston y `make init` / `make play`
 
 ## Datos
 
