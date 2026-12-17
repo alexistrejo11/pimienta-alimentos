@@ -37,7 +37,10 @@ class TrainingBootstrapImporterTest {
         assertEquals("Sede demostración", database.siteDao().current()?.name)
         assertEquals("site-debug-001", database.operationsDao().device()?.siteId)
         assertTrue(database.productDao().getAll().isNotEmpty())
-        assertTrue(database.userDao().count() >= 2)
+        assertTrue(database.userDao().count() >= 3)
+        val admin = database.userDao().find("user-debug-admin")
+        assertTrue(admin?.isAdmin == true)
+        assertEquals("Admin demostración (PIN: 1234)", admin?.displayTitle(isTraining = true))
         assertTrue(database.syncProjectionDao().policy()?.allowOpenProducts == true)
         database.openHelper.writableDatabase.query("SELECT snapshotId FROM bootstrap_snapshot LIMIT 1").use { cursor ->
             assertTrue(cursor.moveToFirst())

@@ -87,6 +87,9 @@ class PosApplication : Application() {
         val trainingDbFile = getDatabasePath(PosDatabaseProvider.TRAINING_DB_NAME)
         if (!trainingDbFile.exists()) {
             resetTrainingScratch()
+        } else {
+            // Keep playground sales, but pick up new template users such as the demo admin.
+            TrainingBootstrapImporter(this).ensureTemplateUsers(databaseProvider.database())
         }
     }
 
