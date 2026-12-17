@@ -451,6 +451,10 @@ internal fun Sale(
                         reprintBusy = false
                     }
                 },
+                onDiscount = { discountRequested = true },
+                discountEnabled = cart.isNotEmpty() && !checkout && !busy,
+                discountLabel = if (discount == null) "Descuento / cortesía" else "Editar descuento",
+                onClearDiscount = if (discount != null && !checkout && !busy) ({ updateDiscount(null) }) else null,
             )
             SaleCompleted(completedFolio) { folio ->
                 if (completedFolio == folio) completedFolio = null
@@ -614,8 +618,6 @@ internal fun Sale(
                                     cart = cart,
                                     discount = discount,
                                     onChange = { cart = it; updateDiscount(null) },
-                                    applyDiscount = { discountRequested = true },
-                                    clearDiscount = { updateDiscount(null) },
                                     onShowCatalog = if (!isCatalogVisible) { { catalogSplitWeight = 0.6f } } else null,
                                     checkout = ::requestCheckout,
                                 )
@@ -667,8 +669,6 @@ internal fun Sale(
                         cart,
                         discount,
                         { cart = it; updateDiscount(null) },
-                        { discountRequested = true },
-                        { updateDiscount(null) },
                         checkout = ::requestCheckout,
                     )
                 }

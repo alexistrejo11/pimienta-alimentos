@@ -10,7 +10,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -66,10 +68,57 @@ internal fun PosButton(
     primary: Boolean = false,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues? = null,
+    compact: Boolean = false,
     maxLines: Int = 1,
     textAlign: TextAlign = TextAlign.Start,
 ) {
     val emphasized = primary || selected
+    val container = when {
+        !enabled -> MaterialTheme.colorScheme.surfaceContainerHigh
+        emphasized -> MaterialTheme.colorScheme.primary
+        else -> Color.Transparent
+    }
+    val content = when {
+        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
+        emphasized -> MaterialTheme.colorScheme.onPrimary
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    val labelStyle = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
+    val labelModifier = if (textAlign != TextAlign.Start) Modifier.fillMaxWidth() else Modifier
+
+    // Compact actions draw at 28.dp so secondary labels stay visually smaller than Cobrar.
+    if (compact) {
+        val shape = MaterialTheme.shapes.extraSmall
+        Box(
+            modifier = modifier
+                .height(28.dp)
+                .clip(shape)
+                .background(container)
+                .then(
+                    if (!emphasized) {
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), shape)
+                    } else {
+                        Modifier
+                    },
+                )
+                .clickable(enabled = enabled, onClick = click)
+                .focusProperties { canFocus = false }
+                .padding(contentPadding ?: PaddingValues(horizontal = 8.dp, vertical = 2.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                modifier = labelModifier,
+                style = labelStyle,
+                color = content,
+                maxLines = maxLines,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = textAlign,
+            )
+        }
+        return
+    }
+
     Button(
         onClick = click,
         modifier = modifier
@@ -88,7 +137,8 @@ internal fun PosButton(
     ) {
         Text(
             text = label,
-            modifier = if (textAlign != TextAlign.Start) Modifier.fillMaxWidth() else Modifier,
+            modifier = labelModifier,
+            style = labelStyle,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             textAlign = textAlign,

@@ -106,15 +106,20 @@ internal fun CatalogPanel(
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().padding(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                // Hint / last scan mirror — not an editable field (avoids soft keyboard affordance).
-                Text(
-                    text = search.ifBlank { "Escanea un producto" },
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Catálogo",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    // Hint / last scan mirror — not an editable field (avoids soft keyboard affordance).
+                    Text(
+                        text = search.ifBlank { "Escanea o toca un producto" },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (onToggleHideBarcoded != null) {
                     Spacer(Modifier.width(6.dp))
                     PosButton(

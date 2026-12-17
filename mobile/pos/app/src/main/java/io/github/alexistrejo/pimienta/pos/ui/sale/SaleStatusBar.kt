@@ -99,6 +99,10 @@ internal fun StatusBar(
     createProductEnabled: Boolean = true,
     onReprintLastTicket: () -> Unit = {},
     reprintBusy: Boolean = false,
+    onDiscount: () -> Unit = {},
+    discountEnabled: Boolean = false,
+    discountLabel: String = "Descuento / cortesía",
+    onClearDiscount: (() -> Unit)? = null,
 ) {
     var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val headerBtnPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
@@ -159,8 +163,12 @@ internal fun StatusBar(
                 ) {
                     // Keep this row alphabetical by the idle label so cashiers can scan it.
                     PosButton("Agregar producto", onCreateProduct, enabled = createProductEnabled, contentPadding = headerBtnPadding)
+                    PosButton(discountLabel, onDiscount, enabled = discountEnabled, contentPadding = headerBtnPadding)
                     PosButton("Dispositivos", openDevices, contentPadding = headerBtnPadding)
                     PosButton("Panel Manager", openManager, contentPadding = headerBtnPadding)
+                    if (onClearDiscount != null) {
+                        PosButton("Quitar descuento", onClearDiscount, contentPadding = headerBtnPadding)
+                    }
                     PosButton("Sangría", openWithdrawal, enabled = withdrawalEnabled, contentPadding = headerBtnPadding)
                     PosButton(if (syncBusy) "Sincronizando…" else "Sincronizar", onSyncNow, enabled = !syncBusy, contentPadding = headerBtnPadding)
                     PosButton(if (reprintBusy) "Imprimiendo…" else "Último ticket", onReprintLastTicket, enabled = !reprintBusy, contentPadding = headerBtnPadding)

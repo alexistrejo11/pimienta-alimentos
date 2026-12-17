@@ -1,4 +1,5 @@
 package io.github.alexistrejo.pimienta.pos.ui.sale
+import io.github.alexistrejo.pimienta.pos.R
 import io.github.alexistrejo.pimienta.pos.ui.common.*
 
 import android.content.Context
@@ -64,8 +65,6 @@ internal fun CartPanel(
     cart: List<CartLine>,
     discount: SaleDiscountDraft?,
     onChange: (List<CartLine>) -> Unit,
-    applyDiscount: () -> Unit,
-    clearDiscount: () -> Unit,
     onShowCatalog: (() -> Unit)? = null,
     checkout: () -> Unit,
 ) {
@@ -77,20 +76,48 @@ internal fun CartPanel(
     val total = accepted?.chargeCentavos ?: gross
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize().padding(12.dp)) {
-            // Compact header: title + portrait catalog jump; no folio/count subtitle (list already shows lines).
+            // Compact header: region title plus a quiet article count, matching the catalog split.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Carrito", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                if (onShowCatalog != null) {
-                    PosButton(
-                        label = "◀ Ver catálogo",
-                        click = onShowCatalog,
-                        primary = true,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                Column(Modifier.weight(1f, fill = false)) {
+                    Text("Carrito", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        cartCountLabel(cart),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onShowCatalog != null) {
+                        PosButton(
+                            label = "◀ Ver catálogo",
+                            click = onShowCatalog,
+                            primary = true,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        )
+                    }
+                    // Same clear-cart action that used to live in the footer; no extra confirmation existed.
+                    IconButton(
+                        onClick = { onChange(emptyList()) },
+                        enabled = cart.isNotEmpty(),
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_trash),
+                            contentDescription = "Limpiar carrito",
+                            tint = if (cart.isNotEmpty()) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(4.dp))
@@ -99,11 +126,19 @@ internal fun CartPanel(
 
             if (cart.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(
-                        "Agrega productos del catálogo para iniciar una venta.",
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            "Sin productos",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            "Escanea o toca un producto",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             } else {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
@@ -135,10 +170,11 @@ internal fun CartPanel(
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (draft == null || accepted == null) {
-                    Text("Total", style = MaterialTheme.typography.titleMedium)
+                    Text("Total", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(Money.format(total), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 } else {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -150,18 +186,6 @@ internal fun CartPanel(
                 }
             }
             blocked?.let { Text(discountBlockMessage(it.block, it.lineNames), color = MaterialTheme.colorScheme.error) }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PosButton("Limpiar", { onChange(emptyList()) }, enabled = cart.isNotEmpty(), modifier = Modifier.weight(0.8f))
-                PosButton(
-                    if (draft == null) "Descuento / cortesía" else "Editar descuento",
-                    applyDiscount,
-                    enabled = cart.isNotEmpty(),
-                    modifier = Modifier.weight(1.2f),
-                )
-                if (draft != null) {
-                    PosButton("Quitar", clearDiscount, modifier = Modifier.weight(0.7f))
-                }
-            }
             Spacer(Modifier.height(6.dp))
             PosButton(
                 "Cobrar ${Money.format(total)}",
@@ -199,9 +223,13 @@ internal fun CartLineRow(
     ) {
         Column(Modifier.weight(1f)) {
             Text(line.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${line.quantity} × ${Money.format(line.unitPriceCentavos)}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "${line.quantity} × ${Money.format(line.unitPriceCentavos)}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Text(Money.format(line.subtotalCentavos), fontWeight = FontWeight.Bold)
+        Text(Money.format(line.subtotalCentavos), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(8.dp))
         QuantityButton("−", decrease)
         Text("${line.quantity}", modifier = Modifier.padding(horizontal = 8.dp), fontWeight = FontWeight.Bold)
@@ -228,6 +256,16 @@ internal fun QuantityButton(label: String, click: () -> Unit, enabled: Boolean =
     }
 }
 
+
+// Quiet cart subtitle so the header has a count without competing with the title.
+private fun cartCountLabel(cart: List<CartLine>): String {
+    val count = cart.sumOf { it.quantity }
+    return when (count) {
+        0 -> "Sin artículos"
+        1 -> "1 artículo"
+        else -> "$count artículos"
+    }
+}
 
 // Sums the immutable price snapshots already captured in the draft cart.
 internal fun List<CartLine>.totalCentavos(): Long = SaleCalculator.grossCentavos(this)
