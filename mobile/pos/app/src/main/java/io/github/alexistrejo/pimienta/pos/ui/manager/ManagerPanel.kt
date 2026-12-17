@@ -86,7 +86,7 @@ import kotlinx.coroutines.withContext
 // Describes the local Manager workspace navigation.
 private enum class ManagerSection(val label: String) {
     DASHBOARD("Resumen del día"),
-    Z_CLOSE("Cerrar turno"),
+    Z_CLOSE("Resumen y corte de turno"),
     HISTORY("Historial"),
     PRODUCTS("Productos"),
     CONFIG("Configuración"),
@@ -147,6 +147,13 @@ internal fun ManagerPanel(
                 repository = repository,
                 dark = dark,
                 onTheme = onTheme,
+                moneyHidden = adminHideMoney,
+                showMoneyPrivacy = manager.isAdmin,
+                onToggleMoneyPrivacy = {
+                    val next = !adminHideMoney
+                    adminHideMoney = next
+                    repository.setManagerMoneyHidden(next)
+                },
                 refresh = { refreshToken++ },
                 onShiftClosed = onShiftClosed,
                 modifier = modifier,
@@ -161,13 +168,6 @@ internal fun ManagerPanel(
                 ManagerHeader(
                     shift = effectiveShift,
                     manager = manager,
-                    moneyHidden = adminHideMoney,
-                    showMoneyPrivacyToggle = manager.isAdmin,
-                    onToggleMoneyPrivacy = {
-                        val next = !adminHideMoney
-                        adminHideMoney = next
-                        repository.setManagerMoneyHidden(next)
-                    },
                     onReturn = onReturnToSale,
                     onOpenWebCentral = {
                         webCentralMessage =
@@ -195,14 +195,11 @@ internal fun ManagerPanel(
     }
 }
 
-// Keeps return, money privacy (Admin), and Web Central shortcuts visible in every section.
+// Keeps return and Web Central shortcuts visible in every section.
 @Composable
 private fun ManagerHeader(
     shift: ShiftEntity?,
     manager: LocalUserEntity,
-    moneyHidden: Boolean,
-    showMoneyPrivacyToggle: Boolean,
-    onToggleMoneyPrivacy: () -> Unit,
     onReturn: () -> Unit,
     onOpenWebCentral: () -> Unit,
 ) {
@@ -228,14 +225,6 @@ private fun ManagerHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (showMoneyPrivacyToggle) {
-            PosButton(
-                label = if (moneyHidden) "Mostrar $" else "Ocultar $",
-                click = onToggleMoneyPrivacy,
-                selected = moneyHidden,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
             )
         }
         PosButton(
@@ -285,6 +274,9 @@ private fun ManagerSectionContent(
     repository: PosRepository,
     dark: Boolean,
     onTheme: (Boolean) -> Unit,
+    moneyHidden: Boolean,
+    showMoneyPrivacy: Boolean,
+    onToggleMoneyPrivacy: () -> Unit,
     refresh: () -> Unit,
     onShiftClosed: () -> Unit,
     modifier: Modifier
@@ -294,7 +286,15 @@ private fun ManagerSectionContent(
         ManagerSection.Z_CLOSE -> if (shift != null) ZClosePanel(shift, manager, users, summary, repository, refresh, onShiftClosed, modifier)
         ManagerSection.HISTORY -> if (shift != null) HistoryPanel(shift, manager, repository, refresh, modifier)
         ManagerSection.PRODUCTS -> ProductsPanel(products, repository, modifier)
-        ManagerSection.CONFIG -> ConfigPanel(repository = repository, modifier = modifier, dark = dark, onTheme = onTheme)
+        ManagerSection.CONFIG -> ConfigPanel(
+            repository = repository,
+            modifier = modifier,
+            dark = dark,
+            onTheme = onTheme,
+            moneyHidden = moneyHidden,
+            showMoneyPrivacy = showMoneyPrivacy,
+            onToggleMoneyPrivacy = onToggleMoneyPrivacy,
+        )
         ManagerSection.STATUS -> StatusPanel(pendingEvents, repository, modifier)
     }
 }

@@ -96,6 +96,9 @@ internal fun ConfigPanel(
     modifier: Modifier = Modifier,
     dark: Boolean = true,
     onTheme: (Boolean) -> Unit = {},
+    moneyHidden: Boolean = false,
+    showMoneyPrivacy: Boolean = false,
+    onToggleMoneyPrivacy: () -> Unit = {},
 ) {
     var kitchenTicketFilter by remember { mutableStateOf(repository.kitchenTicketPrintFilterEnabled()) }
     var uppercaseNames by remember { mutableStateOf(repository.salesCardNamesUppercase()) }
@@ -160,6 +163,29 @@ internal fun ConfigPanel(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+                if (showMoneyPrivacy) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onToggleMoneyPrivacy),
+                    ) {
+                        Checkbox(
+                            checked = moneyHidden,
+                            onCheckedChange = { onToggleMoneyPrivacy() },
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Column {
+                            Text("Ocultar montos del panel", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Solo administrador. Enmascara el dinero del resumen y del resto del panel.",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }

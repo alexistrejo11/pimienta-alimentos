@@ -108,7 +108,7 @@ internal fun ZClosePanel(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Cerrar turno", style = MaterialTheme.typography.headlineSmall)
+            Text("Corte del turno", style = MaterialTheme.typography.headlineSmall)
             Text(
                 "Resumen del turno activo (${shift.id.take(4).uppercase()}). El arqueo y el detalle de ventas se muestran al validar el cierre, después del conteo ciego.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant

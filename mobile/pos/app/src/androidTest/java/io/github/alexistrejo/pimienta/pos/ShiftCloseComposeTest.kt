@@ -77,9 +77,9 @@ class ShiftCloseComposeTest {
             }
         }
 
-        // Navigate to "Cerrar turno" section
+        // Navigate to "Resumen y corte de turno" section
         composeRule.onNodeWithText("Sección: Resumen del día").performClick()
-        composeRule.onNodeWithText("Cerrar turno").performClick()
+        composeRule.onNodeWithText("Resumen y corte de turno").performClick()
 
         // Click "Iniciar cierre de turno"
         composeRule.onNodeWithText("Iniciar cierre de turno").performClick()
@@ -142,9 +142,9 @@ class ShiftCloseComposeTest {
             }
         }
 
-        // Navigate to "Cerrar turno" section
+        // Navigate to "Resumen y corte de turno" section
         composeRule.onNodeWithText("Sección: Resumen del día").performClick()
-        composeRule.onNodeWithText("Cerrar turno").performClick()
+        composeRule.onNodeWithText("Resumen y corte de turno").performClick()
         composeRule.onNodeWithText("Iniciar cierre de turno").performClick()
 
         // 1. Enter count in COUNTING stage
