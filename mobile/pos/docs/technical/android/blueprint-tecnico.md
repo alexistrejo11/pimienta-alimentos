@@ -1,20 +1,18 @@
 # Blueprint técnico
 
-## Punto de partida observado
+## Estado actual
 
-El proyecto actual es un scaffold Android nativo con Kotlin y Jetpack Compose:
+El POS es una aplicación Android nativa en producción, escrita en Kotlin y Jetpack Compose:
 
 - un único módulo Gradle, `:app`;
 - `minSdk 26`;
 - catálogo de versiones en `gradle/libs.versions.toml`;
-- pantalla `MainActivity` de ejemplo;
-- pruebas unitarias e instrumentadas de ejemplo.
+- persistencia Room, sincronización Device API e integración de impresión;
+- caja local-first usada para cobrar ventas.
 
-No hay todavía persistencia, red, DI ni integración de periféricos. Este plan no exige agregarlas todas a la vez.
+## Estructura de paquetes
 
-## Estructura inicial de archivos
-
-Durante las primeras fases se conserva un único módulo y se usan paquetes explícitos:
+Se conserva un único módulo y se usan paquetes explícitos:
 
 ```text
 app/src/main/java/io/github/alexistrejo/pimienta/pos/
@@ -36,7 +34,7 @@ app/src/main/java/io/github/alexistrejo/pimienta/pos/
 │   ├── repository/
 │   ├── seed/
 │   ├── sync/
-│   └── remote/                 # fase de backend, no antes
+│   └── remote/
 ├── domain/
 │   ├── sale/
 │   ├── shift/
@@ -44,8 +42,8 @@ app/src/main/java/io/github/alexistrejo/pimienta/pos/
 │   ├── auth/
 │   └── printing/
 ├── hardware/
-│   ├── scanner/                # fase de periféricos
-│   └── printer/                # fase de periféricos
+│   ├── scanner/
+│   └── printer/
 ├── feature/
 │   ├── access/
 │   ├── shift/
@@ -65,22 +63,22 @@ La estructura no obliga a crear carpetas vacías. Cada paquete aparece cuando ex
 - `feature`: Compose, ViewModels, eventos de usuario y estado de pantalla.
 - `domain`: reglas de negocio y casos de uso sin referencias a Compose, Room, HTTP o Android.
 - `data/local`: persistencia Room, DAOs y transacciones.
-- `data/repository`: puente entre dominio y almacenamiento; en fase posterior combina local/remoto.
+- `data/repository`: puente entre dominio y almacenamiento; combina local y remoto.
 - `data/sync`: Outbox, cursores, workers y políticas de reintento.
 - `hardware`: implementación de contratos para lector e impresora; no decide reglas de venta.
 - `app`: composición de dependencias manual, navegación y configuración de aplicación.
 
 ## Inyección de dependencias
 
-La fase inicial usa un `AppContainer` manual y explícito. Es suficiente para crear base de datos, repositorios, casos de uso y adaptadores sin añadir un framework de DI.
+El POS usa un `AppContainer` manual y explícito. Es suficiente para crear base de datos, repositorios, casos de uso y adaptadores sin añadir un framework de DI.
 
 Hilt u otro framework solo se evaluará si el grafo de dependencias o las pruebas dejan de ser mantenibles. No se añade por anticipación.
 
-## Dependencias por fase
+## Dependencias
 
-Las versiones se resuelven en `libs.versions.toml` y deben ser compatibles con el AGP/Kotlin existentes al momento de implementarse. No se deben copiar números de versión obsoletos a código o documentación.
+Las versiones se resuelven en `libs.versions.toml` y deben ser compatibles con el AGP/Kotlin existentes. No se deben copiar números de versión obsoletos a código o documentación.
 
-### Base de fase local
+### Base local
 
 - `lifecycle-viewmodel-compose` y estado lifecycle-aware para ViewModels Compose.
 - `navigation-compose` solo si la navegación real ya supera una actividad/panel controlable manualmente.
@@ -88,19 +86,19 @@ Las versiones se resuelven en `libs.versions.toml` y deben ser compatibles con e
 - `kotlinx-coroutines-test` para reglas y casos de uso asíncronos.
 - Room testing para verificar transacciones y queries relevantes.
 
-### Fase de trabajo durable
+### Trabajo durable
 
 - WorkManager KTX para reanudar impresión y sincronización durables.
 
-Aunque el worker se active después, las tablas `outbox_event` y `print_job` se crean desde la primera fase de venta confirmada. Así ningún hecho histórico requiere una migración artificial para poder sincronizarse.
+Las tablas `outbox_event` y `print_job` acompañan la venta confirmada. Así ningún hecho histórico requiere una migración artificial para poder sincronizarse.
 
-### Fase de backend
+### Backend
 
-- un cliente HTTP y serialización JSON elegidos tras revisar el contrato existente de Spring Boot;
+- cliente HTTP y serialización JSON contra el contrato de Spring Boot;
 - autenticación/credenciales de dispositivo mediante APIs de Android Keystore, sin dependencia adicional si no se necesita;
-- no se añade SDK de Mercado Pago en MVP.
+- no se añade SDK de Mercado Pago.
 
-### Fase de periféricos
+### Periféricos
 
 - Fase 3A: contratos, fakes, encoder ESC/POS, perfiles, estados y worker de
   impresión, sin depender de un modelo físico.
@@ -128,4 +126,4 @@ Aunque el worker se active después, las tablas `outbox_event` y `print_job` se 
 
 ## Extracción futura de módulos
 
-No se extraen módulos Gradle al inicio. Los primeros candidatos, si hacen falta, son `:domain` para pruebas JVM rápidas y `:hardware` para aislar SDKs de periféricos. La decisión se revisa después de completar sincronización, no antes.
+No se extraen módulos Gradle. Los candidatos, si hacen falta, son `:domain` para pruebas JVM rápidas y `:hardware` para aislar SDKs de periféricos.

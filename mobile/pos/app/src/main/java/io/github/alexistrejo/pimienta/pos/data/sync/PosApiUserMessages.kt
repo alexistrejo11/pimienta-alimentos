@@ -47,21 +47,21 @@ object PosApiUserMessages {
         val byCode =
             when (errorCode) {
                 "POS_ENROLLMENT_CODE_INVALID" ->
-                    "El código de enrolamiento no es válido. Verifica que esté bien escrito."
+                    "El código de conexión no es válido. Verifica que esté bien escrito."
                 "POS_ENROLLMENT_CODE_EXPIRED" ->
-                    "El código de enrolamiento ya expiró. Pide uno nuevo en la Web Central."
+                    "El código de conexión ya expiró. Pide uno nuevo en la Web Central."
                 "POS_ENROLLMENT_CODE_CONSUMED" ->
                     "Este código ya fue usado. Pide uno nuevo en la Web Central."
                 "POS_DEVICE_ALREADY_ENROLLED" ->
-                    "Esta tablet ya está enrolada."
+                    "Esta tablet ya está conectada."
                 "POS_ENROLLMENT_HEADQUARTER_MISMATCH" ->
                     "Este código es de otra sede. Pide un código de la sede de esta tablet."
                 "POS_DEVICE_REVOKED" ->
                     "Este dispositivo fue revocado. Contacta a un administrador."
                 "POS_DEVICE_NOT_FOUND" ->
-                    "No se encontró este dispositivo. Vuelve a enrolar."
+                    "No se encontró este dispositivo. Vuelve a conectar la tablet."
                 "INVALID_DEVICE_REFRESH_TOKEN" ->
-                    "La sesión del dispositivo expiró o no es válida. Vuelve a enrolar."
+                    "La sesión del dispositivo expiró o no es válida. Vuelve a conectar la tablet."
                 "UNAUTHORIZED",
                 "AUTHENTICATION_FAILED",
                 -> "Sesión inválida o expirada."

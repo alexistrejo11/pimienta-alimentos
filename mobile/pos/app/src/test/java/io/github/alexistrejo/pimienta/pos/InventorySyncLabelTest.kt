@@ -1,4 +1,5 @@
 package io.github.alexistrejo.pimienta.pos
+import io.github.alexistrejo.pimienta.pos.ui.sale.*
 
 import io.github.alexistrejo.pimienta.pos.data.local.entity.SyncStateEntity
 import org.junit.Assert.assertEquals

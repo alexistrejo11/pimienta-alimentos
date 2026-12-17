@@ -1,4 +1,9 @@
 package io.github.alexistrejo.pimienta.pos
+import io.github.alexistrejo.pimienta.pos.ui.common.*
+import io.github.alexistrejo.pimienta.pos.ui.devices.*
+import io.github.alexistrejo.pimienta.pos.ui.manager.*
+import io.github.alexistrejo.pimienta.pos.ui.sale.*
+import io.github.alexistrejo.pimienta.pos.ui.setup.*
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -380,7 +385,7 @@ private fun Loading(
             PosButton("Sincronizar con el servidor", reload, primary = true)
             if (onResetEnrollment != null) {
                 Spacer(Modifier.height(12.dp))
-                PosButton("Volver a enrolar dispositivo", onResetEnrollment, primary = false)
+                PosButton("Volver a conectar dispositivo", onResetEnrollment, primary = false)
             }
         }
     }

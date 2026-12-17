@@ -4,7 +4,7 @@
 
 La tablet es una caja offline-first: cobra, conserva evidencia y permite supervisar **su propia operación local**. La Web Central, sobre el backend Spring Boot, es el lugar de administración maestra, consolidación y auditoría entre sedes.
 
-Este documento reúne funciones que se descartaron deliberadamente del panel de Manager de la tablet. Que una función aparezca aquí **no significa que se implemente en el MVP**; indica su dueño arquitectónico si se necesita después. Así se evita cargar el POS de caja con formularios largos, acciones globales o tareas que requieren red.
+Este documento reúne funciones que se descartaron deliberadamente del panel de Manager de la tablet. Que una función aparezca aquí **no significa que se implemente en el alcance actual**; indica su dueño arquitectónico si se necesita después. Así se evita cargar el POS de caja con formularios largos, acciones globales o tareas que requieren red.
 
 ## Límite de responsabilidad
 
@@ -74,7 +74,7 @@ Cada resolución guarda responsable, fecha, acción y nota. Nunca elimina ni mod
 
 Los reportes centrales deben mostrar que los eventos pendientes de una tablet aún no forman parte del consolidado, en lugar de inferir que no existen ventas.
 
-## Candidatos fuera del MVP, sin compromiso
+## Candidatos fuera del alcance actual, sin compromiso
 
 Estas ideas pueden ser valiosas para el negocio, pero no están aprobadas ni deben aparecer en el POS móvil o en el contrato inicial sin una especificación propia.
 
@@ -93,7 +93,7 @@ Cuando una de estas capacidades se apruebe, se definirá primero su regla de neg
 
 ## Relación con el contrato de API
 
-La Device API existe únicamente para enrolar, descargar la proyección local y sincronizar eventos. La Admin API sirve a la Web Central para operar las capacidades de este documento. Las rutas preliminares están en [Sincronización y API](04-sincronizacion-y-api.md); se deben adaptar al modelo y convenciones reales del backend, sin duplicar recursos existentes.
+La Device API existe únicamente para enrolar, descargar la proyección local y sincronizar eventos. La Admin API sirve a la Web Central para operar las capacidades de este documento. Las rutas están en [Sincronización y API](04-sincronizacion-y-api.md); se adaptan al modelo y convenciones reales del backend, sin duplicar recursos existentes.
 
 ## Fuera del panel local de Manager
 

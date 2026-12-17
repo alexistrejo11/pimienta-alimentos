@@ -4,7 +4,7 @@
 
 El POS atenderá una cafetería escolar de alto tráfico. Inicialmente habrá dos tablets Android ubicadas en caja y una sola sede operativa. La prioridad del negocio es mantener la fila en movimiento, aun si falla internet, la red local o el catálogo está incompleto.
 
-Aunque el MVP opera una sola sede, el negocio puede abrir otras en el futuro. Por ello, las reglas y datos operativos se diseñan desde ahora con separación por sede, sin habilitar todavía flujos multi-sede en la interfaz.
+Aunque el POS opera una sola sede, el negocio puede abrir otras en el futuro. Por ello, las reglas y datos operativos se diseñan desde ahora con separación por sede, sin habilitar todavía flujos multi-sede en la interfaz.
 
 ## Situación actual
 

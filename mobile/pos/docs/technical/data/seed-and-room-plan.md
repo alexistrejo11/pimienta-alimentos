@@ -5,15 +5,10 @@
 `docs/technical/data/deprecated_product_data.json` conserva la data real de productos. No se
 usa directamente como modelo de Room porque su esquema está deprecated.
 
-La conversión reproducible está en:
+El catálogo de entrenamiento ya está convertido en
+`app/src/main/assets/pos-training-bootstrap.json`.
 
-```powershell
-.\scripts\convert-legacy-products.ps1
-```
-
-Su salida es `app/src/main/assets/pos-training-bootstrap.json`.
-
-La conversión actual:
+Esa conversión:
 
 - asigna IDs POS incrementales (`product-0001`, etc.);
 - hace únicos los códigos duplicados agregando sufijos;
@@ -21,7 +16,7 @@ La conversión actual:
 - usa `PIECE` para todos los productos de esta versión;
 - marca los códigos `CAF-` como `NOT_CONTROLLED`;
 - marca los códigos comerciales numéricos como `CONTROLLED`;
-- excluye imágenes Base64 del seed inicial.
+- excluye imágenes Base64 del seed de entrenamiento.
 
 ## Cómo entra a Room
 

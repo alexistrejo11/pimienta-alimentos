@@ -2,13 +2,13 @@
 
 ## Producto
 
-Problema operativo, alcance del MVP y decisiones de negocio:
+Problema operativo, alcance del producto y decisiones de negocio:
 
 - [Índice de producto](product/README.md)
 
 ## Arquitectura
 
-Propuesta técnica, componentes, dominio y contratos preliminares:
+Componentes, dominio, sincronización y contratos:
 
 - [Índice de arquitectura](architecture/README.md)
 - [Visión general](architecture/01-vision-general.md)
@@ -37,7 +37,7 @@ Flujos end-to-end que conectan pantallas, dominio, datos, periféricos y sincron
 
 ## Implementación
 
-Estructura de código, datos de desarrollo, fases y pruebas antes de escribir funcionalidades:
+Estructura de código, datos de desarrollo y documentación técnica:
 
 - [Tracking de implementación](implementation/README.md)
 - [Estado actual](implementation/00-estado-actual.md)

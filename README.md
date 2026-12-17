@@ -10,7 +10,7 @@ central REST API, and Android point of sale for school cafeterias.
 | --- | --- | --- |
 | `web/` | Public website, staff workspace, and POS administration | Production-ready |
 | `backend/` | Spring Boot API for company operations and POS synchronization | Production-ready |
-| `mobile/pos/` | Local-first Android POS application | Release candidate |
+| `mobile/pos/` | Local-first Android POS used to charge cafeteria sales | Production |
 
 The production domains are acquired and configured for the platform. Production
 releases are delivered through GitHub Actions after changes are merged into
@@ -65,6 +65,10 @@ cd mobile/pos
 ./gradlew :app:assembleDebug
 ./gradlew :app:test
 ```
+
+On Linux, device testing does not require Android Studio. From `mobile/pos`,
+`make init` starts Waydroid and `make play` installs the debug APK. See
+[mobile/pos/docs/technical/android/entorno-desarrollo.md](mobile/pos/docs/technical/android/entorno-desarrollo.md).
 
 ## Delivery
 

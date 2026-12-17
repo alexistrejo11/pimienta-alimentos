@@ -1,12 +1,13 @@
 # Mobile POS (Android)
 
-Early **Kotlin + Jetpack Compose** point-of-sale for school cafeterias. Single Gradle module `:app`, package `io.github.alexistrejo.pimienta.pos`.
+Production **Kotlin + Jetpack Compose** point-of-sale for school cafeterias. Tablets use it to open shifts, sell, and charge. Single Gradle module `:app`, package `io.github.alexistrejo.pimienta.pos`.
 
 - Native Android only (not KMP).
-- Do not add DI, Room, or networking unless the task asks for them.
+- Persistence is Room; Device API clients already exist. Do not add DI or a new networking stack unless the task asks for them.
 - Device API OkHttp clients (enroll, sync, telemetry, release check) send `X-Trace-Id`. APK downloads do not.
 - Room `telemetry_event.traceId` is nullable TEXT added in migration 20→21.
-- Product intent (Spanish) lives in [docs/product/](docs/product/README.md). Do not invent MVP rules that contradict those docs.
+- Product intent (Spanish) lives in [docs/product/](docs/product/README.md). Do not invent product rules that contradict those docs.
+- On Linux, build and try the POS without Android Studio. Use the Waydroid + Weston + `Makefile` flow in [docs/technical/android/entorno-desarrollo.md](docs/technical/android/entorno-desarrollo.md): `make init`, `make play`, `make run`, `make stop`. Those start commands stay attached to the terminal; Ctrl+C stops Weston and the Waydroid session. Do not change Waydroid resolution (`persist.waydroid.width` / `height`, `wm size`).
 
 ## Comments (beginner-friendly)
 

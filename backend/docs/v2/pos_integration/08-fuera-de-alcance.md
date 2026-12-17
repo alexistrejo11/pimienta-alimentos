@@ -2,7 +2,7 @@
 
 Estado: **decidido para este corte de docs** · 2026-09-08
 
-No entra en la preparación del backend POS ni en el MVP de Device API. Si más adelante se aprueba, se escribe un spec propio **antes** de código.
+No entra en la preparación del backend POS ni en el Device API actual. Si más adelante se aprueba, se escribe un spec propio **antes** de código.
 
 ## Sync y topología
 

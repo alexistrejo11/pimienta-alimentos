@@ -9,11 +9,11 @@ import retrofit2.HttpException
 object DeviceSessionPolicy {
     /** Device JWT rejected on a sync call and no refresh token is stored. */
     fun missingRefreshTokenMessage(): String =
-        "Sesión expirada. Vuelve a enrolar el dispositivo."
+        "Sesión expirada. Vuelve a conectar el dispositivo."
 
     /** Refresh endpoint returned 401/403 — credentials are no longer valid. */
     fun invalidRefreshTokenMessage(): String =
-        "La sesión del dispositivo expiró o fue revocada. Vuelve a enrolar."
+        "La sesión del dispositivo expiró o fue revocada. Vuelve a conectar la tablet."
 
     /** Sync call returned 403 — device was revoked in admin. */
     fun revokedDeviceMessage(): String =
@@ -21,7 +21,7 @@ object DeviceSessionPolicy {
 
     /** Access missing while URL is still configured but refresh may still exist. */
     fun orphanAccessTokenMessage(): String =
-        "Sesión del dispositivo inválida. Vuelve a enrolar."
+        "Sesión del dispositivo inválida. Vuelve a conectar la tablet."
 
     /**
      * True when a base URL was saved and both device tokens are gone.

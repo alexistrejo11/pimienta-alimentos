@@ -1,4 +1,5 @@
 package io.github.alexistrejo.pimienta.pos
+import io.github.alexistrejo.pimienta.pos.ui.catalog.*
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule

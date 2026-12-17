@@ -1,4 +1,6 @@
 package io.github.alexistrejo.pimienta.pos
+import io.github.alexistrejo.pimienta.pos.ui.devices.*
+import io.github.alexistrejo.pimienta.pos.ui.sale.*
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -61,6 +63,7 @@ class Phase1ComposeTest {
 
         composeRule.onNodeWithText("Acciones ▼").performClick()
         composeRule.onNodeWithText("Último ticket").assertIsDisplayed()
+        composeRule.onNodeWithText("Descuento / cortesía").assertIsDisplayed()
         composeRule.onNodeWithText("Dispositivos").assertIsDisplayed()
         composeRule.onNodeWithText("Panel Manager").assertIsDisplayed()
     }

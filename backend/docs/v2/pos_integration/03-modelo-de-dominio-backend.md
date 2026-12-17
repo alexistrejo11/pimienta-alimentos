@@ -101,7 +101,7 @@ Invariantes de aplicación:
 
 Ver [contracts/event-envelope.example.json](contracts/event-envelope.example.json). Campos: `eventId`, `eventType`, `schemaVersion`, `deviceId`, `siteId` (= headquarter id string), `deviceSequence`, `aggregateId`, `shiftId`, `occurredAt`, `payload`.
 
-Tipos MVP: `SHIFT_OPENED`, `SALE_CONFIRMED`, `SALE_CANCELLED`, `WASTE_RECORDED`, `RESTOCK_RECORDED`, `CASH_WITHDRAWAL_RECORDED`, `CASH_COUNT_SUBMITTED`, `CASH_COUNT_REJECTED`, `SHIFT_CLOSED`, `TICKET_REPRINTED`, `OVERRIDE_AUTHORIZED`.
+Tipos actuales: `SHIFT_OPENED`, `SALE_CONFIRMED`, `SALE_CANCELLED`, `WASTE_RECORDED`, `RESTOCK_RECORDED`, `CASH_WITHDRAWAL_RECORDED`, `CASH_COUNT_SUBMITTED`, `CASH_COUNT_REJECTED`, `SHIFT_CLOSED`, `TICKET_REPRINTED`, `OVERRIDE_AUTHORIZED`.
 
 ### Resultado
 

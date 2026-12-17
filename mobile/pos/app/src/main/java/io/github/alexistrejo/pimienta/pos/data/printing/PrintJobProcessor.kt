@@ -188,7 +188,7 @@ class PrintJobProcessor(
                 }
 
                 OperationalDocument(
-                    title = "Corte de Caja",
+                    title = "Cierre de turno",
                     folio = close.shiftId.take(8).uppercase(),
                     occurredAt = Instant.ofEpochMilli(close.approvedAtEpochMillis),
                     lines = docLines,

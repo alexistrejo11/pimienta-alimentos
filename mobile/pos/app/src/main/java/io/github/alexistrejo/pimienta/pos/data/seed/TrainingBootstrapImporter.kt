@@ -16,11 +16,7 @@ import java.io.IOException
 class TrainingBootstrapImporter(private val context: Context) {
     // Replaces all master data in the training database from the immutable asset.
     fun resetFromTemplate(database: PosDatabase, assetName: String = ASSET_NAME) {
-        val root = try {
-            JSONObject(context.assets.open(assetName).bufferedReader().use { it.readText() })
-        } catch (_: IOException) {
-            throw IllegalStateException("Training bootstrap asset missing: $assetName")
-        }
+        val root = readTemplate(assetName)
         val snapshotId = root.getString("snapshotId")
         val siteJson = root.getJSONObject("site")
         val site = SiteEntity(
@@ -76,6 +72,23 @@ class TrainingBootstrapImporter(private val context: Context) {
                 BootstrapEntity(snapshotId, root.getInt("schemaVersion"), System.currentTimeMillis()),
             )
         }
+    }
+
+    // Inserts template users missing from an existing training DB, such as the demo admin.
+    fun ensureTemplateUsers(database: PosDatabase, assetName: String = ASSET_NAME) {
+        val users = readTemplate(assetName).getJSONArray("users").let { array ->
+            (0 until array.length()).map { index -> array.getJSONObject(index).toUserEntity() }
+        }
+        val missing = users.filter { database.userDao().find(it.id) == null }
+        if (missing.isNotEmpty()) {
+            database.userDao().insertAll(missing)
+        }
+    }
+
+    private fun readTemplate(assetName: String): JSONObject = try {
+        JSONObject(context.assets.open(assetName).bufferedReader().use { it.readText() })
+    } catch (_: IOException) {
+        throw IllegalStateException("Training bootstrap asset missing: $assetName")
     }
 
     private fun JSONObject.toProductEntity(): ProductEntity = ProductEntity(

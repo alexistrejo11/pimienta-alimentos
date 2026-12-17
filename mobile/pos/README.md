@@ -38,12 +38,38 @@ successful merge to `main`.
 - Android SDK with the required platform and build tools
 - An Android device or emulator for manual validation
 
+On Linux, Android Studio is optional. Device testing uses command-line SDK
+tools, Waydroid, and nested Weston. Setup, package requirements, and the
+`Makefile` flow are in
+[docs/technical/android/entorno-desarrollo.md](docs/technical/android/entorno-desarrollo.md).
+
 ## Build and Test
 
 ```bash
 ./gradlew :app:assembleDebug
 ./gradlew :app:test
 ```
+
+Daily Waydroid install on Linux Mint, from `mobile/pos`:
+
+```bash
+make init
+make play
+make run
+make stop
+make logs
+make reverse PORT=8080
+make status
+```
+
+`make init` starts nested Weston, the Waydroid session, ADB, and the full UI
+from a normal Mint/X11 terminal, then stays attached to that terminal.
+`make play` reuses that device when it is healthy, rebuilds the debug APK,
+installs it, relaunches `io.github.alexistrejo.pimienta.pos`, and stays
+attached. Ctrl+C shuts Weston and the session down. `make stop` does the same
+from another terminal. The workflow does not change Waydroid resolution. If
+AAPT2 or the configuration cache fails, run `make repair-build`. `make help`
+lists every target. Full Linux requirements are in the environment guide above.
 
 The release build requires the signing environment variables used by CI:
 `POS_STORE_FILE`, `POS_STORE_PASSWORD`, `POS_KEY_ALIAS`, and

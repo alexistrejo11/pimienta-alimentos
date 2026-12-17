@@ -147,6 +147,11 @@ class PosRepository(private val provider: PosDatabaseProvider, private val mode:
     fun setSalesCardShowSku(enabled: Boolean) {
         localPreferences.setSalesCardShowSku(enabled)
     }
+    // Admin Manager resumen privacy; Gerente ignores this and always sees masked amounts in UI.
+    fun managerMoneyHidden(): Boolean = localPreferences.managerMoneyHidden()
+    fun setManagerMoneyHidden(hidden: Boolean) {
+        localPreferences.setManagerMoneyHidden(hidden)
+    }
     // Effective site high-sale threshold from the cached policy; null when the site disabled it.
     fun highSaleWarningCentavos(): Long? = HighSaleWarning.thresholdCentavos(database.syncProjectionDao().policy())
     // Effective site high-change threshold from the cached policy; null when the site disabled it.
@@ -472,10 +477,10 @@ class PosRepository(private val provider: PosDatabaseProvider, private val mode:
         return sale.folio
     }
 
-    // Cancels only a cash sale from the active shift and records the full audit trail.
-    fun cancelCashSale(sale: SaleEntity, manager: LocalUserEntity, pin: String, reason: String): Boolean {
+    // Cancels only a cash sale from the active shift. Admin-only; PIN already checked when opening Manager.
+    fun cancelCashSale(sale: SaleEntity, authorizer: LocalUserEntity, reason: String): Boolean {
         if (sale.status == "CANCELLED" || sale.paymentMethod != PaymentMethod.CASH.name || reason.isBlank()) return false
-        if (!manager.isManagerOrAdmin || !authenticate(manager.id, pin)) return false
+        if (!authorizer.active || !authorizer.isAdmin) return false
         return database.runInTransaction<Boolean> {
             val operations = database.operationsDao()
             val liveShift = operations.activeShift() ?: return@runInTransaction false
@@ -487,7 +492,15 @@ class PosRepository(private val provider: PosDatabaseProvider, private val mode:
             val cancelledAt = System.currentTimeMillis()
             val eventId = UUID.randomUUID().toString()
             operations.markSaleCancelled(sale.id)
-            val cancellation = SaleCancellationEntity(UUID.randomUUID().toString(), sale.id, sale.shiftId, reason.trim(), manager.id, manager.role, cancelledAt)
+            val cancellation = SaleCancellationEntity(
+                UUID.randomUUID().toString(),
+                sale.id,
+                sale.shiftId,
+                reason.trim(),
+                authorizer.id,
+                authorizer.role,
+                cancelledAt,
+            )
             operations.insertCancellation(cancellation)
             if (!stockless()) {
                 operations.insertMovements(

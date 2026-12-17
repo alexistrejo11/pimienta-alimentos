@@ -25,7 +25,8 @@ En orientación vertical no se comprime esta división hasta volverla ilegible: 
 │ [Producto] [Producto] [Producto]             │ Próximo folio · artículos                         │
 │ [Producto] [Producto] [No disponible]        │ Líneas, cantidades, eliminación y totales         │
 │ [Monto abierto]                              │                                                   │
-│                                             │ [Limpiar carrito]                                 │
+│                                             │ Carrito                              [papelera]   │
+│                                             │ Total                                             │
 │                                             │ [Cobrar total]                                    │
 └─────────────────────────────────────────────┴───────────────────────────────────────────────────┘
 ```
@@ -79,11 +80,11 @@ Un barcode escaneado sin coincidencia no se trata como monto abierto manual: abr
 
 ### Carrito
 
-Muestra líneas de venta, cantidad, precio capturado, subtotal por línea, controles de aumentar/disminuir/eliminar, descuento total si existe y total final. No hay modales de navegación para editar una cantidad o quitar una línea.
+Muestra líneas de venta, cantidad, precio capturado, subtotal por línea, controles de aumentar/disminuir/eliminar, descuento total si existe y total final. El encabezado del carrito incluye un icono de papelera para vaciar la venta en curso. El pie del carrito muestra únicamente el total y **Cobrar**. No hay modales de navegación para editar una cantidad o quitar una línea.
 
-El botón **Descuento / cortesía** abre una superficie temporal, no una pantalla de navegación. Solicita importe fijo en pesos, motivo obligatorio y PIN de Manager/Superadmin. Al aprobarse, el carrito muestra el total bruto, el descuento y el total neto. Si el descuento cubre todo el total, el botón de confirmación pasa a **Confirmar cortesía e imprimir**; no se presenta efectivo ni tarjeta. Esta acción solo está disponible antes de confirmar el cobro.
+**Descuento / cortesía** vive en el menú **Acciones** de la barra superior. Abre la misma superficie temporal, no una pantalla de navegación. Solicita importe fijo en pesos, motivo obligatorio y PIN de Manager/Superadmin. Al aprobarse, el carrito muestra el total bruto, el descuento y el total neto, y Acciones permite editar o quitar el descuento. Si el descuento cubre todo el total, el botón de confirmación pasa a **Confirmar cortesía e imprimir**; no se presenta efectivo ni tarjeta. Esta acción solo está disponible antes de confirmar el cobro.
 
-Limpiar carrito solo afecta una venta no confirmada. No equivale a cancelación postventa.
+Limpiar carrito solo afecta una venta no confirmada. No equivale a cancelación postventa. Conserva el mismo efecto inmediato de vaciar el carrito.
 
 ### Sangría desde la barra de caja
 

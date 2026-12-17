@@ -9,7 +9,7 @@ Esta carpeta conserva la arquitectura de pantallas, estados y flujos táctiles d
 - [Producto pendiente de catálogo](04-producto-pendiente-catalogo.md): excepción rápida para barcode desconocido.
 - [Panel local de Manager](03-panel-manager.md): operación, supervisión y diagnóstico de una tablet.
 
-## Navegación del MVP
+## Navegación
 
 La aplicación tiene dos áreas principales:
 

@@ -86,7 +86,7 @@ Reintento mismo `eventId` → `DUPLICATE` + resultado previo.
 
 **Prohibido** mapear a `POST /api/v1/inventory/transactions/sale`.
 
-Huecos de `deviceSequence`: MVP los acepta; son observabilidad.
+Huecos de `deviceSequence`: el Device API los acepta; son observabilidad.
 
 ## Payload `SALE_CONFIRMED`
 

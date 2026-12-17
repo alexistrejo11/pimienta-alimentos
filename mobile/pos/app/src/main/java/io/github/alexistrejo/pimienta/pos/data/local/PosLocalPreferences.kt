@@ -27,10 +27,18 @@ class PosLocalPreferences(context: Context) {
         prefs.edit().putBoolean(KEY_SALES_CARD_SHOW_SKU, enabled).apply()
     }
 
+    // Admin-only Manager resumen privacy: false = show money (default), true = mask amounts.
+    fun managerMoneyHidden(): Boolean = prefs.getBoolean(KEY_MANAGER_MONEY_HIDDEN, false)
+
+    fun setManagerMoneyHidden(hidden: Boolean) {
+        prefs.edit().putBoolean(KEY_MANAGER_MONEY_HIDDEN, hidden).apply()
+    }
+
     private companion object {
         const val PREFS = "pos-local-prefs"
         const val KEY_KITCHEN_TICKET_PRINT_FILTER = "kitchen_ticket_print_filter"
         const val KEY_SALES_CARD_NAMES_UPPERCASE = "sales_card_names_uppercase"
         const val KEY_SALES_CARD_SHOW_SKU = "sales_card_show_sku"
+        const val KEY_MANAGER_MONEY_HIDDEN = "manager_money_hidden"
     }
 }
