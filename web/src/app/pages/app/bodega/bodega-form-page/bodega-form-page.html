@@ -21,14 +21,14 @@
       @if (isAdmin()) {
         <a
           [routerLink]="['/app/ops/productos-maestros', linkedProductId(), 'editar']"
-          class="inline-flex min-h-11 w-fit items-center rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary"
+          class="ui-btn ui-btn-primary w-fit"
         >
           Ir a Productos maestros
         </a>
       } @else {
         <a
           routerLink="/app/ops/pos/catalogo"
-          class="inline-flex min-h-11 w-fit items-center rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary"
+          class="ui-btn ui-btn-primary w-fit"
         >
           Ir a Productos
         </a>
@@ -38,26 +38,26 @@
     @if (apiError(); as err) {
       <div
         role="alert"
-        class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-100"
+        class="ui-alert-danger p-4 text-sm"
       >
         {{ err.message }}
       </div>
     }
 
     <form class="flex max-w-2xl flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()">
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium text-on-surface">Nombre</span>
+      <label class="ui-field">
+        <span class="ui-label">Nombre</span>
         <input
-          class="min-h-11 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+          class="ui-input"
           formControlName="name"
         />
       </label>
 
       <div class="grid gap-4 sm:grid-cols-2">
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-medium text-on-surface">Categoría</span>
+        <label class="ui-field">
+          <span class="ui-label">Categoría</span>
           <select
-            class="min-h-11 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+            class="ui-input"
             formControlName="category"
           >
             @for (c of categories; track c) {
@@ -65,10 +65,10 @@
             }
           </select>
         </label>
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-medium text-on-surface">Unidad</span>
+        <label class="ui-field">
+          <span class="ui-label">Unidad</span>
           <select
-            class="min-h-11 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+            class="ui-input"
             formControlName="unit"
           >
             @for (u of units; track u) {
@@ -76,19 +76,19 @@
             }
           </select>
         </label>
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-medium text-on-surface">Marca</span>
+        <label class="ui-field">
+          <span class="ui-label">Marca</span>
           <input
-            class="min-h-11 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+            class="ui-input"
             formControlName="brand"
           />
         </label>
       </div>
 
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium text-on-surface">Descripción</span>
+      <label class="ui-field">
+        <span class="ui-label">Descripción</span>
         <textarea
-          class="min-h-11 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+          class="ui-input"
           rows="2"
           formControlName="description"
         ></textarea>
@@ -97,14 +97,14 @@
       <div class="flex flex-wrap gap-3 pt-2">
         <button
           type="submit"
-          class="min-h-11 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary disabled:opacity-60"
+          class="ui-btn ui-btn-primary"
           [disabled]="loading()"
         >
           {{ loading() ? 'Guardando…' : 'Guardar' }}
         </button>
         <a
           routerLink="/app/ops/bodega"
-          class="inline-flex min-h-11 items-center rounded-lg border border-outline-variant/30 px-4 py-2.5 text-sm font-semibold"
+          class="ui-btn ui-btn-secondary"
         >
           Cancelar
         </a>

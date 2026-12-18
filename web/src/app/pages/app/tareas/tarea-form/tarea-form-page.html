@@ -14,7 +14,7 @@
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="sm:col-span-2 space-y-1.5">
           <label
-            class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+            class="ui-label"
             for="task-title"
             >Titulo</label
           >
@@ -22,19 +22,19 @@
             id="task-title"
             formControlName="title"
             type="text"
-            class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+            class="ui-input w-full"
           />
           @if (form.controls.title.touched && form.controls.title.hasError('required')) {
-            <p class="ml-1 text-xs text-[var(--color-error)]">Requerido.</p>
+            <p class="ml-1 text-xs text-error">Requerido.</p>
           }
           @if (apiFieldMessage('title'); as m) {
-            <p class="ml-1 text-xs text-[var(--color-error)]">{{ m }}</p>
+            <p class="ml-1 text-xs text-error">{{ m }}</p>
           }
         </div>
 
         <div class="sm:col-span-2 space-y-1.5">
           <label
-            class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+            class="ui-label"
             for="task-desc"
             >Descripcion</label
           >
@@ -42,20 +42,20 @@
             id="task-desc"
             formControlName="description"
             rows="3"
-            class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+            class="ui-input w-full"
           ></textarea>
         </div>
 
         <div class="space-y-1.5">
           <label
-            class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+            class="ui-label"
             for="task-priority"
             >Prioridad</label
           >
           <select
             id="task-priority"
             formControlName="priority"
-            class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+            class="ui-input w-full"
           >
             @for (p of priorities; track p) {
               <option [value]="p">{{ priorityLabel[p] }}</option>
@@ -65,7 +65,7 @@
 
         <div class="space-y-1.5">
           <label
-            class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+            class="ui-label"
             for="task-due"
             >Fecha limite</label
           >
@@ -73,7 +73,7 @@
             id="task-due"
             formControlName="dueDate"
             type="datetime-local"
-            class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+            class="ui-input w-full"
           />
         </div>
       </div>
@@ -96,7 +96,7 @@
         />
         <div class="sm:col-span-2 space-y-1.5">
           <label
-            class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+            class="ui-label"
             for="task-checklist"
             >Checklist (una linea por item)</label
           >
@@ -105,7 +105,7 @@
             formControlName="checklistText"
             rows="5"
             placeholder="Llamar proveedor&#10;Confirmar costo&#10;Enviar resumen"
-            class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+            class="ui-input w-full"
           ></textarea>
         </div>
       </div>
@@ -114,7 +114,7 @@
     <div class="flex flex-wrap items-center gap-3">
       <button
         type="submit"
-        class="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-on-primary shadow-md transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+        class="ui-btn ui-btn-primary"
         [disabled]="saving()"
       >
         @if (saving()) {
@@ -125,7 +125,7 @@
       </button>
       <a
         routerLink="/app/erp/tareas"
-        class="rounded-lg border border-outline-variant/30 px-5 py-2.5 text-sm font-semibold text-on-surface transition hover:bg-surface-container"
+        class="ui-btn ui-btn-secondary"
       >
         Cancelar
       </a>

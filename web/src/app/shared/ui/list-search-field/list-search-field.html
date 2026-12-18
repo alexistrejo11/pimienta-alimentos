@@ -4,7 +4,7 @@
   }
   <span class="flex min-w-0 flex-1 gap-2">
     <input
-      class="min-w-0 flex-1 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+      class="ui-input min-w-0 flex-1"
       type="search"
       [placeholder]="placeholder()"
       [disabled]="disabled()"
@@ -14,7 +14,7 @@
     />
     <button
       type="button"
-      class="shrink-0 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary disabled:opacity-60"
+      class="ui-btn ui-btn-primary shrink-0"
       [disabled]="disabled()"
       (click)="apply()"
     >

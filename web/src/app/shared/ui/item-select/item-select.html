@@ -1,10 +1,10 @@
-<label class="flex flex-col gap-1 text-sm">
-  <span class="font-semibold text-on-surface">{{ label() }}</span>
+<label class="ui-field">
+  <span class="ui-label">{{ label() }}</span>
   <div class="relative">
     <div class="flex gap-2">
       <input
         type="search"
-        class="min-w-0 flex-1 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2.5"
+        class="ui-input min-w-0 flex-1"
         [placeholder]="placeholder()"
         [disabled]="disabled()"
         [ngModel]="query()"
@@ -19,7 +19,7 @@
       @if (allowNull() && value() != null) {
         <button
           type="button"
-          class="rounded-lg border border-outline-variant/30 px-3 text-sm font-semibold text-on-surface-variant"
+          class="ui-btn ui-btn-secondary text-on-surface-variant"
           [disabled]="disabled()"
           (click)="clear()"
         >

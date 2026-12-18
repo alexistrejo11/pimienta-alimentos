@@ -6,7 +6,7 @@
     />
     <a
       routerLink="/app/ops/proveedores/nuevo"
-      class="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-md transition hover:opacity-95"
+      class="ui-btn ui-btn-primary shrink-0"
     >
       <span class="material-symbols-outlined mr-1 text-lg" aria-hidden="true">add</span>
       Nuevo proveedor
@@ -37,12 +37,12 @@
     >
       <div class="responsive-table rounded-xl border ui-panel">
         <table class="w-full text-sm" aria-label="Proveedores">
-          <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+          <thead class="ui-table-head text-left">
             <tr>
-              <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Nombre</th>
-              <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Teléfono</th>
-              <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Marca</th>
-              <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Sedes</th>
+              <th class="px-4 py-3 text-left">Nombre</th>
+              <th class="px-4 py-3 text-left">Teléfono</th>
+              <th class="px-4 py-3 text-left">Marca</th>
+              <th class="px-4 py-3 text-left">Sedes</th>
               <th class="px-4 py-3"></th>
             </tr>
           </thead>
@@ -75,7 +75,7 @@
                   </a>
                   <button
                     type="button"
-                    class="ml-3 text-sm font-semibold text-[var(--color-error)] hover:underline disabled:opacity-50"
+                    class="ml-3 text-sm font-semibold text-error hover:underline disabled:opacity-50"
                     [disabled]="deletingId() === row.id"
                     (click)="eliminar(row)"
                   >

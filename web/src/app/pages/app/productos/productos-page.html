@@ -6,7 +6,7 @@
     />
     <a
       routerLink="/app/ops/productos-maestros/nuevo"
-      class="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary"
+      class="ui-btn ui-btn-primary shrink-0 gap-1"
     >
       <span class="material-symbols-outlined text-lg" aria-hidden="true">add</span>
       Nuevo producto
@@ -21,7 +21,7 @@
       (search)="applySearch($event)"
     />
     <select
-      class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+      class="ui-input"
       [value]="status()"
       (change)="cambiarEstado($any($event.target).value)"
     >
@@ -41,14 +41,14 @@
   >
     <div class="responsive-table rounded-xl border ui-panel">
       <table class="w-full text-sm" aria-label="Productos maestros">
-        <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+        <thead class="ui-table-head text-left">
           <tr>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">SKU</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Nombre</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Código de barras</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Unidad</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Stock</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Estado</th>
+            <th class="px-4 py-3 text-left">SKU</th>
+            <th class="px-4 py-3 text-left">Nombre</th>
+            <th class="px-4 py-3 text-left">Código de barras</th>
+            <th class="px-4 py-3 text-left">Unidad</th>
+            <th class="px-4 py-3 text-left">Stock</th>
+            <th class="px-4 py-3 text-left">Estado</th>
             <th class="px-4 py-3"></th>
           </tr>
         </thead>

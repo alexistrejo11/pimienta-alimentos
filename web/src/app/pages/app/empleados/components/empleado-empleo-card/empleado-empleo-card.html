@@ -5,44 +5,44 @@
   <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Número de empleado</dt>
+      <dt class="ui-eyebrow">Número de empleado</dt>
       <dd class="mt-1 font-mono font-semibold text-on-surface">{{ empleado().employeeNumber }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Estado actual</dt>
+      <dt class="ui-eyebrow">Estado actual</dt>
       <dd class="mt-1">
         <app-status-badge [status]="empleado().status" kind="employee" />
       </dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Puesto</dt>
+      <dt class="ui-eyebrow">Puesto</dt>
       <dd class="mt-1 text-on-surface">{{ empleado().position || '—' }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Departamento</dt>
+      <dt class="ui-eyebrow">Departamento</dt>
       <dd class="mt-1 text-on-surface">{{ empleado().department || '—' }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Tipo de contrato</dt>
+      <dt class="ui-eyebrow">Tipo de contrato</dt>
       <dd class="mt-1 text-on-surface">{{ contrato }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Turno</dt>
+      <dt class="ui-eyebrow">Turno</dt>
       <dd class="mt-1 text-on-surface">{{ turno }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Fecha de ingreso</dt>
+      <dt class="ui-eyebrow">Fecha de ingreso</dt>
       <dd class="mt-1 text-on-surface">{{ empleado().hireDate || '—' }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Fecha de baja</dt>
+      <dt class="ui-eyebrow">Fecha de baja</dt>
       <dd class="mt-1 text-on-surface">{{ empleado().terminationDate ?? '—' }}</dd>
     </div>
 

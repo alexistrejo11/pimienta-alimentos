@@ -112,9 +112,9 @@
           (itemChange)="onItemPicked($event)"
         />
 
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-semibold">Ubicación</span>
-          <select class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" [(ngModel)]="locationId" name="locationId">
+        <label class="ui-field">
+          <span class="ui-label">Ubicación</span>
+          <select class="ui-input" [(ngModel)]="locationId" name="locationId">
             <option [ngValue]="null">Selecciona…</option>
             @for (loc of locations(); track loc.id) {
               <option [ngValue]="loc.id">{{ loc.code }} · {{ loc.name }}</option>
@@ -123,53 +123,53 @@
         </label>
 
         @if (kind() === 'adjustment') {
-          <label class="flex flex-col gap-1 text-sm">
-            <span class="font-semibold">Cantidad contada</span>
-            <input class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" type="number" min="0" name="countedQuantity" [(ngModel)]="countedQuantity" />
+          <label class="ui-field">
+            <span class="ui-label">Cantidad contada</span>
+            <input class="ui-input" type="number" min="0" name="countedQuantity" [(ngModel)]="countedQuantity" />
           </label>
-          <label class="flex flex-col gap-1 text-sm">
-            <span class="font-semibold">Motivo</span>
-            <input class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" name="reason" [(ngModel)]="reason" />
+          <label class="ui-field">
+            <span class="ui-label">Motivo</span>
+            <input class="ui-input" name="reason" [(ngModel)]="reason" />
           </label>
         } @else {
           <div class="grid gap-4 sm:grid-cols-2">
-            <label class="flex flex-col gap-1 text-sm">
-              <span class="font-semibold">Cantidad</span>
-              <input class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" type="number" min="1" name="quantity" [(ngModel)]="quantity" />
+            <label class="ui-field">
+              <span class="ui-label">Cantidad</span>
+              <input class="ui-input" type="number" min="1" name="quantity" [(ngModel)]="quantity" />
             </label>
             @if (kind() === 'exit' || entryMode() === 'receipt') {
-              <label class="flex flex-col gap-1 text-sm">
-                <span class="font-semibold">Costo unitario</span>
-                <input class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" type="number" min="0" step="0.01" name="unitCost" [(ngModel)]="unitCost" />
+              <label class="ui-field">
+                <span class="ui-label">Costo unitario</span>
+                <input class="ui-input" type="number" min="0" step="0.01" name="unitCost" [(ngModel)]="unitCost" />
               </label>
             }
           </div>
           @if (kind() === 'exit') {
-            <label class="flex flex-col gap-1 text-sm">
-              <span class="font-semibold">Motivo de salida</span>
-              <select class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" name="exitReason" [(ngModel)]="exitReason">
+            <label class="ui-field">
+              <span class="ui-label">Motivo de salida</span>
+              <select class="ui-input" name="exitReason" [(ngModel)]="exitReason">
                 @for (r of exitReasons; track r) {
                   <option [ngValue]="r">{{ exitReasonOptionLabel(r) }}</option>
                 }
               </select>
             </label>
-            <label class="flex flex-col gap-1 text-sm">
-              <span class="font-semibold">Referencia (opcional)</span>
-              <input class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" name="reference" [(ngModel)]="reference" />
+            <label class="ui-field">
+              <span class="ui-label">Referencia (opcional)</span>
+              <input class="ui-input" name="reference" [(ngModel)]="reference" />
             </label>
-            <label class="flex flex-col gap-1 text-sm">
-              <span class="font-semibold">Detalle (opcional)</span>
-              <input class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" name="notes" [(ngModel)]="notes" />
+            <label class="ui-field">
+              <span class="ui-label">Detalle (opcional)</span>
+              <input class="ui-input" name="notes" [(ngModel)]="notes" />
             </label>
           }
           @if (kind() === 'entry' && entryMode() === 'receipt') {
-            <label class="flex flex-col gap-1 text-sm">
-              <span class="font-semibold">Referencia</span>
-              <input class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" name="reference" [(ngModel)]="reference" />
+            <label class="ui-field">
+              <span class="ui-label">Referencia</span>
+              <input class="ui-input" name="reference" [(ngModel)]="reference" />
             </label>
-            <label class="flex flex-col gap-1 text-sm">
-              <span class="font-semibold">Notas</span>
-              <input class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" name="entryNotes" [(ngModel)]="notes" />
+            <label class="ui-field">
+              <span class="ui-label">Notas</span>
+              <input class="ui-input" name="entryNotes" [(ngModel)]="notes" />
             </label>
           }
         }
@@ -186,7 +186,7 @@
         </button>
         <button
           type="submit"
-          class="min-h-11 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary disabled:opacity-60"
+          class="ui-btn ui-btn-primary"
           [disabled]="loading()"
         >
           {{ loading() ? 'Guardando…' : 'Registrar' }}

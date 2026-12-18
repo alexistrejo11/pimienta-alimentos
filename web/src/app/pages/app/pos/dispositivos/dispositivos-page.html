@@ -15,7 +15,7 @@
     >
       <div class="hidden responsive-table rounded-xl border ui-panel md:block">
         <table class="w-full text-sm">
-          <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+          <thead class="ui-table-head text-left">
             <tr>
               <th class="px-4 py-3 text-left">Código</th>
               <th class="px-4 py-3 text-left">Nombre</th>
@@ -41,7 +41,7 @@
                   @if (isAdmin() && d.status !== 'REVOKED') {
                     <button
                       type="button"
-                      class="min-h-11 min-w-11 text-sm font-semibold text-red-700 disabled:opacity-50"
+                      class="ui-text-danger min-h-11 min-w-11 text-sm font-semibold disabled:opacity-50"
                       [disabled]="revokingId() === d.id"
                       (click)="revoke(d)"
                     >

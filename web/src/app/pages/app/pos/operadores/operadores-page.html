@@ -3,7 +3,7 @@
     <app-page-header title="Operadores POS" subtitle="Personal de caja con PIN en tablets" />
     <button
       type="button"
-      class="rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary"
+      class="ui-btn ui-btn-primary"
       (click)="openCreate()"
     >
       Nuevo operador
@@ -17,17 +17,17 @@
       <app-api-form-error class="mt-3 block" [error]="submitError()" />
 
       <div class="mt-3 flex flex-col gap-3">
-        <label class="flex flex-col gap-1 text-sm">
+        <label class="ui-field">
           <span>Nombre visible</span>
           <input
-            class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+            class="ui-input"
             formControlName="displayName"
           />
         </label>
-        <label class="flex flex-col gap-1 text-sm">
+        <label class="ui-field">
           <span>Rol POS</span>
           <select
-            class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+            class="ui-input"
             formControlName="posRole"
           >
             @for (r of posRoles; track r) {
@@ -35,11 +35,11 @@
             }
           </select>
         </label>
-        <label class="flex flex-col gap-1 text-sm">
+        <label class="ui-field">
            <span>PIN (solo escritura{{ editing() ? ', opcional' : '' }})</span>
           <input
             type="password"
-            class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+            class="ui-input"
             formControlName="pin"
           />
         </label>
@@ -51,12 +51,12 @@
           (valueChange)="onHeadquartersChange($event)"
         />
         @if (form.controls.headquarterIds.touched && form.controls.headquarterIds.invalid) {
-          <p class="text-xs text-red-700 dark:text-red-300">Selecciona al menos una sede.</p>
+          <p class="ui-text-danger text-xs">Selecciona al menos una sede.</p>
         }
 
         <button
           type="submit"
-          class="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary"
+          class="ui-btn ui-btn-primary"
            [disabled]="saving()"
         >
            {{ saving() ? 'Guardando…' : editing() ? 'Guardar cambios' : 'Crear operador' }}
@@ -75,7 +75,7 @@
   >
     <div class="hidden responsive-table rounded-xl border ui-panel md:block">
       <table class="w-full text-sm">
-        <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+        <thead class="ui-table-head text-left">
              <tr>
             <th class="px-4 py-3 text-left">Nombre</th>
             <th class="px-4 py-3 text-left">Rol</th>

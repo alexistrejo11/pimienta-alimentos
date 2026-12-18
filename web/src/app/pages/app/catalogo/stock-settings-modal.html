@@ -30,25 +30,25 @@
       }
 
       <form class="grid gap-3 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="guardar()" id="stock-settings-form">
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-semibold">Precio de costo</span>
-          <input type="number" step="0.01" min="0" class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" formControlName="costPrice" />
+        <label class="ui-field">
+          <span class="ui-label">Precio de costo</span>
+          <input type="number" step="0.01" min="0" class="ui-input" formControlName="costPrice" />
         </label>
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-semibold">Estado</span>
-          <select class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" formControlName="status">
+        <label class="ui-field">
+          <span class="ui-label">Estado</span>
+          <select class="ui-input" formControlName="status">
             @for (s of statuses; track s) {
               <option [value]="s">{{ itemStatusLabel(s) }}</option>
             }
           </select>
         </label>
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-semibold">Punto de reorden</span>
-          <input type="number" min="0" class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" formControlName="reorderPoint" />
+        <label class="ui-field">
+          <span class="ui-label">Punto de reorden</span>
+          <input type="number" min="0" class="ui-input" formControlName="reorderPoint" />
         </label>
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-semibold">Cantidad de reorden</span>
-          <input type="number" min="0" class="min-h-11 rounded-lg bg-surface-container px-3 py-2.5" formControlName="reorderQuantity" />
+        <label class="ui-field">
+          <span class="ui-label">Cantidad de reorden</span>
+          <input type="number" min="0" class="ui-input" formControlName="reorderQuantity" />
         </label>
       </form>
     </div>
@@ -65,7 +65,7 @@
       <button
         type="submit"
         form="stock-settings-form"
-        class="min-h-11 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary disabled:opacity-60"
+        class="ui-btn ui-btn-primary"
         [disabled]="saving()"
       >
         {{ saving() ? 'Guardando…' : 'Guardar cambios' }}

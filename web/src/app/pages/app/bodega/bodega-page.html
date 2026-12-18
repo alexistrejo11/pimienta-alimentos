@@ -6,7 +6,7 @@
     />
     <a
       routerLink="/app/ops/bodega/nuevo"
-      class="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary"
+      class="ui-btn ui-btn-primary shrink-0 gap-1"
     >
       <span class="material-symbols-outlined text-lg" aria-hidden="true">add</span>
       Nuevo artículo
@@ -20,7 +20,7 @@
       [(draft)]="searchDraft"
       (search)="applySearch($event)"
     />
-    <select class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2" [value]="category()" (change)="cambiarCategoria($any($event.target).value)">
+    <select class="ui-input" [value]="category()" (change)="cambiarCategoria($any($event.target).value)">
       <option value="">Todas las categorías</option>
       @for (value of categories; track value) { <option [value]="value">{{ itemCategoryLabel(value) }}</option> }
     </select>
@@ -35,12 +35,12 @@
   >
     <div class="responsive-table rounded-xl border ui-panel">
       <table class="w-full text-sm" aria-label="Artículos de bodega">
-        <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+        <thead class="ui-table-head text-left">
           <tr>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Nombre</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Marca</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Categoría</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Unidad</th>
+            <th class="px-4 py-3 text-left">Nombre</th>
+            <th class="px-4 py-3 text-left">Marca</th>
+            <th class="px-4 py-3 text-left">Categoría</th>
+            <th class="px-4 py-3 text-left">Unidad</th>
             <th class="px-4 py-3"></th>
           </tr>
         </thead>

@@ -12,56 +12,56 @@
     @if (apiError(); as err) {
       <div
         role="alert"
-        class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-100"
+        class="ui-alert-danger p-4 text-sm"
       >
         {{ err.message }}
       </div>
     }
 
     <form class="flex max-w-2xl flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()">
-      <label class="flex flex-col gap-1 text-sm">
+      <label class="ui-field">
         <span class="font-medium text-on-surface"
-          >Nombre <span class="text-[var(--color-error)]">*</span></span
+          >Nombre <span class="text-error">*</span></span
         >
         <input
-          class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+          class="ui-input"
           formControlName="name"
           autocomplete="organization"
           maxlength="512"
         />
         @if (form.controls.name.touched && form.controls.name.hasError('required')) {
-          <span class="text-xs text-[var(--color-error)]">El nombre es obligatorio.</span>
+          <span class="text-xs text-error">El nombre es obligatorio.</span>
         }
         @if (apiFieldMessage('name'); as m) {
-          <span class="text-xs text-[var(--color-error)]">{{ m }}</span>
+          <span class="text-xs text-error">{{ m }}</span>
         }
       </label>
 
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium text-on-surface">Dirección</span>
+      <label class="ui-field">
+        <span class="ui-label">Dirección</span>
         <input
-          class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+          class="ui-input"
           formControlName="address"
           autocomplete="street-address"
           maxlength="1024"
           placeholder="Opcional"
         />
         @if (apiFieldMessage('address'); as m) {
-          <span class="text-xs text-[var(--color-error)]">{{ m }}</span>
+          <span class="text-xs text-error">{{ m }}</span>
         }
       </label>
 
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium text-on-surface">Descripción</span>
+      <label class="ui-field">
+        <span class="ui-label">Descripción</span>
         <textarea
-          class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+          class="ui-input"
           rows="3"
           formControlName="description"
           maxlength="4096"
           placeholder="Opcional"
         ></textarea>
         @if (apiFieldMessage('description'); as m) {
-          <span class="text-xs text-[var(--color-error)]">{{ m }}</span>
+          <span class="text-xs text-error">{{ m }}</span>
         }
       </label>
 
@@ -69,7 +69,7 @@
         <button
           type="submit"
           [disabled]="loading()"
-          class="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-md transition hover:opacity-95 disabled:opacity-60"
+          class="ui-btn ui-btn-primary"
         >
           @if (loading()) {
             Guardando…
@@ -81,7 +81,7 @@
         </button>
         <a
           routerLink="/app/ops/sedes"
-          class="inline-flex items-center justify-center rounded-lg border border-outline-variant/20 px-4 py-2.5 text-sm font-semibold text-on-surface transition hover:bg-surface-container"
+          class="ui-btn ui-btn-secondary"
         >
           Cancelar
         </a>

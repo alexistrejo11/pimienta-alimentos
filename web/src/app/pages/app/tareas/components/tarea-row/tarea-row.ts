@@ -29,7 +29,7 @@ export class TareaRowComponent {
     const map: Record<string, string> = {
       LOW: 'text-on-surface-variant',
       MEDIUM: 'text-on-surface',
-      HIGH: 'text-orange-600',
+      HIGH: 'ui-text-warning',
       URGENT: 'text-primary font-bold',
     };
     return map[this.tarea().priority] ?? '';

@@ -1,7 +1,7 @@
 <td class="px-4 py-3">
   <div class="flex items-center gap-3">
     <span
-      class="material-symbols-outlined text-2xl text-[var(--color-primary)]"
+      class="material-symbols-outlined text-2xl text-primary"
       aria-hidden="true"
     >{{ fileIcon(archivo().contentType) }}</span>
     <div class="min-w-0">
@@ -37,7 +37,7 @@
   <div class="inline-flex items-center gap-2">
     <button
       type="button"
-      class="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-semibold text-on-surface transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-700 dark:hover:bg-stone-800"
+      class="ui-btn ui-btn-secondary ui-btn-sm gap-1"
       [disabled]="downloading()"
       (click)="onDownload()"
       [attr.aria-label]="'Descargar ' + archivo().originalName"
@@ -52,7 +52,7 @@
     @if (canDelete()) {
       <button
         type="button"
-        class="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30"
+        class="ui-btn ui-btn-danger ui-btn-sm gap-1"
         (click)="onDelete()"
         [attr.aria-label]="'Eliminar ' + archivo().originalName"
       >

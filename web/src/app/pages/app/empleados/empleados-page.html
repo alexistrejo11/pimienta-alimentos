@@ -5,7 +5,7 @@
     <div class="flex flex-wrap items-center gap-3">
       <button
         type="button"
-        class="inline-flex items-center justify-center rounded-lg border border-outline-variant/20 bg-surface-container-lowest px-4 py-2.5 text-sm font-semibold text-on-surface shadow-sm transition hover:bg-surface-container disabled:cursor-not-allowed disabled:opacity-60"
+        class="ui-btn ui-btn-secondary"
         [disabled]="exporting()"
         (click)="exportExcel()"
       >
@@ -15,7 +15,7 @@
       @if (isAdmin()) {
         <a
           routerLink="/app/erp/empleados/nuevo"
-          class="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-md transition hover:opacity-95"
+          class="ui-btn ui-btn-primary shrink-0"
         >
           <span class="material-symbols-outlined mr-1 text-lg" aria-hidden="true">person_add</span>
           Nuevo empleado
@@ -27,7 +27,7 @@
   @if (exportError(); as err) {
     <div
       role="alert"
-      class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-100"
+      class="ui-alert-danger p-4 text-sm"
     >
       {{ err.message }}
     </div>
@@ -38,7 +38,7 @@
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <!-- Total -->
       <div class="ui-panel p-4">
-        <p class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Total</p>
+        <p class="ui-eyebrow">Total</p>
         <p class="font-headline mt-1 text-3xl font-bold tabular-nums text-on-surface">
           {{ s.total }}
         </p>
@@ -46,9 +46,9 @@
 
       <!-- Activos -->
       <div
-        class="rounded-xl border border-green-200 bg-green-50 p-4 dark:border-green-900/40 dark:bg-green-950/30"
+        class="ui-alert-success p-4"
       >
-        <p class="text-xs font-medium uppercase tracking-wide text-green-700 dark:text-green-400">
+        <p class="ui-text-success text-xs font-medium uppercase tracking-wide">
           Activos
         </p>
         <p class="font-headline mt-1 text-3xl font-bold tabular-nums text-on-surface">
@@ -58,7 +58,7 @@
 
       <!-- Inactivos -->
       <div class="ui-panel p-4">
-        <p class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Inactivos</p>
+        <p class="ui-eyebrow">Inactivos</p>
         <p class="font-headline mt-1 text-3xl font-bold tabular-nums text-on-surface">
           {{ s.notActive }}
         </p>
@@ -76,14 +76,14 @@
   >
     <div class="responsive-table rounded-xl border ui-panel">
       <table class="w-full text-sm" aria-label="Lista de empleados">
-        <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+        <thead class="ui-table-head text-left">
           <tr>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">#</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Nombre</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Departamento</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Puesto</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Estado</th>
-            <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">
+            <th class="px-4 py-3 text-left">#</th>
+            <th class="px-4 py-3 text-left">Nombre</th>
+            <th class="px-4 py-3 text-left">Departamento</th>
+            <th class="px-4 py-3 text-left">Puesto</th>
+            <th class="px-4 py-3 text-left">Estado</th>
+            <th class="px-4 py-3 text-left">
               Fecha de ingreso
             </th>
             <th class="px-4 py-3"></th>

@@ -11,7 +11,7 @@
       No tienes sede asignada. Pide a un administrador que te asigne una sede en Usuarios.
     </div>
   } @else if (!canAccess()) {
-    <p class="text-sm text-red-700" role="alert">No tienes acceso al catálogo POS de esta sede.</p>
+    <p class="ui-text-danger text-sm" role="alert">No tienes acceso al catálogo POS de esta sede.</p>
   } @else if (headquarterId() <= 0) {
     <p class="text-sm text-on-surface-variant">Cargando sede…</p>
   } @else if (pageLoading()) {
@@ -69,7 +69,7 @@
         @if (canEditCatalog()) {
           <div class="mt-4 flex flex-wrap gap-2">
             <input
-              class="min-h-11 min-w-40 flex-1 rounded-lg bg-surface-container px-3 py-2 text-sm"
+              class="ui-input min-w-40 flex-1"
               placeholder="Nueva categoría de venta"
               maxlength="64"
               [value]="categoryNameDraft()"
@@ -117,7 +117,7 @@
             @if (canEditCatalog()) {
               <button
                 type="button"
-                class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary disabled:cursor-not-allowed disabled:opacity-60"
+                class="ui-btn ui-btn-primary gap-2"
                 (click)="abrirAgregar()"
                 [disabled]="!canAddProduct()"
               >
@@ -165,7 +165,7 @@
             (search)="applyCatalogSearch($event)"
           />
           <select
-            class="min-w-0 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2 text-sm"
+            class="ui-input min-w-0"
             [ngModel]="catalogCategory()"
             (ngModelChange)="catalogCategory.set($event); onCatalogFilterChange()"
             [ngModelOptions]="{ standalone: true }"
@@ -176,7 +176,7 @@
             }
           </select>
           <select
-            class="min-w-0 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2 text-sm"
+            class="ui-input min-w-0"
             [ngModel]="catalogAvailability()"
             (ngModelChange)="catalogAvailability.set($event); onCatalogFilterChange()"
             [ngModelOptions]="{ standalone: true }"
@@ -186,7 +186,7 @@
             <option value="false">No disponible</option>
           </select>
           <select
-            class="min-w-0 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2 text-sm"
+            class="ui-input min-w-0"
             [ngModel]="catalogStockPolicy()"
             (ngModelChange)="catalogStockPolicy.set($event); onCatalogFilterChange()"
             [ngModelOptions]="{ standalone: true }"
@@ -197,7 +197,7 @@
             }
           </select>
           <select
-            class="min-w-0 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2 text-sm"
+            class="ui-input min-w-0"
             [ngModel]="catalogHasBarcode()"
             (ngModelChange)="catalogHasBarcode.set($event); onCatalogFilterChange()"
             [ngModelOptions]="{ standalone: true }"
@@ -218,7 +218,7 @@
         >
           <div class="responsive-table mt-4">
             <table class="w-full text-sm">
-              <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+              <thead class="ui-table-head text-left">
                 <tr>
                   <th class="px-3 py-2 text-left">Producto</th>
                   <th class="px-3 py-2 text-left">Código de barras</th>

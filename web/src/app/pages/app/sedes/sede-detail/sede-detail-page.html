@@ -10,7 +10,7 @@
         @if (sede(); as s) {
           <a
             [routerLink]="['/app/ops/sedes', s.id, 'editar']"
-            class="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-md transition hover:opacity-95"
+            class="ui-btn ui-btn-primary shrink-0"
           >
             <span class="material-symbols-outlined mr-1 text-lg" aria-hidden="true">edit</span>
             Editar
@@ -45,7 +45,7 @@
 
         <dl class="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div class="sm:col-span-2">
-            <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">
+            <dt class="ui-eyebrow">
               Dirección
             </dt>
             <dd class="mt-1 flex items-start gap-1.5 text-on-surface">
@@ -59,21 +59,21 @@
           </div>
 
           <div class="sm:col-span-2">
-            <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">
+            <dt class="ui-eyebrow">
               Descripción
             </dt>
             <dd class="mt-1 text-on-surface">{{ s.description || '—' }}</dd>
           </div>
 
           <div>
-            <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">
+            <dt class="ui-eyebrow">
               Fecha de registro
             </dt>
             <dd class="mt-1 text-on-surface">{{ formatDateTime(s.createdAt) }}</dd>
           </div>
 
           <div>
-            <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">
+            <dt class="ui-eyebrow">
               Última actualización
             </dt>
             <dd class="mt-1 text-on-surface">{{ formatDateTime(s.updatedAt) }}</dd>
@@ -81,10 +81,10 @@
 
           @if (!activa && s.deletedAt) {
             <div class="sm:col-span-2">
-              <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">
+              <dt class="ui-eyebrow">
                 Fecha de baja
               </dt>
-              <dd class="mt-1 text-red-700 dark:text-red-400">{{ formatDateTime(s.deletedAt) }}</dd>
+              <dd class="ui-text-danger mt-1">{{ formatDateTime(s.deletedAt) }}</dd>
             </div>
           }
         </dl>

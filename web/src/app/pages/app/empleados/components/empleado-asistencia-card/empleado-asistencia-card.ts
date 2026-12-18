@@ -76,7 +76,7 @@ export class EmpleadoAsistenciaCardComponent implements OnInit {
   statusClasses(s: AttendanceStatus): string {
     if (s === 'CHECKED_IN') return 'ui-badge-success';
     if (s === 'CHECKED_OUT') return 'ui-badge-info';
-    return 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300';
+    return 'ui-badge-neutral';
   }
 
   formatMinutes(m: number): string {

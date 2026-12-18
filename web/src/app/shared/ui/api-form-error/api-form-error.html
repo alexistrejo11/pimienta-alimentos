@@ -1,7 +1,7 @@
 @if (error(); as err) {
   <div
     role="alert"
-    class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-100"
+    class="ui-alert-danger p-4 text-sm"
   >
     <p class="font-semibold">{{ message(err) }}</p>
     @if (err.fieldErrors.length > 0) {
