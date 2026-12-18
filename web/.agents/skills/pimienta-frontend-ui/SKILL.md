@@ -40,6 +40,8 @@ Source of truth for tokens is **`src/styles.css`**. Do not invent brand colors. 
 | `--color-outline-variant` | `#8e918f` | Ghost borders only (low opacity). |
 | `--color-secondary` | `#6f7478` | Neutral secondary. |
 | `--color-error` | `#ba1a1a` | Errors. |
+| `--color-success` | `#2e7d32` | Success states (alerts, badges, check-in actions). Not brand accent. |
+| `--color-warning` | `#b45309` | Warning states. |
 | `--color-primary-fixed` | `#ffdad6` | Tinted red wash. |
 | `--color-on-primary-fixed` | `#410003` | Text on primary-fixed. |
 | `--color-espresso` | `#181815` | Dark editorial band (public hero, filosofía, footer). Same in both themes. |
@@ -73,11 +75,14 @@ Theme is toggled at runtime via `ThemeService` (`localStorage` key `pimienta-the
 - **Body / UI:** **Work Sans** 300/400/500/600 via `body` / `font-body`.
 - **Public display:** `font-display` (**Fraunces** 500–700, italic 500/600) only for marketing headings on public routes (home, legal, calidad). Never in `app/` workspace or auth.
 - Muted copy: `--color-on-surface-variant`. Do not introduce a fourth typeface.
+- **Workspace scale (`app/`):** page title `font-headline text-2xl font-extrabold tracking-tight` (use `app-page-header` when possible); section `text-lg font-bold`; body `text-sm`; captions `text-xs`; micro text `text-2xs` (11px, `@theme --text-2xs`). Never `text-[10px]` / `text-[11px]`.
+- Uppercase metadata / KPI labels: `.ui-eyebrow` only. Tables get `tabular-nums` globally; use `font-mono` only for codes (folio, SKU).
 
 ## Logo
 
 - `public/brand/logo-mono.svg` is a single-color trace of `logo.png`. Render it with `<app-brand-logo class="h-10 text-…" />` (`shared/ui/brand-logo/`); it paints with `currentColor`, so white on espresso and black / white with the theme elsewhere.
-- `logo.png` (color) remains for workspace, auth and the touch icon.
+- Workspace chrome (sidebar `h-11`, mobile header `h-9`, hub `h-12`) uses `app-brand-logo` in `text-on-surface`, without repeating the name as text.
+- `logo.png` (color) remains for auth and the touch icon.
 
 ## Icons
 
@@ -173,8 +178,14 @@ Public pages (home, `/calidad-higienica`, `/aviso-privacidad`, `/terminos-servic
 - `.ui-panel-muted` — recessed table header / secondary surface.
 - `.ui-chrome` — sidebar/footer chrome.
 - `.ui-badge-success` / `-warning` / `-danger` / `-info` / `-neutral` — status pills.
+- **Buttons:** `.ui-btn` + one of `.ui-btn-primary` / `-secondary` / `-ghost` / `-danger` / `-success`; add `.ui-btn-sm` in dense rows. Templates only add layout (`w-full`, `mt-3`, `gap-1`, `shrink-0`). One primary per view block.
+- **Forms:** `<label class="ui-field"><span class="ui-label">Nombre</span><input class="ui-input w-full" /></label>`. Standalone label: `.ui-label`. Compact control (chrome bar, inline time inputs): `ui-input min-h-9`.
+- **Tables:** `<thead class="ui-table-head text-left">` (uppercase 12px muted headers); cells keep `px-4 py-3`.
+- **Alerts / status text:** `.ui-alert-danger` / `-success` / `-warning` (add padding + `text-sm`), `.ui-text-danger` / `-success` / `-warning`. They mix with `on-surface`, so they read in both themes with no `dark:` pair.
+- **Tabs:** `.ui-tabs` container, `.ui-tab` + `[class.ui-tab--active]`.
+- **Sidebar active link:** `routerLinkActive="ui-nav-active"` (tinted fill + 3px inset bar).
 
-Prefer these over Tailwind `stone-*` + `dark:` duplication.
+Prefer these over Tailwind `stone-*`, raw `red-*` / `green-*` / `amber-*`, `bg-white`, or `dark:` duplication. Workspace templates should have **zero** `dark:` variants; if one seems needed, a token or `ui-*` class is missing. Write tokens as Tailwind aliases (`bg-primary`, `text-error`), not `bg-[var(--color-primary)]`.
 
 ## Spanish UI copy (mandatory)
 
