@@ -74,6 +74,7 @@ import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseBreakdown
 import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseCalculator
 import io.github.alexistrejo.pimienta.pos.domain.WithdrawalDetail
 import io.github.alexistrejo.pimienta.pos.domain.WithdrawalLabels
+import io.github.alexistrejo.pimienta.pos.domain.operator
 import io.github.alexistrejo.pimienta.pos.domain.sortedCategoryNames
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -112,4 +113,3 @@ private fun WithdrawalRow(detail: WithdrawalDetail) {
         }
     }
 }
-

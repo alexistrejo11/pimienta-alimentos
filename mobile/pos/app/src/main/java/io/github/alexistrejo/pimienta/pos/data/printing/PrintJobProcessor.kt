@@ -4,6 +4,7 @@ import io.github.alexistrejo.pimienta.pos.data.local.PosDatabase
 import io.github.alexistrejo.pimienta.pos.data.local.entity.PrintJobEntity
 import io.github.alexistrejo.pimienta.pos.data.local.entity.SaleEntity
 import io.github.alexistrejo.pimienta.pos.domain.WithdrawalLabels
+import io.github.alexistrejo.pimienta.pos.domain.operator
 import io.github.alexistrejo.pimienta.pos.hardware.EscPosEncoder
 import io.github.alexistrejo.pimienta.pos.hardware.PrintFailure
 import io.github.alexistrejo.pimienta.pos.hardware.PrintResult

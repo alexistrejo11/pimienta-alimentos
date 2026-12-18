@@ -11,6 +11,7 @@ import io.github.alexistrejo.pimienta.pos.data.update.PosAppUpdater
 import io.github.alexistrejo.pimienta.pos.data.update.ReleaseCheckOutcome
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import io.github.alexistrejo.pimienta.pos.domain.TrainingModePolicy
+import io.github.alexistrejo.pimienta.pos.domain.isEnrolled
 
 // Production wiring of the session ports onto the existing application services.
 internal class AndroidSessionEnvironment(private val app: PosApplication) : SessionEnvironment {
