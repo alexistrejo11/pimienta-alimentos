@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.data.local.entity.PrintJobEntity
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
+import io.github.alexistrejo.pimienta.pos.app.taskScheduler
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import io.github.alexistrejo.pimienta.pos.hardware.BondedBluetoothDevice
 import io.github.alexistrejo.pimienta.pos.hardware.BondedBluetoothKind
@@ -379,7 +379,7 @@ internal fun DevicesPanel(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     PosButton("Reintentar tickets pendientes", {
-                        PrintWorker.enqueue(context)
+                        context.taskScheduler().enqueuePrint()
                         refreshPrintJobs()
                         peripheralMessage = "Reintentando los tickets pendientes."
                     })

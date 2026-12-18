@@ -69,8 +69,7 @@ import kotlinx.coroutines.withContext
 import androidx.core.content.edit
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
+import io.github.alexistrejo.pimienta.pos.app.taskScheduler
 import io.github.alexistrejo.pimienta.pos.hardware.BarcodeScanner
 import io.github.alexistrejo.pimienta.pos.hardware.FakeBarcodeScanner
 import io.github.alexistrejo.pimienta.pos.hardware.HidKeyboardBarcodeScanner
@@ -180,14 +179,14 @@ class MainActivity : ComponentActivity() {
                     if (device != null) UsbPrintTransport.markPermissionResolved(device)
                     PosPrinterRegistry.notifyChanged()
                     if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
-                        PrintWorker.enqueue(context)
+                        context.taskScheduler().enqueuePrint()
                     }
                 }
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
                     if (device != null && !UsbPrintTransport.isPrinterCandidate(device)) return
                     PosPrinterRegistry.notifyChanged()
                     UsbPrintTransport.requestPermissionIfNeeded(context, device)
-                    PrintWorker.enqueue(context)
+                    context.taskScheduler().enqueuePrint()
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     if (device != null) UsbPrintTransport.markPermissionResolved(device)
@@ -214,7 +213,7 @@ class MainActivity : ComponentActivity() {
                     }
                     val connected = intent.action == BluetoothDevice.ACTION_ACL_CONNECTED
                     PosPrinterRegistry.onBluetoothAcl(context, mac, connected)
-                    if (connected) PrintWorker.enqueueAfterLink(context)
+                    if (connected) context.taskScheduler().enqueuePrintAfterLink()
                 }
             }
         }
@@ -715,7 +714,7 @@ internal fun Access(
                                     }
                                     busy = false
                                     result.onSuccess { shift ->
-                                        SyncWorker.enqueue(context)
+                                        context.taskScheduler().enqueueSync()
                                         opened(shift)
                                     }.onFailure { ex ->
                                         val err = ex.message ?: "No se pudo abrir el turno."

@@ -20,10 +20,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.mutableFloatStateOf
 import io.github.alexistrejo.pimienta.pos.data.local.entity.*
 import io.github.alexistrejo.pimienta.pos.app.PosApplication
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
+import io.github.alexistrejo.pimienta.pos.app.taskScheduler
 import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
 import io.github.alexistrejo.pimienta.pos.data.sync.ProvisioningRepository
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
 import io.github.alexistrejo.pimienta.pos.data.sync.runForegroundSync
 import io.github.alexistrejo.pimienta.pos.hardware.BarcodeScanner
 import io.github.alexistrejo.pimienta.pos.domain.*
@@ -366,8 +365,8 @@ internal fun Sale(
                     acknowledgedHighSaleNet = null
                     completedFolio = sale.folio
                     pending = withContext(Dispatchers.IO) { repository.pendingEvents() }
-                    PrintWorker.enqueue(context)
-                    SyncWorker.enqueue(context)
+                    context.taskScheduler().enqueuePrint()
+                    context.taskScheduler().enqueueSync()
                 },
                 onFailure = { error ->
                     feedbackHost.showSnackbar(error.message ?: "No se pudo confirmar la venta. El carrito se conservó.")
@@ -445,7 +444,7 @@ internal fun Sale(
                         if (folio == null) {
                             feedbackHost.showSnackbar("No hay un ticket en este turno.")
                         } else {
-                            PrintWorker.enqueue(context)
+                            context.taskScheduler().enqueuePrint()
                             feedbackHost.showSnackbar("Último ticket $folio enviado a la impresora.")
                         }
                         reprintBusy = false

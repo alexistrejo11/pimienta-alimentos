@@ -51,30 +51,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import io.github.alexistrejo.pimienta.pos.data.local.entity.CashCountAttemptEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashWithdrawalEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.DeviceEntity
 import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.app.PosApplication
-import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
-import io.github.alexistrejo.pimienta.pos.data.sync.ProvisioningRepository
-import io.github.alexistrejo.pimienta.pos.hardware.PosScannerRegistry
-import io.github.alexistrejo.pimienta.pos.data.sync.planProductEdit
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.runForegroundSync
-import io.github.alexistrejo.pimienta.pos.data.update.ApkInstallOutcome
-import io.github.alexistrejo.pimienta.pos.data.update.PosAppUpdater
-import io.github.alexistrejo.pimienta.pos.data.update.ReleaseCheckOutcome
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SaleEntity
+import io.github.alexistrejo.pimienta.pos.app.taskScheduler
 import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
 import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
 import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseBreakdown
 import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseCalculator
-import io.github.alexistrejo.pimienta.pos.domain.sortedCategoryNames
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -285,7 +269,7 @@ private fun ZCloseDialog(
                 } else {
                     attempt = result
                     attemptId = result.id
-                    SyncWorker.enqueue(context)
+                    context.taskScheduler().enqueueSync()
                     stage = CountStage.VALIDATION
                 }
             }
@@ -446,8 +430,8 @@ private fun ZCloseDialog(
                 working = false
                 pinRequested = false
                 result.onSuccess {
-                    PrintWorker.enqueue(context)
-                    SyncWorker.enqueue(context)
+                    context.taskScheduler().enqueuePrint()
+                    context.taskScheduler().enqueueSync()
                     stage = CountStage.COMPLETED
                 }.onFailure { ex ->
                     message = ex.message ?: "No se pudo cerrar el turno."

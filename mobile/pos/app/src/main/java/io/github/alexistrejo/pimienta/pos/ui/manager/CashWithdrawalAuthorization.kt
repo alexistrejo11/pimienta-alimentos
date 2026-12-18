@@ -35,9 +35,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.core.content.ContextCompat
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
-import io.github.alexistrejo.pimienta.pos.hardware.PosScannerRegistry
+import io.github.alexistrejo.pimienta.pos.app.taskScheduler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,9 +47,6 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.alexistrejo.pimienta.pos.data.local.entity.*
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.domain.*
-import io.github.alexistrejo.pimienta.pos.hardware.PosPrinterRegistry
-import io.github.alexistrejo.pimienta.pos.hardware.PrinterFactory
-import io.github.alexistrejo.pimienta.pos.hardware.printerStatusPresentation
 import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -92,8 +87,8 @@ internal fun CashWithdrawalAuthorization(
                     error = "No se pudo autorizar la sangría."
                     submitting = false
                 } else {
-                    PrintWorker.enqueue(context)
-                    SyncWorker.enqueue(context)
+                    context.taskScheduler().enqueuePrint()
+                    context.taskScheduler().enqueueSync()
                     onRecorded(withdrawal)
                 }
             }
