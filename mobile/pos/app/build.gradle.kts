@@ -71,6 +71,8 @@ android {
 dependencies {
     // Shared sale, money, and shift-close rules compiled for Android from :pos-domain.
     implementation(project(":pos-domain"))
+    // Hardware ports, ESC/POS encoder, and printer profiles shared with future desktop hosts.
+    implementation(project(":pos-hardware-api"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
