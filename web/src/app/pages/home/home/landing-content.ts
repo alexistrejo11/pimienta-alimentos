@@ -1,4 +1,4 @@
-/** Landing copy and asset paths (from company-data.md). */
+/** Landing copy and asset paths. */
 
 export interface LandingNavItem {
   id: string;
