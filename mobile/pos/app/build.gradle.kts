@@ -69,6 +69,8 @@ android {
 }
 
 dependencies {
+    // Shared sale, money, and shift-close rules compiled for Android from :pos-domain.
+    implementation(project(":pos-domain"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

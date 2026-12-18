@@ -10,45 +10,11 @@ import io.github.alexistrejo.pimienta.pos.data.sync.PinVerifier
 import io.github.alexistrejo.pimienta.pos.data.sync.catalogBarcode
 import io.github.alexistrejo.pimienta.pos.data.sync.trainingProductEntity
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
-import kotlinx.serialization.Serializable
-
-// Distinguishes catalog lines from unknown-barcode exceptions captured at the register.
-@Serializable
-enum class SaleLineType { CATALOG, PENDING_CATALOG, OPEN_AMOUNT }
-
-// Represents an editable sale line before it becomes an immutable database snapshot.
-@Serializable
-data class CartLine(
-    val productId: String?,
-    val name: String,
-    val category: String,
-    val unitPriceCentavos: Long,
-    val stockPolicy: String,
-    val quantity: Int,
-    val lineType: SaleLineType = SaleLineType.CATALOG,
-    val sourceBarcode: String? = null,
-    val authorizedByOperatorId: Long? = null,
-    val authorizedAtEpochMillis: Long? = null,
-    val cartLineId: String = "",
-    val authorizedByUserId: String? = null,
-    val unitCostCentavos: Long? = null,
-) {
-    // Stable cart identity for catalog ids or pending barcodes. Open amounts stay unique.
-    val lineKey: String
-        get() = when (lineType) {
-            SaleLineType.CATALOG -> productId.orEmpty()
-            SaleLineType.PENDING_CATALOG -> "pending:${sourceBarcode.orEmpty()}:${unitPriceCentavos}"
-            SaleLineType.OPEN_AMOUNT -> "open:${cartLineId.ifBlank { "$category:$unitPriceCentavos:$authorizedAtEpochMillis" }}"
-        }
-
-    val subtotalCentavos: Long get() = SaleCalculator.lineSubtotalCentavos(unitPriceCentavos, quantity)
-}
 
 // Represents the payment choice exposed by the first local checkout.
 enum class PaymentMethod { CASH, EXTERNAL_CARD_MP, CORTESIA }
@@ -84,48 +50,6 @@ data class DashboardSummary(
 
 // Represents a compact top-product row without exposing database entities to Compose.
 data class TopProductSummary(val name: String, val quantity: Int, val amountCentavos: Long)
-
-// Converts and formats money as integer centavos so POS totals never use floating point.
-object Money {
-    // Catalog prices are decimal peso strings persisted from Device API centavos.
-    fun fromCatalog(value: String): Long =
-        fromInput(value) ?: error("Precio de catálogo inválido: $value")
-
-    // Accepts keypad or typed pesos with at most two decimals. Commas are treated as the decimal mark.
-    fun fromInput(value: String): Long? {
-        val normalized = value.trim().replace(',', '.')
-        if (normalized.isEmpty() || normalized == "." || normalized.contains('e', ignoreCase = true)) return null
-        val fraction = normalized.substringAfter('.', missingDelimiterValue = "")
-        if (normalized.count { it == '.' } > 1 || fraction.length > 2) return null
-        val decimal = normalized.toBigDecimalOrNull() ?: return null
-        if (decimal.signum() < 0) return null
-        return runCatching {
-            decimal.movePointRight(2).setScale(0, RoundingMode.UNNECESSARY).longValueExact()
-        }.getOrNull()
-    }
-
-    // Ticket-safe amount without a currency symbol, grouped by thousands (1,000.00) and including shortages such as -20.50.
-    // Display only: fromInput reads commas as decimal marks, so this output must never be parsed back.
-    fun formatAmount(centavos: Long): String {
-        val sign = if (centavos < 0) "-" else ""
-        val absolute = if (centavos == Long.MIN_VALUE) Long.MAX_VALUE else if (centavos < 0) -centavos else centavos
-        val pesos = (absolute / 100).toString().reversed().chunked(3).joinToString(",").reversed()
-        return "$sign$pesos.${(absolute % 100).toString().padStart(2, '0')}"
-    }
-
-    fun format(centavos: Long): String {
-        val amount = formatAmount(centavos)
-        return if (amount.startsWith("-")) "-\$${amount.drop(1)}" else "\$$amount"
-    }
-
-    // Rounds the mean ticket to the nearest centavo instead of truncating toward zero.
-    fun averageCentavos(totalCentavos: Long, count: Int): Long {
-        if (count <= 0) return 0
-        return BigDecimal.valueOf(totalCentavos)
-            .divide(BigDecimal.valueOf(count.toLong()), 0, RoundingMode.HALF_UP)
-            .longValueExact()
-    }
-}
 
 // Holds the local rules and atomic persistence needed by the Phase 1 POS flow.
 // Window in which an identical withdrawal on the same shift is treated as a repeated tap.
@@ -659,10 +583,12 @@ class PosRepository(private val provider: PosDatabaseProvider, private val mode:
 
     // Copies the catalog cost onto a sale line. Open and pending lines stay without a cost.
     private fun CartLine.withSaleCost(): CartLine {
-        if (lineType != SaleLineType.CATALOG || productId == null) {
+        // Local copy: CartLine now lives in :pos-domain, so public properties cannot smart-cast here.
+        val catalogProductId = productId
+        if (lineType != SaleLineType.CATALOG || catalogProductId == null) {
             return copy(unitCostCentavos = null)
         }
-        val product = database.productDao().findById(productId) ?: return copy(unitCostCentavos = null)
+        val product = database.productDao().findById(catalogProductId) ?: return copy(unitCostCentavos = null)
         return copy(unitCostCentavos = Money.fromInput(product.cost))
     }
 

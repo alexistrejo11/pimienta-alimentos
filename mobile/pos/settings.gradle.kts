@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "pos"
 include(":app")
+include(":pos-domain")
  

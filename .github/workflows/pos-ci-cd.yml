@@ -73,7 +73,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew :app:test --no-daemon
+        run: ./gradlew :pos-domain:jvmTest :app:test --no-daemon
 
   # ---------------------------------------------------------------------------
   # Signed release APK → S3
