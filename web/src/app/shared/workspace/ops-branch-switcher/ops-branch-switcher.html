@@ -10,7 +10,7 @@
       >store</span
     >
     <div class="min-w-0">
-      <p class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Sede</p>
+      <p class="text-2xs font-bold uppercase tracking-widest text-on-surface-variant">Sede</p>
       <p class="truncate text-sm font-semibold text-on-surface">{{ branch.sedeName() }}</p>
     </div>
   </div>
@@ -21,7 +21,7 @@
     >
     <span class="sr-only">Sede activa</span>
     <select
-      class="max-w-[12rem] truncate rounded-lg border border-outline-variant/30 bg-surface-container px-2.5 py-1.5 text-sm font-semibold text-on-surface sm:max-w-[16rem]"
+      class="ui-input min-h-9 max-w-[12rem] truncate px-2.5 py-1.5 font-semibold sm:max-w-[16rem]"
       [ngModel]="branch.sedeId()"
       (ngModelChange)="onSelect($event)"
     >

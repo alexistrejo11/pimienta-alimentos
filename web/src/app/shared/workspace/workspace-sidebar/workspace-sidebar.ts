@@ -11,7 +11,7 @@ import {
   type WorkspaceArea,
 } from '../../../core/auth/workspace-area';
 import { AppRole } from '../../../core/model/account/enums';
-import { BRAND_LOGO_URL } from '../../../pages/home/brand';
+import { BrandLogoComponent } from '../../ui/brand-logo/brand-logo';
 
 export type WorkspaceNavAction = 'attendance-today' | 'attendance-search';
 
@@ -176,14 +176,13 @@ export const WORKSPACE_ACTIONS: readonly WorkspaceNavItem[] = [];
 @Component({
   selector: 'app-workspace-sidebar',
 
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, BrandLogoComponent],
   templateUrl: './workspace-sidebar.html',
 })
 export class WorkspaceSidebarComponent {
   private readonly session = inject(SessionContextService);
   private readonly router = inject(Router);
 
-  readonly logoUrl = BRAND_LOGO_URL;
   readonly abierta = input(false);
   readonly area = input<WorkspaceArea>('ops');
   readonly catalog = computed(() => (this.area() === 'erp' ? ERP_NAVIGATION : OPS_NAVIGATION));
@@ -217,7 +216,7 @@ export class WorkspaceSidebarComponent {
 
   /** Base styles; active state is layered via {@link RouterLinkActive}. */
   readonly navLinkInactive =
-    'flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-bold tracking-tight text-on-surface-variant transition-colors hover:bg-surface-container';
+    'flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-bold tracking-tight text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface';
 
   constructor() {
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe((event) => {

@@ -21,18 +21,7 @@
     <header
       class="ui-chrome sticky top-0 z-30 flex items-center justify-between gap-3 border-b px-4 py-3 lg:hidden"
     >
-      <div class="flex min-w-0 items-center gap-2">
-        <img
-          class="h-8 w-8 rounded-lg object-contain"
-          [src]="logoUrl"
-          width="32"
-          height="32"
-          alt=""
-        />
-        <span class="truncate font-headline text-base font-extrabold text-primary"
-          >Pimienta Alimentos</span
-        >
-      </div>
+      <app-brand-logo class="h-9 text-on-surface" />
       <div class="flex shrink-0 items-center gap-2">
         @if (isOps) {
           <app-ops-branch-switcher class="min-w-0" />

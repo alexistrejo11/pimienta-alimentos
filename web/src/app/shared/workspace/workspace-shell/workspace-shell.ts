@@ -11,7 +11,7 @@ import { OpsBranchSwitcherComponent } from '../ops-branch-switcher/ops-branch-sw
 import { AsistenciaHoyModalComponent } from '../../ui/asistencia-hoy-modal/asistencia-hoy-modal';
 import { AsistenciaBusquedaModalComponent } from '../../ui/asistencia-busqueda-modal/asistencia-busqueda-modal';
 import { UserProfileModalComponent } from '../../ui/user-profile-modal/user-profile-modal';
-import { BRAND_LOGO_URL } from '../../../pages/home/brand';
+import { BrandLogoComponent } from '../../ui/brand-logo/brand-logo';
 
 @Component({
   selector: 'app-workspace-shell',
@@ -24,6 +24,7 @@ import { BRAND_LOGO_URL } from '../../../pages/home/brand';
     AsistenciaHoyModalComponent,
     AsistenciaBusquedaModalComponent,
     UserProfileModalComponent,
+    BrandLogoComponent,
   ],
   templateUrl: './workspace-shell.html',
 })
@@ -35,7 +36,6 @@ export class WorkspaceShellComponent implements OnInit {
 
   readonly area = (this.route.snapshot.data['workspaceArea'] as WorkspaceArea | undefined) ?? 'ops';
   readonly isOps = this.area === 'ops';
-  readonly logoUrl = BRAND_LOGO_URL;
   readonly mobileNavOpen = signal(false);
   readonly mostrarAsistenciaHoy = signal(false);
   readonly mostrarAsistenciaBusqueda = signal(false);
