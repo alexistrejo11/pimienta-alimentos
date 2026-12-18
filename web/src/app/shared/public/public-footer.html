@@ -1,0 +1,62 @@
+<footer class="bg-espresso text-on-espresso-muted">
+  <div class="mx-auto grid max-w-[80rem] grid-cols-1 gap-12 px-6 pb-12 pt-16 sm:grid-cols-2 md:px-8 lg:grid-cols-12">
+    <div class="sm:col-span-2 lg:col-span-4">
+      <a routerLink="/" fragment="inicio" class="inline-block text-on-espresso" aria-label="Ir al inicio">
+        <app-brand-logo class="h-14" />
+      </a>
+      <p class="mt-6 max-w-sm text-sm leading-relaxed">{{ content.footer.tagline }}</p>
+      <p class="mt-6 inline-flex items-center gap-2 rounded-full border border-on-espresso/15 px-3 py-1.5 text-xs font-semibold text-on-espresso">
+        <span class="material-symbols-outlined text-base text-accent" aria-hidden="true">verified</span>
+        Distintivo "H" · Laboratorios acreditados EMA
+      </p>
+    </div>
+
+    <nav class="lg:col-span-2" aria-label="Secciones">
+      <h2 class="mb-4 font-headline text-xs font-bold uppercase tracking-[0.18em] text-on-espresso">Empresa</h2>
+      <ul class="flex flex-col gap-3 text-sm" role="list">
+        @for (item of navItems; track item.id) {
+          <li>
+            <a routerLink="/" [fragment]="item.id" class="transition hover:text-on-espresso">{{ item.label }}</a>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <nav class="lg:col-span-3" aria-label="Enlaces legales">
+      <h2 class="mb-4 font-headline text-xs font-bold uppercase tracking-[0.18em] text-on-espresso">Legal y calidad</h2>
+      <ul class="flex flex-col gap-3 text-sm" role="list">
+        <li><a routerLink="/calidad-higienica" class="transition hover:text-on-espresso">Calidad higiénica</a></li>
+        <li><a routerLink="/aviso-privacidad" class="transition hover:text-on-espresso">Aviso de privacidad</a></li>
+        <li><a routerLink="/terminos-servicio" class="transition hover:text-on-espresso">Términos de servicio</a></li>
+        <li><a routerLink="/auth/login" class="transition hover:text-on-espresso">Acceso para personal</a></li>
+      </ul>
+    </nav>
+
+    <div class="lg:col-span-3">
+      <h2 class="mb-4 font-headline text-xs font-bold uppercase tracking-[0.18em] text-on-espresso">Contacto directo</h2>
+      <ul class="flex flex-col gap-3 text-sm" role="list">
+        <li class="flex items-start gap-2">
+          <span class="material-symbols-outlined text-lg text-accent" aria-hidden="true">call</span>
+          <a [href]="phoneHref()" class="tabular-nums transition hover:text-on-espresso">{{ content.contacto.phone }}</a>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="material-symbols-outlined text-lg text-accent" aria-hidden="true">mail</span>
+          <a [href]="'mailto:' + content.contacto.email" class="break-all transition hover:text-on-espresso">{{
+            content.contacto.email
+          }}</a>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="material-symbols-outlined text-lg text-accent" aria-hidden="true">location_on</span>
+          <span>{{ content.contacto.address }}</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="border-t border-on-espresso/10">
+    <div class="mx-auto flex max-w-[80rem] flex-col gap-2 px-6 py-6 text-xs sm:flex-row sm:items-center sm:justify-between md:px-8">
+      <p>© {{ year }} Pimienta Alimentos. Servicio de alimentación institucional.</p>
+      <p class="font-display italic text-on-espresso">{{ content.tagline }}</p>
+    </div>
+  </div>
+</footer>
