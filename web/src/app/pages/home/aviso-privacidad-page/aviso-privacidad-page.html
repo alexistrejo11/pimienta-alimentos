@@ -1,70 +1,10 @@
 <app-public-shell>
-  <section class="bg-surface-container-lowest py-16">
-    <div class="container mx-auto max-w-[80rem] px-6 sm:px-8">
-      <article class="mx-auto max-w-[42rem]">
-        <a
-          routerLink="/"
-          fragment="inicio"
-          class="mb-8 inline-flex items-center gap-1.5 font-headline text-[0.9375rem] font-bold text-primary no-underline hover:underline hover:underline-offset-[3px]"
-          >← Volver al inicio</a
-        >
-        <h1 class="mb-2 font-headline text-4xl font-extrabold tracking-tight">
-          Aviso de privacidad integral
-        </h1>
-        <p class="mb-8 text-sm text-[var(--color-on-surface-variant)]">
-          Última actualización: abril de 2026 · Documento de referencia;
-          sustituir por texto revisado por asesoría legal.
-        </p>
-
-        <h2 class="mt-8 mb-3 font-headline text-xl font-bold">Responsable</h2>
-        <p class="mb-4 leading-relaxed text-[var(--color-on-surface-variant)]">
-          Pimienta Alimentos (en adelante, “el responsable”) es quien trata los
-          datos personales que usted proporciona a través de este sitio y los
-          canales de contacto indicados.
-        </p>
-
-        <h2 class="mt-8 mb-3 font-headline text-xl font-bold">
-          Datos que podemos recabar
-        </h2>
-        <p class="mb-4 leading-relaxed text-[var(--color-on-surface-variant)]">
-          Entre otros: nombre, correo electrónico, datos de contacto
-          institucional y el contenido del mensaje que envíe mediante el
-          formulario.
-        </p>
-
-        <h2 class="mt-8 mb-3 font-headline text-xl font-bold">Finalidades</h2>
-        <ul
-          class="mb-4 list-disc pl-5 leading-relaxed text-[var(--color-on-surface-variant)]"
-        >
-          <li>Atender solicitudes de información y cotizaciones.</li>
-          <li>
-            Mantener comunicación relacionada con servicios institucionales de
-            alimentación.
-          </li>
-          <li>Cumplir obligaciones legales aplicables.</li>
-        </ul>
-
-        <h2 class="mt-8 mb-3 font-headline text-xl font-bold">
-          Derechos ARCO y limitación
-        </h2>
-        <p class="mb-4 leading-relaxed text-[var(--color-on-surface-variant)]">
-          Usted puede ejercer los derechos de acceso, rectificación, cancelación
-          u oposición según la normativa vigente, contactando a los medios
-          oficiales que el responsable publique para tal fin.
-        </p>
-
-        <h2 class="mt-8 mb-3 font-headline text-xl font-bold">Cambios</h2>
-        <p class="mb-4 leading-relaxed text-[var(--color-on-surface-variant)]">
-          Este aviso puede actualizarse. La versión vigente se publicará en esta
-          misma ruta. Para dudas sobre privacidad, utilice el formulario de
-          <a
-            routerLink="/"
-            fragment="contacto"
-            class="text-primary underline underline-offset-[3px]"
-            >contacto</a
-          >.
-        </p>
-      </article>
-    </div>
-  </section>
+  <app-public-page-header
+    section="Legal"
+    eyebrow="Protección de datos"
+    title="Aviso de privacidad integral"
+    lead="Cómo tratamos y protegemos los datos personales que comparte con Pimienta Alimentos."
+    updated="abril de 2026"
+  />
+  <app-legal-document path="/aviso-privacidad" [sections]="sections" />
 </app-public-shell>
