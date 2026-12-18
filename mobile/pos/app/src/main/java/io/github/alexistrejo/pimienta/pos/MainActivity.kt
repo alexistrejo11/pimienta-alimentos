@@ -239,7 +239,7 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
     val coordinator = remember { SessionCoordinator(scope, AndroidSessionEnvironment(app)) }
     val state by coordinator.state.collectAsState()
     // Recreated after mode switches so queries hit the newly selected database.
-    val repository = remember(state.mode) { PosRepository(app.databaseProvider, state.mode) }
+    val repository = remember(state.mode) { PosRepository(app.databaseProvider, state.mode, app.localSettings) }
     var standaloneManagerId by rememberSaveable { mutableStateOf<String?>(null) }
     val standaloneManager = remember(standaloneManagerId, state.users) { state.users.firstOrNull { it.id == standaloneManagerId } }
     var managerAccessOpen by rememberSaveable { mutableStateOf(false) }

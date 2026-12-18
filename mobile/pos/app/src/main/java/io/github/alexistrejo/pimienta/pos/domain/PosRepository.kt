@@ -2,7 +2,6 @@ package io.github.alexistrejo.pimienta.pos.domain
 
 import io.github.alexistrejo.pimienta.pos.data.local.LocalSettings
 import io.github.alexistrejo.pimienta.pos.data.local.PosDatabaseProvider
-import io.github.alexistrejo.pimienta.pos.data.local.PosLocalPreferences
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.data.local.dao.OperationsDao
 import io.github.alexistrejo.pimienta.pos.data.local.entity.*
@@ -34,7 +33,7 @@ private const val DUPLICATE_WITHDRAWAL_WINDOW_MS = 10_000L
 class PosRepository(
     private val provider: PosDatabaseProvider,
     private val mode: RuntimeMode = provider.modes.mode(),
-    private val localSettings: LocalSettings = PosLocalPreferences(provider.applicationContext),
+    private val localSettings: LocalSettings,
 ) {
     private val database get() = provider.database(mode)
     fun mode() = mode

@@ -57,7 +57,7 @@ class BarcodedSalePrintPolicyInstrumentedTest {
             negativeStockLimit = null,
         )
         provider.database(RuntimeMode.SANDBOX).productDao().insertAll(listOf(packagedProduct))
-        repository = PosRepository(provider, RuntimeMode.SANDBOX)
+        repository = PosRepository(provider, RuntimeMode.SANDBOX, PosLocalPreferences(context))
         shift = repository.openShift("user-debug-cashier", 0L)!!
     }
 

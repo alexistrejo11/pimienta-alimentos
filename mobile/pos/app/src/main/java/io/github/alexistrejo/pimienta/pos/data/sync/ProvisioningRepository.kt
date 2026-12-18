@@ -1,6 +1,7 @@
 package io.github.alexistrejo.pimienta.pos.data.sync
 
 import io.github.alexistrejo.pimienta.pos.BuildConfig
+import io.github.alexistrejo.pimienta.pos.app.AndroidTaskScheduler
 import io.github.alexistrejo.pimienta.pos.app.deviceSession
 
 import android.content.Context
@@ -23,7 +24,7 @@ class ProvisioningRepository(
     private val provider: PosDatabaseProvider,
     private val session: DeviceSession,
     private val deviceConfig: DeviceConfigStore,
-    private val onCancelSync: () -> Unit,
+    private val taskScheduler: TaskScheduler,
     // Explicit security switch: cleartext API URLs are allowed only when the caller says so.
     private val isDebug: Boolean,
     private val appVersionName: String,
@@ -33,7 +34,7 @@ class ProvisioningRepository(
         provider = provider,
         session = context.deviceSession(),
         deviceConfig = AndroidDeviceConfigStore(context),
-        onCancelSync = { SyncWorker.cancel(context) },
+        taskScheduler = AndroidTaskScheduler(context),
         isDebug = BuildConfig.DEBUG,
         appVersionName = BuildConfig.VERSION_NAME,
     )
@@ -69,7 +70,7 @@ class ProvisioningRepository(
                 ),
             )
         }
-        onCancelSync()
+        taskScheduler.cancelSync()
     }
 
     fun configureUrl(url: String) {

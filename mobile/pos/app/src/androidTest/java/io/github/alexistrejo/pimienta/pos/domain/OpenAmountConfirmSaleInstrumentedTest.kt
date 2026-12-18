@@ -34,7 +34,7 @@ class OpenAmountConfirmSaleInstrumentedTest {
         database.syncProjectionDao().insertPolicy(
             policy.copy(allowOpenProducts = true, openAmountCategoriesJson = """["Bebidas"]"""),
         )
-        repository = PosRepository(provider, RuntimeMode.SANDBOX)
+        repository = PosRepository(provider, RuntimeMode.SANDBOX, io.github.alexistrejo.pimienta.pos.data.local.PosLocalPreferences(context))
         shift = repository.openShift("user-debug-cashier", 0L)!!
     }
 

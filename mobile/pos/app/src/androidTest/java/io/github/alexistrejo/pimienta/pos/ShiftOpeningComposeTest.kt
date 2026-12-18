@@ -49,7 +49,7 @@ class ShiftOpeningComposeTest {
         provider = PosDatabaseProvider(context)
         provider.resetTrainingDatabase()
         TrainingBootstrapImporter(context).resetFromTemplate(provider.database(RuntimeMode.SANDBOX))
-        repository = PosRepository(provider, RuntimeMode.SANDBOX)
+        repository = PosRepository(provider, RuntimeMode.SANDBOX, io.github.alexistrejo.pimienta.pos.data.local.PosLocalPreferences(context))
     }
 
     @After
