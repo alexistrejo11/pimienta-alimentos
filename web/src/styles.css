@@ -22,7 +22,12 @@
   --color-accent: #80c030;
   --color-accent-container: #d4edaa;
   --color-on-accent: #1a2e0a;
+  --color-espresso: #181815;
+  --color-espresso-elevated: #24231f;
+  --color-on-espresso: #faf8f4;
+  --color-on-espresso-muted: #d6d3cd;
 
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-headline: 'Manrope', ui-sans-serif, system-ui, sans-serif;
   --font-body: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
 }
@@ -163,6 +168,14 @@
     color: var(--color-on-surface-variant);
   }
 
+  /* Monochrome logo painted with `currentColor` (black, white or brand red via text color). */
+  .brand-logo {
+    display: inline-block;
+    aspect-ratio: 1802 / 1047;
+    background-color: currentColor;
+    -webkit-mask: url('/brand/logo-mono.svg') center / contain no-repeat;
+    mask: url('/brand/logo-mono.svg') center / contain no-repeat;
+  }
   .material-symbols-outlined {
     font-variation-settings:
       'FILL' 0,
@@ -391,4 +404,14 @@
   .auth-success__action:hover {
     text-decoration-color: #34d399;
   }
+}
+
+/* Unlayered so it wins over the toggle's own text utilities while over dark chrome. */
+.on-espresso-chrome .theme-toggle {
+  color: var(--color-on-espresso-muted);
+}
+
+.on-espresso-chrome .theme-toggle:hover {
+  color: var(--color-on-espresso);
+  background-color: color-mix(in srgb, var(--color-on-espresso) 12%, transparent);
 }
