@@ -24,6 +24,10 @@ internal fun normalizeDeviceName(raw: String): String? {
     return trimmed
 }
 
+// Pending rename read back from storage: trimmed, and blank means nothing is pending.
+// Repositories apply this rule so every DeviceConfigStore implementation behaves the same.
+internal fun normalizePendingDeviceName(raw: String?): String? = raw?.trim()?.takeIf { it.isNotEmpty() }
+
 internal fun localDeviceAfterRename(device: DeviceEntity, normalized: String): DeviceEntity =
     device.copy(name = normalized)
 

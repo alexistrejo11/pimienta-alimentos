@@ -6,7 +6,15 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-enum class RuntimeMode { SANDBOX, PRODUCTION }
+// Platform-specific builder for Room databases so Android and JVM Desktop can supply their own driver.
+fun interface PosDatabaseFactory {
+    fun create(databaseName: String): PosDatabase
+}
+
+// Android Room builder using application context and the v1..v21 migration chain.
+class AndroidPosDatabaseFactory(private val context: Context) : PosDatabaseFactory {
+    override fun create(databaseName: String): PosDatabase = PosDatabase.create(context, databaseName)
+}
 
 class RuntimeModeStore(context: Context) {
     private val prefs = context.getSharedPreferences("pos-runtime-mode", Context.MODE_PRIVATE)
@@ -19,7 +27,10 @@ class RuntimeModeStore(context: Context) {
     fun setMode(mode: RuntimeMode) { prefs.edit().putString("mode", mode.name).apply() }
 }
 
-class PosDatabaseProvider(private val context: Context) {
+class PosDatabaseProvider(
+    private val context: Context,
+    private val databaseFactory: PosDatabaseFactory = AndroidPosDatabaseFactory(context),
+) {
     val applicationContext: Context get() = context.applicationContext
     val modes = RuntimeModeStore(context)
     private val lock = Any()
@@ -34,8 +45,8 @@ class PosDatabaseProvider(private val context: Context) {
 
     fun database(mode: RuntimeMode = modes.mode()): PosDatabase = synchronized(lock) {
         when (mode) {
-            RuntimeMode.SANDBOX -> sandbox ?: PosDatabase.create(context, TRAINING_DB_NAME).also { sandbox = it }
-            RuntimeMode.PRODUCTION -> production ?: PosDatabase.create(context, PRODUCTION_DB_NAME).also { production = it }
+            RuntimeMode.SANDBOX -> sandbox ?: databaseFactory.create(TRAINING_DB_NAME).also { sandbox = it }
+            RuntimeMode.PRODUCTION -> production ?: databaseFactory.create(PRODUCTION_DB_NAME).also { production = it }
         }
     }
 

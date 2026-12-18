@@ -1,5 +1,6 @@
 package io.github.alexistrejo.pimienta.pos.domain
 
+import io.github.alexistrejo.pimienta.pos.data.local.LocalSettings
 import io.github.alexistrejo.pimienta.pos.data.local.PosDatabaseProvider
 import io.github.alexistrejo.pimienta.pos.data.local.PosLocalPreferences
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
@@ -16,9 +17,6 @@ import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 
-// Represents the payment choice exposed by the first local checkout.
-enum class PaymentMethod { CASH, EXTERNAL_CARD_MP, CORTESIA }
-
 // Captures the manager approval that makes one draft discount eligible for confirmation.
 // amountCentavos is the quoted discount (gross − charge). Confirm recomputes it from the mode.
 data class SaleDiscountDraft(
@@ -29,52 +27,33 @@ data class SaleDiscountDraft(
     val targetCentavos: Long? = null,
 )
 
-// Provides the immutable totals shown by the local Corte Z summary.
-data class ShiftTotals(val grossCentavos: Long, val discountsCentavos: Long, val netCentavos: Long, val courtesyCentavos: Long, val ticketCount: Int = 0, val cancelledCount: Int = 0)
-
-// Contains the local operational metrics shown on the Manager dashboard.
-data class DashboardSummary(
-    val grossCentavos: Long,
-    val discountsCentavos: Long,
-    val netCentavos: Long,
-    val ticketCount: Int,
-    val averageTicketCentavos: Long,
-    val cashCollectedCentavos: Long,
-    val withdrawalsCentavos: Long,
-    val withdrawalCount: Int,
-    val cancelledCount: Int,
-    val wasteCount: Int,
-    val pendingEvents: Int,
-    val topProducts: List<TopProductSummary>,
-)
-
-// Represents a compact top-product row without exposing database entities to Compose.
-data class TopProductSummary(val name: String, val quantity: Int, val amountCentavos: Long)
-
 // Holds the local rules and atomic persistence needed by the Phase 1 POS flow.
 // Window in which an identical withdrawal on the same shift is treated as a repeated tap.
 private const val DUPLICATE_WITHDRAWAL_WINDOW_MS = 10_000L
 
-class PosRepository(private val provider: PosDatabaseProvider, private val mode: RuntimeMode = provider.modes.mode()) {
+class PosRepository(
+    private val provider: PosDatabaseProvider,
+    private val mode: RuntimeMode = provider.modes.mode(),
+    private val localSettings: LocalSettings = PosLocalPreferences(provider.applicationContext),
+) {
     private val database get() = provider.database(mode)
-    private val localPreferences get() = PosLocalPreferences(provider.applicationContext)
     fun mode() = mode
-    fun kitchenTicketPrintFilterEnabled(): Boolean = localPreferences.kitchenTicketPrintFilterEnabled()
+    fun kitchenTicketPrintFilterEnabled(): Boolean = localSettings.kitchenTicketPrintFilterEnabled()
     fun setKitchenTicketPrintFilterEnabled(enabled: Boolean) {
-        localPreferences.setKitchenTicketPrintFilterEnabled(enabled)
+        localSettings.setKitchenTicketPrintFilterEnabled(enabled)
     }
-    fun salesCardNamesUppercase(): Boolean = localPreferences.salesCardNamesUppercase()
+    fun salesCardNamesUppercase(): Boolean = localSettings.salesCardNamesUppercase()
     fun setSalesCardNamesUppercase(enabled: Boolean) {
-        localPreferences.setSalesCardNamesUppercase(enabled)
+        localSettings.setSalesCardNamesUppercase(enabled)
     }
-    fun salesCardShowSku(): Boolean = localPreferences.salesCardShowSku()
+    fun salesCardShowSku(): Boolean = localSettings.salesCardShowSku()
     fun setSalesCardShowSku(enabled: Boolean) {
-        localPreferences.setSalesCardShowSku(enabled)
+        localSettings.setSalesCardShowSku(enabled)
     }
     // Admin Manager resumen privacy; Gerente ignores this and always sees masked amounts in UI.
-    fun managerMoneyHidden(): Boolean = localPreferences.managerMoneyHidden()
+    fun managerMoneyHidden(): Boolean = localSettings.managerMoneyHidden()
     fun setManagerMoneyHidden(hidden: Boolean) {
-        localPreferences.setManagerMoneyHidden(hidden)
+        localSettings.setManagerMoneyHidden(hidden)
     }
     // Effective site high-sale threshold from the cached policy; null when the site disabled it.
     fun highSaleWarningCentavos(): Long? = HighSaleWarning.thresholdCentavos(database.syncProjectionDao().policy())
@@ -543,7 +522,7 @@ class PosRepository(private val provider: PosDatabaseProvider, private val mode:
             )
             when {
                 SaleTicketPolicy.shouldQueueAutomaticSaleTicket(
-                    localPreferences.kitchenTicketPrintFilterEnabled(),
+                    localSettings.kitchenTicketPrintFilterEnabled(),
                     lines,
                     products,
                 ) -> operations.insertPrintJob(

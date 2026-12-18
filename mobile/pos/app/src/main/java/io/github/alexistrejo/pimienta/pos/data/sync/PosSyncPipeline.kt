@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.alexistrejo.pimienta.pos.BuildConfig
 import io.github.alexistrejo.pimienta.pos.app.deviceSession
 import io.github.alexistrejo.pimienta.pos.app.posDatabaseProvider
+import io.github.alexistrejo.pimienta.pos.data.local.PosDatabaseProvider
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.data.local.entity.OutboxEventEntity
 import io.github.alexistrejo.pimienta.pos.data.local.entity.SyncStateEntity
@@ -30,13 +31,22 @@ enum class PosSyncNowOutcome {
  * Pushes the outbox and pulls catalog/operators without WorkManager.
  * The sale screen never waits on this; only the explicit sync button does.
  */
-class PosSyncPipeline(private val context: Context) {
+class PosSyncPipeline(
     // Shared process provider so catalog writes invalidate the Flows the sale screen collects.
-    private val provider = context.posDatabaseProvider()
+    private val provider: PosDatabaseProvider,
+    private val session: DeviceSession,
+    private val provisioning: ProvisioningRepository,
+    private val appVersionName: String,
+) {
+    // Android convenience constructor preserving SyncWorker and ForegroundSync call sites.
+    constructor(context: Context) : this(
+        provider = context.posDatabaseProvider(),
+        session = context.deviceSession(),
+        provisioning = ProvisioningRepository(context, context.posDatabaseProvider()),
+        appVersionName = BuildConfig.VERSION_NAME,
+    )
+
     private val db get() = provider.database(RuntimeMode.PRODUCTION)
-    private val session = context.deviceSession()
-    // One repository per run for bootstrap/delta application and reenrollment resets.
-    private val provisioning by lazy { ProvisioningRepository(context, provider) }
     // Shared JSON instance (configured identically in DeviceApiFactory) so outbox envelope
     // encoding stays byte-for-byte identical to the pre-Phase-2 inline Json configuration.
     private val json: Json = DeviceApiFactory.json()
@@ -261,7 +271,7 @@ class PosSyncPipeline(private val context: Context) {
                 events = rows.map {
                     TelemetryLogDto(it.schemaVersion, it.eventType, it.level, it.message, it.stack, Instant.ofEpochMilli(it.occurredAtEpochMillis).toString(), it.traceId)
                 },
-                health = TelemetryHealthDto(state.status, db.operationsDao().pendingEventCount(), oldest, BuildConfig.VERSION_NAME),
+                health = TelemetryHealthDto(state.status, db.operationsDao().pendingEventCount(), oldest, appVersionName),
             )
             api.telemetry(batch)
             if (rows.isNotEmpty()) db.operationsDao().deleteTelemetry(rows.map { it.id })
