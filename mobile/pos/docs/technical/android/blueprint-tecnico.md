@@ -126,4 +126,4 @@ Las tablas `outbox_event` y `print_job` acompañan la venta confirmada. Así nin
 
 ## Extracción futura de módulos
 
-No se extraen módulos Gradle. Los candidatos, si hacen falta, son `:domain` para pruebas JVM rápidas y `:hardware` para aislar SDKs de periféricos.
+La extracción de módulos KMP (Android + JVM) comenzó con `:pos-domain` (reglas puras, modelos DTO y puertos) y `:pos-hardware-api` (contratos de periféricos y encoder ESC/POS). El resto de la extracción (`:pos-data`, `:pos-ui-shared`) corresponde a la Fase 2 del plan de soporte Desktop.
