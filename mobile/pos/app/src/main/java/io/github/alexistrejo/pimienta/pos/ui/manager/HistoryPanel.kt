@@ -50,20 +50,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
 import io.github.alexistrejo.pimienta.pos.app.taskScheduler
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SaleEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
+import io.github.alexistrejo.pimienta.pos.domain.Sale
+import io.github.alexistrejo.pimienta.pos.domain.Shift
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 // Displays real tickets from the current shift and queues reprints locally.
 @Composable
-internal fun HistoryPanel(shift: ShiftEntity, manager: LocalUserEntity, repository: PosRepository, refresh: () -> Unit, modifier: Modifier) {
-    var sales by remember(shift.id) { mutableStateOf<List<SaleEntity>>(emptyList()) }
+internal fun HistoryPanel(shift: Shift, manager: LocalUser, repository: PosRepository, refresh: () -> Unit, modifier: Modifier) {
+    var sales by remember(shift.id) { mutableStateOf<List<Sale>>(emptyList()) }
     var query by rememberSaveable { mutableStateOf("") }
     val (queryInteraction, forceQueryKeyboard) = rememberForceSoftKeyboardInteractionSource()
     var pageSize by rememberSaveable(query) { mutableIntStateOf(10) }
@@ -163,7 +163,7 @@ internal fun HistoryPanel(shift: ShiftEntity, manager: LocalUserEntity, reposito
 // Renders one sale row; Cancelar efectivo only when an Admin opened Manager.
 @Composable
 private fun SaleHistoryRow(
-    sale: SaleEntity,
+    sale: Sale,
     repository: PosRepository,
     notice: (String) -> Unit,
     onCancel: (() -> Unit)?,
@@ -200,8 +200,8 @@ private fun SaleHistoryRow(
 // Admin already signed into Manager; only the mandatory reason is collected here.
 @Composable
 private fun CancellationDialog(
-    sale: SaleEntity,
-    authorizer: LocalUserEntity,
+    sale: Sale,
+    authorizer: LocalUser,
     repository: PosRepository,
     onDismiss: () -> Unit,
     onDone: (String) -> Unit,

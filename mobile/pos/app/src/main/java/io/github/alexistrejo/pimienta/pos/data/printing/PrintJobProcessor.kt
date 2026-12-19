@@ -4,7 +4,6 @@ import io.github.alexistrejo.pimienta.pos.data.local.PosDatabase
 import io.github.alexistrejo.pimienta.pos.data.local.entity.PrintJobEntity
 import io.github.alexistrejo.pimienta.pos.data.local.entity.SaleEntity
 import io.github.alexistrejo.pimienta.pos.domain.WithdrawalLabels
-import io.github.alexistrejo.pimienta.pos.domain.operator
 import io.github.alexistrejo.pimienta.pos.hardware.EscPosEncoder
 import io.github.alexistrejo.pimienta.pos.hardware.PrintFailure
 import io.github.alexistrejo.pimienta.pos.hardware.PrintResult
@@ -123,8 +122,8 @@ class PrintJobProcessor(
             }
             "CASH_WITHDRAWAL" -> {
                 val withdrawal = dao.withdrawal(job.saleId) ?: return PrintResult.Failed(PrintFailure.UNSUPPORTED)
-                val cashier = WithdrawalLabels.operator(withdrawal.cashierId, dao.findUser(withdrawal.cashierId))
-                val authorizer = WithdrawalLabels.operator(withdrawal.authorizedByUserId, dao.findUser(withdrawal.authorizedByUserId))
+                val cashier = WithdrawalLabels.operator(withdrawal.cashierId, dao.findUser(withdrawal.cashierId)?.displayName)
+                val authorizer = WithdrawalLabels.operator(withdrawal.authorizedByUserId, dao.findUser(withdrawal.authorizedByUserId)?.displayName)
                 val lines = listOf(
                     PrintableLine("Cajero: $cashier"),
                     PrintableLine("Autorizo: $authorizer (${WithdrawalLabels.role(withdrawal.authorizedByRole)})"),

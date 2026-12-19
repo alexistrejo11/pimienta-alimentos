@@ -48,7 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -57,14 +57,14 @@ import kotlinx.coroutines.withContext
 // Requests Manager authorization without changing the cashier session.
 @Composable
 internal fun ManagerAccess(
-    users: List<LocalUserEntity>,
+    users: List<LocalUser>,
     repository: PosRepository,
     onDismiss: () -> Unit,
-    onAuthorized: (LocalUserEntity) -> Unit
+    onAuthorized: (LocalUser) -> Unit
 ) {
     val managers = remember(users) { users.filter { it.active && it.isManagerOrAdmin } }
     if (managers.isEmpty()) {
-        val fallback = users.firstOrNull() ?: LocalUserEntity(id = "manager", displayName = "Gerente", role = "MANAGER", pinHash = "", active = true)
+        val fallback = users.firstOrNull() ?: LocalUser(id = "manager", displayName = "Gerente", role = "MANAGER", pinHash = "", active = true)
         LaunchedEffect(Unit) { onAuthorized(fallback) }
     } else {
         ManagerPinDialog(

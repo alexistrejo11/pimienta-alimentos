@@ -15,6 +15,8 @@ import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.data.local.entity.SiteEntity
 import io.github.alexistrejo.pimienta.pos.data.local.entity.CatalogCategoryEntity
 import io.github.alexistrejo.pimienta.pos.data.local.entity.PosPolicyEntity
+import io.github.alexistrejo.pimienta.pos.data.local.toDomain
+import io.github.alexistrejo.pimienta.pos.domain.Product
 import java.math.BigDecimal
 import java.util.UUID
 
@@ -139,7 +141,7 @@ class ProvisioningRepository(
         barcode: String?,
         createdByOperatorId: Long?,
         controlledStock: Boolean,
-    ): Result<ProductEntity> {
+    ): Result<Product> {
         val request = CreatePosProductRequest(
             name = name.trim(),
             salePriceCentavos = salePriceCentavos,
@@ -148,7 +150,7 @@ class ProvisioningRepository(
             createdByOperatorId = createdByOperatorId,
             stockPolicy = if (controlledStock) "CONTROLLED" else "NOT_CONTROLLED",
         )
-        return callDevice { api -> persistCreatedProduct(api.createProduct(request)) }
+        return callDevice { api -> persistCreatedProduct(api.createProduct(request)).toDomain() }
     }
 
     /**
@@ -156,13 +158,13 @@ class ProvisioningRepository(
      * and writes Room after each successful response.
      */
     suspend fun updateProduct(
-        product: ProductEntity,
+        product: Product,
         name: String,
         salePriceCentavos: Long,
         controlledStock: Boolean,
         barcode: String?,
         saleCategory: String,
-    ): Result<ProductEntity> {
+    ): Result<Product> {
         val plan = planProductEdit(
             originalName = product.name,
             originalPriceCentavos = Money.fromCatalog(product.price),
@@ -198,7 +200,7 @@ class ProvisioningRepository(
                         )
                     }.getOrThrow()
                 },
-                persist = { dto -> saved = persistCreatedProduct(dto) },
+                persist = { dto -> saved = persistCreatedProduct(dto).toDomain() },
             )
             Result.success(saved)
         } catch (error: Exception) {

@@ -41,7 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.local.entity.PrintJobEntity
+import io.github.alexistrejo.pimienta.pos.domain.PrintJobSummary
 import io.github.alexistrejo.pimienta.pos.app.taskScheduler
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import io.github.alexistrejo.pimienta.pos.hardware.BondedBluetoothDevice
@@ -126,7 +126,7 @@ internal fun DevicesPanel(
     modifier: Modifier = Modifier,
     showHeading: Boolean = true,
 ) {
-    val printJobs = remember { mutableStateOf(emptyList<PrintJobEntity>()) }
+    val printJobs = remember { mutableStateOf(emptyList<PrintJobSummary>()) }
     var peripheralMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var awaitingScan by rememberSaveable { mutableStateOf(false) }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }

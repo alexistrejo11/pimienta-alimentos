@@ -1,28 +1,14 @@
 package io.github.alexistrejo.pimienta.pos.domain
 
 import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.PosPolicyEntity
 import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Entity overloads must delegate to the shared :pos-domain rules; the rules themselves are tested there.
+// Entity overloads used inside Room transactions must delegate to the shared :pos-domain rules.
 class DomainPolicyAdaptersTest {
-
-    private fun policy(highSale: Long?, highChange: Long?) = PosPolicyEntity(
-        siteId = "1",
-        allowNegativeStock = true,
-        allowOpenProducts = false,
-        defaultNegativeStockLimit = null,
-        staleCatalogWarnHours = 24,
-        staleCatalogBlockHours = 72,
-        openAmountCategoriesJson = "[]",
-        highSaleWarningCentavos = highSale,
-        highChangeWarningCentavos = highChange,
-    )
 
     private fun product(id: String, sku: String, barcode: String?) = ProductEntity(
         id = id,
@@ -50,17 +36,6 @@ class DomainPolicyAdaptersTest {
     )
 
     @Test
-    fun thresholdsReadTheMatchingEntityField() {
-        assertEquals(HighSaleWarning.DEFAULT_CENTAVOS, HighSaleWarning.thresholdCentavos(null as PosPolicyEntity?))
-        assertEquals(500_000L, HighSaleWarning.thresholdCentavos(policy(highSale = 500_000, highChange = 0)))
-        assertNull(HighSaleWarning.thresholdCentavos(policy(highSale = 0, highChange = 50_000)))
-
-        assertEquals(UnusualChangeWarning.DEFAULT_CENTAVOS, UnusualChangeWarning.thresholdCentavos(null as PosPolicyEntity?))
-        assertEquals(50_000L, UnusualChangeWarning.thresholdCentavos(policy(highSale = 0, highChange = 50_000)))
-        assertNull(UnusualChangeWarning.thresholdCentavos(policy(highSale = 500_000, highChange = 0)))
-    }
-
-    @Test
     fun saleTicketUsesEntityBarcodeRule() {
         val packaged = product(id = "p1", sku = "SKU-1", barcode = "750111")
         val skuEcho = product(id = "p2", sku = "SAME", barcode = "SAME")
@@ -69,13 +44,6 @@ class DomainPolicyAdaptersTest {
         assertFalse(SaleTicketPolicy.shouldQueueAutomaticSaleTicket(true, listOf(catalogLine("p1")), products))
         assertTrue(SaleTicketPolicy.shouldQueueAutomaticSaleTicket(true, listOf(catalogLine("p2")), products))
         assertTrue(SaleTicketPolicy.shouldQueueAutomaticSaleTicket(false, listOf(catalogLine("p1")), products))
-    }
-
-    @Test
-    fun withdrawalOperatorUsesEntityDisplayName() {
-        val laura = LocalUserEntity("5", "Laura", "MANAGER", "hash", true)
-        assertEquals("Laura", WithdrawalLabels.operator("5", laura))
-        assertEquals("Operador #2", WithdrawalLabels.operator("2", null as LocalUserEntity?))
     }
 
     @Test

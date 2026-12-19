@@ -1,11 +1,11 @@
 package io.github.alexistrejo.pimienta.pos.app
 
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.PosPolicyEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SyncStateEntity
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
+import io.github.alexistrejo.pimienta.pos.domain.PosPolicy
+import io.github.alexistrejo.pimienta.pos.domain.Product
+import io.github.alexistrejo.pimienta.pos.domain.Shift
+import io.github.alexistrejo.pimienta.pos.domain.SyncStatus
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceSessionPolicy
 import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
 import io.github.alexistrejo.pimienta.pos.data.update.PosApkReleaseDto
@@ -43,7 +43,7 @@ class SessionCoordinatorTest {
     fun configuredUrlWithoutAnyTokenResetsForReenrollment() = withCoordinator(FakeEnvironment().enrolledWithCatalog()) { env, coordinator ->
         env.access = null
         env.refresh = null
-        env.production.sync.value = SyncStateEntity(baseUrl = "https://api", status = "ONLINE", lastError = null)
+        env.production.sync.value = SyncStatus(baseUrl = "https://api", status = "ONLINE", lastError = null)
 
         coordinator.start()
         settle()
@@ -81,7 +81,7 @@ class SessionCoordinatorTest {
 
     @Test
     fun sandboxModeSkipsOrphanCheckAndCatalogPull() = withCoordinator(FakeEnvironment().apply { mode = RuntimeMode.SANDBOX; access = null; refresh = null }) { env, coordinator ->
-        env.sandbox.sync.value = SyncStateEntity(baseUrl = "https://api", status = "ONLINE")
+        env.sandbox.sync.value = SyncStatus(baseUrl = "https://api", status = "ONLINE")
 
         coordinator.start()
         settle()
@@ -243,23 +243,23 @@ class SessionCoordinatorTest {
     private suspend fun settle() = repeat(50) { yield() }
 
     private class FakeData : SessionDataSource {
-        val sync = MutableStateFlow<SyncStateEntity?>(null)
-        val users = MutableStateFlow<List<LocalUserEntity>>(emptyList())
-        val products = MutableStateFlow<List<ProductEntity>>(emptyList())
-        val policy = MutableStateFlow<PosPolicyEntity?>(null)
+        val sync = MutableStateFlow<SyncStatus?>(null)
+        val users = MutableStateFlow<List<LocalUser>>(emptyList())
+        val products = MutableStateFlow<List<Product>>(emptyList())
+        val policy = MutableStateFlow<PosPolicy?>(null)
         val pending = MutableStateFlow(0)
-        val shift = MutableStateFlow<ShiftEntity?>(null)
+        val shift = MutableStateFlow<Shift?>(null)
 
         override fun syncState() = sync.value
         override fun users() = users.value
         override fun products() = products.value
         override fun activeShift() = shift.value
-        override fun observeProducts(): Flow<List<ProductEntity>> = products
-        override fun observeUsers(): Flow<List<LocalUserEntity>> = users
-        override fun observePolicy(): Flow<PosPolicyEntity?> = policy
-        override fun observeSyncState(): Flow<SyncStateEntity?> = sync
+        override fun observeProducts(): Flow<List<Product>> = products
+        override fun observeUsers(): Flow<List<LocalUser>> = users
+        override fun observePolicy(): Flow<PosPolicy?> = policy
+        override fun observeSyncState(): Flow<SyncStatus?> = sync
         override fun observePendingEvents(): Flow<Int> = pending
-        override fun observeActiveShift(): Flow<ShiftEntity?> = shift
+        override fun observeActiveShift(): Flow<Shift?> = shift
     }
 
     private class FakeEnvironment : SessionEnvironment {
@@ -281,7 +281,7 @@ class SessionCoordinatorTest {
         var updateOutcome: ReleaseCheckOutcome = ReleaseCheckOutcome.Failed("offline")
 
         fun enrolledWithCatalog() = apply {
-            production.sync.value = SyncStateEntity(baseUrl = "https://api", status = "ONLINE")
+            production.sync.value = SyncStatus(baseUrl = "https://api", status = "ONLINE")
             production.users.value = listOf(manager, cashier)
             production.products.value = listOf(product)
         }
@@ -307,7 +307,7 @@ class SessionCoordinatorTest {
             enrollFailure?.let { throw it }
             access = "access"
             refresh = "refresh"
-            production.sync.value = SyncStateEntity(baseUrl = "https://api", status = "ENROLLED")
+            production.sync.value = SyncStatus(baseUrl = "https://api", status = "ENROLLED")
         }
 
         override fun needsEnrollment(): Boolean {
@@ -321,7 +321,7 @@ class SessionCoordinatorTest {
             refresh = null
             production.users.value = emptyList()
             production.products.value = emptyList()
-            production.sync.value = SyncStateEntity(lastError = reason, status = "REQUIRES_REENROLLMENT")
+            production.sync.value = SyncStatus(lastError = reason, status = "REQUIRES_REENROLLMENT")
         }
 
         override fun enqueueSync() { syncEnqueued++ }
@@ -343,10 +343,10 @@ class SessionCoordinatorTest {
     }
 
     private companion object {
-        val manager = LocalUserEntity("m1", "Gerente", "MANAGER", "hash", true)
-        val cashier = LocalUserEntity("c1", "Cajero", "CASHIER", "hash", true)
-        val product = ProductEntity("p1", "SKU", null, "Agua", "Bebidas", "PZA", "12.50", "5.00", true, "10", "0", "UNLIMITED", null)
+        val manager = LocalUser("m1", "Gerente", "MANAGER", "hash", true)
+        val cashier = LocalUser("c1", "Cajero", "CASHIER", "hash", true)
+        val product = Product("p1", "SKU", null, "Agua", "Bebidas", "PZA", "12.50", "5.00", true, "10", "0", "UNLIMITED", null)
 
-        fun shift() = ShiftEntity("s1", "d1", "site", "c1", 0, 0, "OPEN", 1)
+        fun shift() = Shift("s1", "d1", "site", "c1", 0, 0, "OPEN", 1)
     }
 }

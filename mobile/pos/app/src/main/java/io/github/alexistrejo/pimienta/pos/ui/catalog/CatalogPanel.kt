@@ -43,7 +43,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import io.github.alexistrejo.pimienta.pos.data.local.entity.*
 import io.github.alexistrejo.pimienta.pos.domain.*
 import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
@@ -73,8 +72,8 @@ internal fun CatalogPanel(
     onCategory: (String) -> Unit,
     search: String,
     onSearch: (String) -> Unit,
-    products: List<ProductEntity>,
-    onProduct: (ProductEntity) -> Unit,
+    products: List<Product>,
+    onProduct: (Product) -> Unit,
     openAmountEnabled: Boolean = false,
     onOpenAmount: () -> Unit = {},
     openAmountCategories: List<String> = emptyList(),
@@ -223,7 +222,7 @@ internal fun OpenProductTile(category: String, uppercaseNames: Boolean = false, 
 // Shows product price in a compact catalog tile that adapts its height and spacing when SKU is omitted.
 @Composable
 internal fun ProductTile(
-    product: ProductEntity,
+    product: Product,
     uppercaseNames: Boolean = false,
     showSku: Boolean = true,
     onClick: () -> Unit,

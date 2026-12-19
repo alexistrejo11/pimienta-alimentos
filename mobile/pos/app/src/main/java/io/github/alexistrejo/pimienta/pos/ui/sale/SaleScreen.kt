@@ -18,7 +18,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.mutableFloatStateOf
-import io.github.alexistrejo.pimienta.pos.data.local.entity.*
 import io.github.alexistrejo.pimienta.pos.app.PosApplication
 import io.github.alexistrejo.pimienta.pos.app.taskScheduler
 import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
@@ -46,12 +45,12 @@ private val CartListSaver: Saver<MutableState<List<CartLine>>, String> = Saver(
 @Composable
 internal fun Sale(
     repository: PosRepository,
-    shift: ShiftEntity,
+    shift: Shift,
     cashier: String,
-    users: List<LocalUserEntity>,
-    products: List<ProductEntity>,
-    policy: PosPolicyEntity? = null,
-    syncState: SyncStateEntity? = null,
+    users: List<LocalUser>,
+    products: List<Product>,
+    policy: PosPolicy? = null,
+    syncState: SyncStatus? = null,
     dark: Boolean,
     onTheme: (Boolean) -> Unit,
     onShiftClosed: () -> Unit,
@@ -179,7 +178,7 @@ internal fun Sale(
         }
     }
 
-    fun add(product: ProductEntity) {
+    fun add(product: Product) {
         if (!product.available || busy) return
         val wasCheckout = checkout
         val line = CartLine(
@@ -734,13 +733,14 @@ private fun CatalogSplitDivider(
 }
 
 // Describes stock freshness without claiming that an offline tablet has global real-time stock.
-internal fun inventorySyncLabel(state: SyncStateEntity?, pending: Int, now: Long = System.currentTimeMillis()): String {
+internal fun inventorySyncLabel(state: SyncStatus?, pending: Int, now: Long = System.currentTimeMillis()): String {
     val pendingText = if (pending == 1) "1 cambio local pendiente" else "$pending cambios locales pendientes"
     if (state == null) return "Inventario local · $pendingText"
-    if (state.status != "ONLINE" || state.lastSuccessfulAtEpochMillis == null) {
+    val lastSuccess = state.lastSuccessfulAtEpochMillis
+    if (state.status != "ONLINE" || lastSuccess == null) {
         return "Inventario puede estar desactualizado · $pendingText"
     }
-    val minutes = ((now - state.lastSuccessfulAtEpochMillis).coerceAtLeast(0) / 60_000)
+    val minutes = ((now - lastSuccess).coerceAtLeast(0) / 60_000)
     return if (pending > 0) {
         "Base sincronizada hace ${minutes} min · $pendingText"
     } else {

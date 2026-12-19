@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexistrejo.pimienta.pos.data.local.PosDatabaseProvider
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
 import io.github.alexistrejo.pimienta.pos.data.seed.TrainingBootstrapImporter
 import java.util.UUID
 import org.junit.After
@@ -21,7 +20,7 @@ class OpenAmountConfirmSaleInstrumentedTest {
     private lateinit var context: Context
     private lateinit var provider: PosDatabaseProvider
     private lateinit var repository: PosRepository
-    private lateinit var shift: ShiftEntity
+    private lateinit var shift: Shift
 
     @Before
     fun setUp() {

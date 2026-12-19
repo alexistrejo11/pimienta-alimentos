@@ -51,7 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.DeviceEntity
+import io.github.alexistrejo.pimienta.pos.domain.DeviceInfo
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.data.sync.runForegroundSync
 import io.github.alexistrejo.pimienta.pos.data.update.ApkInstallOutcome
@@ -71,7 +71,7 @@ internal fun StatusPanel(
 ) {
     var syncMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var syncing by remember { mutableStateOf(false) }
-    var device by remember { mutableStateOf<DeviceEntity?>(null) }
+    var device by remember { mutableStateOf<DeviceInfo?>(null) }
     var updateMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var updateBusy by rememberSaveable { mutableStateOf(false) }
     var availableUpdateName by rememberSaveable { mutableStateOf<String?>(null) }

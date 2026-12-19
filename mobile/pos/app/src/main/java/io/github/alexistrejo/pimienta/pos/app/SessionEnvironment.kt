@@ -1,26 +1,26 @@
 package io.github.alexistrejo.pimienta.pos.app
 
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.PosPolicyEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SyncStateEntity
 import io.github.alexistrejo.pimienta.pos.data.update.ReleaseCheckOutcome
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
+import io.github.alexistrejo.pimienta.pos.domain.PosPolicy
+import io.github.alexistrejo.pimienta.pos.domain.Product
+import io.github.alexistrejo.pimienta.pos.domain.Shift
+import io.github.alexistrejo.pimienta.pos.domain.SyncStatus
 import kotlinx.coroutines.flow.Flow
 
-// Reads and observes the active database the session screens are routed from.
+// Reads and observes the active database the session screens are routed from, as domain DTOs.
 interface SessionDataSource {
-    fun syncState(): SyncStateEntity?
-    fun users(): List<LocalUserEntity>
-    fun products(): List<ProductEntity>
-    fun activeShift(): ShiftEntity?
-    fun observeProducts(): Flow<List<ProductEntity>>
-    fun observeUsers(): Flow<List<LocalUserEntity>>
-    fun observePolicy(): Flow<PosPolicyEntity?>
-    fun observeSyncState(): Flow<SyncStateEntity?>
+    fun syncState(): SyncStatus?
+    fun users(): List<LocalUser>
+    fun products(): List<Product>
+    fun activeShift(): Shift?
+    fun observeProducts(): Flow<List<Product>>
+    fun observeUsers(): Flow<List<LocalUser>>
+    fun observePolicy(): Flow<PosPolicy?>
+    fun observeSyncState(): Flow<SyncStatus?>
     fun observePendingEvents(): Flow<Int>
-    fun observeActiveShift(): Flow<ShiftEntity?>
+    fun observeActiveShift(): Flow<Shift?>
 }
 
 /**
@@ -49,7 +49,7 @@ interface SessionEnvironment {
     fun enterTrainingMode()
     fun exitTrainingMode()
     fun resetTrainingPlayground()
-    fun modeSwitchAuthorizers(): List<LocalUserEntity>
+    fun modeSwitchAuthorizers(): List<LocalUser>
     fun authenticateModeSwitch(userId: String, pin: String): Boolean
 
     fun cachedUpdateVersionName(): String?

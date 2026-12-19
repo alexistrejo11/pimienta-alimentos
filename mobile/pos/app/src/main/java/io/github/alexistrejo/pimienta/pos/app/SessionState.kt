@@ -1,30 +1,30 @@
 package io.github.alexistrejo.pimienta.pos.app
 
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.PosPolicyEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SyncStateEntity
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceSessionPolicy
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
+import io.github.alexistrejo.pimienta.pos.domain.PosPolicy
+import io.github.alexistrejo.pimienta.pos.domain.Product
+import io.github.alexistrejo.pimienta.pos.domain.Shift
+import io.github.alexistrejo.pimienta.pos.domain.SyncStatus
 
 // Snapshot of application/session state the Compose root renders from.
 data class SessionState(
     val mode: RuntimeMode,
     val isDebug: Boolean = false,
     val initialized: Boolean = false,
-    val syncState: SyncStateEntity? = null,
-    val users: List<LocalUserEntity> = emptyList(),
-    val products: List<ProductEntity> = emptyList(),
-    val policy: PosPolicyEntity? = null,
-    val shift: ShiftEntity? = null,
+    val syncState: SyncStatus? = null,
+    val users: List<LocalUser> = emptyList(),
+    val products: List<Product> = emptyList(),
+    val policy: PosPolicy? = null,
+    val shift: Shift? = null,
     val pendingEventsCount: Int = 0,
     val notice: String? = null,
     val enrolling: Boolean = false,
     val enrollError: String? = null,
     val productionEnrolled: Boolean = false,
     val hasAccessToken: Boolean = false,
-    val switchAuthorizers: List<LocalUserEntity> = emptyList(),
+    val switchAuthorizers: List<LocalUser> = emptyList(),
     val availableUpdateVersionName: String? = null,
 ) {
     // Release builds enrolled in production need a manager PIN to change mode.
@@ -72,7 +72,7 @@ sealed interface SessionDestination {
     data object Enrollment : SessionDestination
     data class WaitingForCatalog(val message: String?, val canResetEnrollment: Boolean) : SessionDestination
     data object Access : SessionDestination
-    data class Sale(val shift: ShiftEntity) : SessionDestination
+    data class Sale(val shift: Shift) : SessionDestination
 }
 
 internal fun loadingMessage(mode: RuntimeMode): String = when (mode) {

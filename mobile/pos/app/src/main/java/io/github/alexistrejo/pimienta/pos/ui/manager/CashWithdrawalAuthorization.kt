@@ -44,7 +44,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import io.github.alexistrejo.pimienta.pos.data.local.entity.*
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.domain.*
 import java.math.BigDecimal
@@ -56,11 +55,11 @@ import kotlinx.coroutines.withContext
 // Captures a fixed safeguard withdrawal and requires an in-person manager signature.
 @Composable
 internal fun CashWithdrawalAuthorization(
-    users: List<LocalUserEntity>,
+    users: List<LocalUser>,
     repository: PosRepository,
-    shift: ShiftEntity,
+    shift: Shift,
     onDismiss: () -> Unit,
-    onRecorded: (CashWithdrawalEntity) -> Unit,
+    onRecorded: (CashWithdrawal) -> Unit,
 ) {
     val managers = users.filter { it.isManagerOrAdmin }
     var selected by remember { mutableStateOf(managers.firstOrNull()) }

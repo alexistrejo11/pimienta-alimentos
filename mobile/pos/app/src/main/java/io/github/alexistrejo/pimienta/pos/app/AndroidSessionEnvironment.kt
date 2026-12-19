@@ -2,12 +2,12 @@ package io.github.alexistrejo.pimienta.pos.app
 
 import io.github.alexistrejo.pimienta.pos.BuildConfig
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
 import io.github.alexistrejo.pimienta.pos.data.sync.PRODUCTION_API_URL
 import io.github.alexistrejo.pimienta.pos.data.sync.ProvisioningRepository
 import io.github.alexistrejo.pimienta.pos.data.sync.runForegroundSync
 import io.github.alexistrejo.pimienta.pos.data.update.PosAppUpdater
 import io.github.alexistrejo.pimienta.pos.data.update.ReleaseCheckOutcome
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import io.github.alexistrejo.pimienta.pos.domain.TrainingModePolicy
 import io.github.alexistrejo.pimienta.pos.domain.isEnrolled
@@ -42,7 +42,7 @@ internal class AndroidSessionEnvironment(private val app: PosApplication) : Sess
     override fun exitTrainingMode() = app.exitTrainingMode()
     override fun resetTrainingPlayground() = app.resetTrainingPlayground()
 
-    override fun modeSwitchAuthorizers(): List<LocalUserEntity> {
+    override fun modeSwitchAuthorizers(): List<LocalUser> {
         val prodUsers = PosRepository(provider, RuntimeMode.PRODUCTION, app.localSettings).users()
         val activeUsers = PosRepository(provider, localSettings = app.localSettings).users()
         return (prodUsers + activeUsers)

@@ -50,11 +50,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashCountAttemptEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
 import io.github.alexistrejo.pimienta.pos.app.taskScheduler
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
+import io.github.alexistrejo.pimienta.pos.domain.CashCountAttempt
 import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
+import io.github.alexistrejo.pimienta.pos.domain.Shift
 import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseBreakdown
@@ -70,9 +70,9 @@ private enum class CountStage { OPEN, COUNTING, VALIDATION, COMPLETED }
 // Handles the operational cash summary, blind count, rejection, and final approval.
 @Composable
 internal fun ZClosePanel(
-    shift: ShiftEntity,
-    manager: LocalUserEntity,
-    users: List<LocalUserEntity>,
+    shift: Shift,
+    manager: LocalUser,
+    users: List<LocalUser>,
     summary: DashboardSummary?,
     repository: PosRepository,
     refresh: () -> Unit,
@@ -209,9 +209,9 @@ private fun BreakdownLine(label: String, amount: Long, emphasized: Boolean = fal
 // Displays the blind count and manager approval workflow in a modal dialog.
 @Composable
 private fun ZCloseDialog(
-    shift: ShiftEntity,
-    manager: LocalUserEntity,
-    users: List<LocalUserEntity>,
+    shift: Shift,
+    manager: LocalUser,
+    users: List<LocalUser>,
     close: ShiftCloseBreakdown?,
     repository: PosRepository,
     onDismiss: () -> Unit,
@@ -221,7 +221,7 @@ private fun ZCloseDialog(
     var stage by rememberSaveable(shift.id) { mutableStateOf(CountStage.COUNTING) }
     var count by rememberSaveable(shift.id) { mutableStateOf("") }
     var attemptId by rememberSaveable(shift.id) { mutableStateOf<String?>(null) }
-    var attempt by remember { mutableStateOf<CashCountAttemptEntity?>(null) }
+    var attempt by remember { mutableStateOf<CashCountAttempt?>(null) }
     var rejectionReason by rememberSaveable(shift.id) { mutableStateOf("") }
     val (rejectionReasonInteraction, forceRejectionReasonKeyboard) = rememberForceSoftKeyboardInteractionSource()
     var message by rememberSaveable(shift.id) { mutableStateOf<String?>(null) }

@@ -1,13 +1,13 @@
 package io.github.alexistrejo.pimienta.pos.app
 
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SyncStateEntity
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceSessionPolicy
 import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
 import io.github.alexistrejo.pimienta.pos.data.update.ReleaseCheckOutcome
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
+import io.github.alexistrejo.pimienta.pos.domain.Product
+import io.github.alexistrejo.pimienta.pos.domain.Shift
+import io.github.alexistrejo.pimienta.pos.domain.SyncStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -191,7 +191,7 @@ class SessionCoordinator(
     }
 
     // Switches between training and production; returns false when the switch is refused.
-    suspend fun switchMode(target: RuntimeMode, authorizer: LocalUserEntity?, pin: String?): Boolean {
+    suspend fun switchMode(target: RuntimeMode, authorizer: LocalUser?, pin: String?): Boolean {
         val current = mutableState.value
         if (current.shift != null) {
             showNotice("Cierra el turno antes de cambiar de modo")
@@ -282,17 +282,17 @@ class SessionCoordinator(
         }
     }
 
-    fun onShiftOpened(shift: ShiftEntity) = mutate { it.copy(shift = shift) }
+    fun onShiftOpened(shift: Shift) = mutate { it.copy(shift = shift) }
 
     fun onShiftClosed() = mutate { it.copy(shift = null) }
 
     fun showNotice(message: String?) = mutate { it.copy(notice = message) }
 
     private data class LoadSnapshot(
-        val syncState: SyncStateEntity?,
-        val users: List<LocalUserEntity>,
-        val products: List<ProductEntity>,
-        val shift: ShiftEntity?,
+        val syncState: SyncStatus?,
+        val users: List<LocalUser>,
+        val products: List<Product>,
+        val shift: Shift?,
         val hasAccessToken: Boolean,
     )
 }

@@ -50,8 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -60,12 +60,12 @@ import kotlinx.coroutines.withContext
 // Confirms a Manager PIN for high-impact actions such as sealing a shift.
 @Composable
 internal fun ManagerPinDialog(
-    users: List<LocalUserEntity>,
+    users: List<LocalUser>,
     title: String,
-    initialManager: LocalUserEntity? = null,
+    initialManager: LocalUser? = null,
     repository: PosRepository? = null,
     onDismiss: () -> Unit,
-    onApproved: (LocalUserEntity, String) -> Unit
+    onApproved: (LocalUser, String) -> Unit
 ) {
     val isTraining = repository?.mode() == RuntimeMode.SANDBOX
     val managers = remember(users) {

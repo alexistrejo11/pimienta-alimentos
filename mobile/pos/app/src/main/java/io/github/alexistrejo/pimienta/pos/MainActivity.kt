@@ -58,10 +58,10 @@ import io.github.alexistrejo.pimienta.pos.app.AndroidSessionEnvironment
 import io.github.alexistrejo.pimienta.pos.app.PosApplication
 import io.github.alexistrejo.pimienta.pos.app.SessionCoordinator
 import io.github.alexistrejo.pimienta.pos.app.SessionDestination
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
+import io.github.alexistrejo.pimienta.pos.domain.Shift
 import io.github.alexistrejo.pimienta.pos.ui.theme.PosTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -391,7 +391,7 @@ private fun Loading(
 }
 
 // Determines which users can be assigned a shift based on the authenticated authorizer's role.
-internal fun allowedShiftAssignees(authorizer: LocalUserEntity, users: List<LocalUserEntity>): List<LocalUserEntity> {
+internal fun allowedShiftAssignees(authorizer: LocalUser, users: List<LocalUser>): List<LocalUser> {
     val activeUsers = users.filter { it.active }
     return if (authorizer.isAdmin) {
         // Admin can assign the shift to any active profile.
@@ -462,11 +462,11 @@ private fun ShiftOpeningStepHeader(currentStage: AccessStage) {
 // Handles authorization and shift assignment workflow before opening a local shift.
 @Composable
 internal fun Access(
-    users: List<LocalUserEntity>,
+    users: List<LocalUser>,
     repository: PosRepository,
     notice: String?,
     mode: RuntimeMode,
-    opened: (ShiftEntity) -> Unit,
+    opened: (Shift) -> Unit,
     message: (String) -> Unit,
 ) {
     val context = LocalContext.current

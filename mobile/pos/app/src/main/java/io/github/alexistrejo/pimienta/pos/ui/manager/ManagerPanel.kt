@@ -53,11 +53,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
 import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
+import io.github.alexistrejo.pimienta.pos.domain.Product
+import io.github.alexistrejo.pimienta.pos.domain.Shift
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -77,10 +77,10 @@ private enum class ManagerSection(val label: String) {
 // Renders the Manager workspace with a visual dashboard and local Room-backed sections.
 @Composable
 internal fun ManagerPanel(
-    shift: ShiftEntity? = null,
-    manager: LocalUserEntity,
-    users: List<LocalUserEntity> = emptyList(),
-    products: List<ProductEntity>,
+    shift: Shift? = null,
+    manager: LocalUser,
+    users: List<LocalUser> = emptyList(),
+    products: List<Product>,
     pendingEvents: Int,
     repository: PosRepository,
     dark: Boolean = true,
@@ -178,8 +178,8 @@ internal fun ManagerPanel(
 // Keeps return and Web Central shortcuts visible in every section.
 @Composable
 private fun ManagerHeader(
-    shift: ShiftEntity?,
-    manager: LocalUserEntity,
+    shift: Shift?,
+    manager: LocalUser,
     onReturn: () -> Unit,
     onOpenWebCentral: () -> Unit,
 ) {
@@ -245,10 +245,10 @@ private fun ManagerCompactNav(selected: ManagerSection, choose: (ManagerSection)
 @Composable
 private fun ManagerSectionContent(
     section: ManagerSection,
-    shift: ShiftEntity?,
-    manager: LocalUserEntity,
-    users: List<LocalUserEntity>,
-    products: List<ProductEntity>,
+    shift: Shift?,
+    manager: LocalUser,
+    users: List<LocalUser>,
+    products: List<Product>,
     pendingEvents: Int,
     summary: DashboardSummary?,
     repository: PosRepository,

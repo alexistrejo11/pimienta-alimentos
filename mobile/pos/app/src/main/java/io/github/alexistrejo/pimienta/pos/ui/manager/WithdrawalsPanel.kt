@@ -48,19 +48,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
 import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
+import io.github.alexistrejo.pimienta.pos.domain.Shift
 import io.github.alexistrejo.pimienta.pos.domain.WithdrawalDetail
 import io.github.alexistrejo.pimienta.pos.domain.WithdrawalLabels
-import io.github.alexistrejo.pimienta.pos.domain.operator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 // Shows immutable safeguard withdrawals in a compact read-only list.
 @Composable
-internal fun WithdrawalsPanel(shift: ShiftEntity, repository: PosRepository, modifier: Modifier) {
+internal fun WithdrawalsPanel(shift: Shift, repository: PosRepository, modifier: Modifier) {
     var details by remember(shift.id) { mutableStateOf<List<WithdrawalDetail>>(emptyList()) }
     LaunchedEffect(shift.id) { details = withContext(Dispatchers.IO) { repository.withdrawalDetails(shift.id) } }
     val total = details.sumOf { it.withdrawal.amountCentavos }

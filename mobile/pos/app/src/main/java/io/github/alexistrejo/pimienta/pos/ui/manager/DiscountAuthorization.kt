@@ -43,7 +43,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import io.github.alexistrejo.pimienta.pos.data.local.entity.*
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.domain.*
 import java.math.BigDecimal
@@ -55,7 +54,7 @@ import kotlinx.coroutines.withContext
 // Authorizes one of the three discount modes while preserving the active cashier cart.
 @Composable
 internal fun DiscountAuthorization(
-    users: List<LocalUserEntity>,
+    users: List<LocalUser>,
     lines: List<CartLine>,
     current: SaleDiscountDraft?,
     repository: PosRepository,

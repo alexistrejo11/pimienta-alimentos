@@ -49,7 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
+import io.github.alexistrejo.pimienta.pos.domain.Product
 import io.github.alexistrejo.pimienta.pos.app.PosApplication
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
@@ -66,7 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 // Lists the local catalog so a manager can find a product and open its editor.
 @Composable
-internal fun ProductsPanel(products: List<ProductEntity>, repository: PosRepository, modifier: Modifier) {
+internal fun ProductsPanel(products: List<Product>, repository: PosRepository, modifier: Modifier) {
     var category by rememberSaveable { mutableStateOf("Todos") }
     var search by rememberSaveable { mutableStateOf("") }
     var editingProductId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -316,7 +316,7 @@ internal fun ProductsPanel(products: List<ProductEntity>, repository: PosReposit
 
 // One catalog row: name, price, stock flag, and the edit action.
 @Composable
-private fun ProductEditRow(product: ProductEntity, onEdit: () -> Unit) {
+private fun ProductEditRow(product: Product, onEdit: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

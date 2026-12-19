@@ -7,7 +7,6 @@ import io.github.alexistrejo.pimienta.pos.data.local.PosDatabaseProvider
 import io.github.alexistrejo.pimienta.pos.data.local.PosLocalPreferences
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
 import io.github.alexistrejo.pimienta.pos.data.printing.PrintDrain
 import io.github.alexistrejo.pimienta.pos.data.printing.PrintJobProcessor
 import io.github.alexistrejo.pimienta.pos.data.seed.TrainingBootstrapImporter
@@ -29,7 +28,7 @@ class BarcodedSalePrintPolicyInstrumentedTest {
     private lateinit var context: Context
     private lateinit var provider: PosDatabaseProvider
     private lateinit var repository: PosRepository
-    private lateinit var shift: ShiftEntity
+    private lateinit var shift: Shift
     private lateinit var preparedProduct: ProductEntity
     private lateinit var packagedProduct: ProductEntity
 

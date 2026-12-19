@@ -1,7 +1,7 @@
 package io.github.alexistrejo.pimienta.pos
 import io.github.alexistrejo.pimienta.pos.ui.sale.*
 
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SyncStateEntity
+import io.github.alexistrejo.pimienta.pos.domain.SyncStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -9,7 +9,7 @@ import org.junit.Test
 class InventorySyncLabelTest {
     @Test
     fun onlineStateShowsAgeAndPendingLocalEffects() {
-        val state = SyncStateEntity(status = "ONLINE", lastSuccessfulAtEpochMillis = 1_000)
+        val state = SyncStatus(status = "ONLINE", lastSuccessfulAtEpochMillis = 1_000)
 
         assertEquals(
             "Base sincronizada hace 2 min · 1 cambio local pendiente",
@@ -19,7 +19,7 @@ class InventorySyncLabelTest {
 
     @Test
     fun retryingStateWarnsThatInventoryMayBeStale() {
-        val state = SyncStateEntity(status = "RETRYING", lastSuccessfulAtEpochMillis = 1_000)
+        val state = SyncStatus(status = "RETRYING", lastSuccessfulAtEpochMillis = 1_000)
 
         assertEquals(
             "Inventario puede estar desactualizado · 2 cambios locales pendientes",
