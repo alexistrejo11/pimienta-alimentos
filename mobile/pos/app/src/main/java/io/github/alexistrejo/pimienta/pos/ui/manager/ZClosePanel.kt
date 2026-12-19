@@ -4,29 +4,18 @@ import io.github.alexistrejo.pimienta.pos.ui.sale.*
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -35,37 +24,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.app.taskScheduler
-import io.github.alexistrejo.pimienta.pos.domain.CashCountAttempt
+import androidx.compose.runtime.saveable.Saver
+import io.github.alexistrejo.pimienta.pos.presentation.CountStage
+import io.github.alexistrejo.pimienta.pos.presentation.ManagerHolder
+import io.github.alexistrejo.pimienta.pos.presentation.PinCheck
+import io.github.alexistrejo.pimienta.pos.presentation.ScreenPorts
+import io.github.alexistrejo.pimienta.pos.presentation.ShiftCloseHolder
 import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
 import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.Shift
-import io.github.alexistrejo.pimienta.pos.domain.Money
-import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseBreakdown
 import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseCalculator
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
-// Tracks the blind-count workflow before a shift is sealed.
-private enum class CountStage { OPEN, COUNTING, VALIDATION, COMPLETED }
 
 // Handles the operational cash summary, blind count, rejection, and final approval.
 @Composable
@@ -74,18 +55,24 @@ internal fun ZClosePanel(
     manager: LocalUser,
     users: List<LocalUser>,
     summary: DashboardSummary?,
-    repository: PosRepository,
+    ports: ScreenPorts,
+    managerHolder: ManagerHolder,
     refresh: () -> Unit,
     onShiftClosed: () -> Unit,
     modifier: Modifier
 ) {
     var zCloseOpen by rememberSaveable(shift.id) { mutableStateOf(false) }
     var withdrawalsOpen by rememberSaveable(shift.id) { mutableStateOf(false) }
-    var close by remember(shift.id) { mutableStateOf<ShiftCloseBreakdown?>(null) }
-
-    LaunchedEffect(shift.id, summary) {
-        close = withContext(Dispatchers.IO) { repository.shiftCloseBreakdown(shift) }
+    val scope = rememberCoroutineScope()
+    // The holder owns the blind-count draft; its snapshot survives rotation and process death.
+    val createHolder = { saved: String? -> ShiftCloseHolder(shift, ports.shiftClose, ports.scheduler, scope, ports.io, saved) }
+    val holder = rememberSaveable(shift.id, saver = Saver<ShiftCloseHolder, String>(save = { it.snapshot() }, restore = { createHolder(it) })) {
+        createHolder(null)
     }
+    val ui by holder.state.collectAsState()
+    val close = ui.breakdown
+
+    LaunchedEffect(holder, summary) { holder.refresh() }
 
     Surface(modifier, color = MaterialTheme.colorScheme.background) {
         Column(
@@ -132,9 +119,13 @@ internal fun ZClosePanel(
             shift = shift,
             manager = manager,
             users = users,
-            close = close,
-            repository = repository,
-            onDismiss = { zCloseOpen = false },
+            holder = holder,
+            verifyPin = ports.pinCheck,
+            training = ports.training,
+            onDismiss = {
+                holder.resetDialog()
+                zCloseOpen = false
+            },
             onApprovedAndClosed = {
                 zCloseOpen = false
                 refresh()
@@ -146,7 +137,7 @@ internal fun ZClosePanel(
     if (withdrawalsOpen) {
         Dialog(onDismissRequest = { withdrawalsOpen = false }) {
             Surface(Modifier.widthIn(max = 720.dp), color = MaterialTheme.colorScheme.surface) {
-                WithdrawalsPanel(shift, repository, Modifier.fillMaxWidth().padding(8.dp))
+                WithdrawalsPanel(shift, managerHolder, Modifier.fillMaxWidth().padding(8.dp))
             }
         }
     }
@@ -212,35 +203,24 @@ private fun ZCloseDialog(
     shift: Shift,
     manager: LocalUser,
     users: List<LocalUser>,
-    close: ShiftCloseBreakdown?,
-    repository: PosRepository,
+    holder: ShiftCloseHolder,
+    verifyPin: PinCheck,
+    training: Boolean,
     onDismiss: () -> Unit,
     onApprovedAndClosed: () -> Unit,
 ) {
-    val context = LocalContext.current
-    var stage by rememberSaveable(shift.id) { mutableStateOf(CountStage.COUNTING) }
-    var count by rememberSaveable(shift.id) { mutableStateOf("") }
-    var attemptId by rememberSaveable(shift.id) { mutableStateOf<String?>(null) }
-    var attempt by remember { mutableStateOf<CashCountAttempt?>(null) }
+    val ui by holder.state.collectAsState()
+    val stage = ui.stage
+    val attempt = ui.attempt
+    val liveClose = ui.breakdown
+    val message = ui.message
     var rejectionReason by rememberSaveable(shift.id) { mutableStateOf("") }
     val (rejectionReasonInteraction, forceRejectionReasonKeyboard) = rememberForceSoftKeyboardInteractionSource()
-    var message by rememberSaveable(shift.id) { mutableStateOf<String?>(null) }
-    var pinRequested by rememberSaveable(shift.id) { mutableStateOf(false) }
-    var printSummaryTicket by rememberSaveable { mutableStateOf(true) }
-    var liveClose by remember(shift.id) { mutableStateOf(close) }
     var autoExitSeconds by rememberSaveable(shift.id) { mutableIntStateOf(5) }
-    // Blocks repeated taps on count submission and close approval while one is still saving.
-    var working by remember(shift.id) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(shift.id, stage, attemptId) {
-        liveClose = withContext(Dispatchers.IO) { repository.shiftCloseBreakdown(shift) }
-        if (attempt == null && (attemptId != null || stage != CountStage.COUNTING)) {
-            attempt = withContext(Dispatchers.IO) {
-                val attempts = repository.cashCounts(shift.id)
-                if (attemptId != null) attempts.firstOrNull { it.id == attemptId } else attempts.firstOrNull()
-            }
-        }
+    // A rejected count goes back to counting, so the old reason no longer applies.
+    LaunchedEffect(stage) {
+        if (stage == CountStage.COUNTING) rejectionReason = ""
     }
 
     // Auto-exits to shift opening after sealing the shift in CountStage.COMPLETED
@@ -251,28 +231,6 @@ private fun ZCloseDialog(
                 autoExitSeconds--
             }
             onApprovedAndClosed()
-        }
-    }
-
-    fun submit() {
-        if (working) return
-        val amount = Money.fromInput(count)
-        if (amount == null || amount < 0) {
-            message = "Captura un conteo válido."
-        } else {
-            working = true
-            scope.launch {
-                val result = withContext(Dispatchers.IO) { repository.submitCashCount(shift, amount, "total=$amount") }
-                working = false
-                if (result == null) {
-                    message = "No se pudo guardar el conteo local."
-                } else {
-                    attempt = result
-                    attemptId = result.id
-                    context.taskScheduler().enqueueSync()
-                    stage = CountStage.VALIDATION
-                }
-            }
         }
     }
 
@@ -292,11 +250,11 @@ private fun ZCloseDialog(
                             "Captura el efectivo físico en cajón. No se muestra el monto esperado ni la diferencia.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Numpad(count, { count = it }, decimal = true)
+                        Numpad(ui.count, holder::setCount, decimal = true)
                         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PosButton("Cancelar", onDismiss, modifier = Modifier.weight(1f))
-                            PosButton("Enviar a validación", ::submit, enabled = !working, primary = true, modifier = Modifier.weight(1f))
+                            PosButton("Enviar a validación", holder::submit, enabled = !ui.working, primary = true, modifier = Modifier.weight(1f))
                         }
                     }
                     CountStage.VALIDATION -> {
@@ -324,9 +282,9 @@ private fun ZCloseDialog(
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().clickable { printSummaryTicket = !printSummaryTicket }
+                            modifier = Modifier.fillMaxWidth().clickable { holder.setPrintSummaryTicket(!ui.printSummaryTicket) }
                         ) {
-                            Checkbox(checked = printSummaryTicket, onCheckedChange = { printSummaryTicket = it })
+                            Checkbox(checked = ui.printSummaryTicket, onCheckedChange = holder::setPrintSummaryTicket)
                             Spacer(Modifier.width(6.dp))
                             Text("Imprimir ticket de cierre de turno", style = MaterialTheme.typography.bodyMedium)
                         }
@@ -334,21 +292,10 @@ private fun ZCloseDialog(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PosButton(
                                 "Devolver a corrección",
-                                {
-                                    if (rejectionReason.isBlank()) message = "Escribe un motivo de corrección."
-                                    else scope.launch {
-                                        withContext(Dispatchers.IO) { attempt?.let { repository.rejectCashCount(it.id, rejectionReason) } }
-                                        attempt = null
-                                        attemptId = null
-                                        count = ""
-                                        rejectionReason = ""
-                                        message = "Conteo devuelto a corrección. Ingresa el nuevo conteo físico."
-                                        stage = CountStage.COUNTING
-                                    }
-                                },
+                                { holder.reject(rejectionReason) },
                                 modifier = Modifier.weight(1f)
                             )
-                            PosButton("Aprobar con PIN", { pinRequested = true }, primary = true, modifier = Modifier.weight(1f))
+                            PosButton("Aprobar con PIN", holder::requestPin, primary = true, modifier = Modifier.weight(1f))
                         }
                     }
                     CountStage.COMPLETED -> {
@@ -385,7 +332,7 @@ private fun ZCloseDialog(
                             color = if (diff == 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         )
 
-                        if (printSummaryTicket) {
+                        if (ui.printSummaryTicket) {
                             Text(
                                 "Se ha enviado el ticket de cierre de turno a la cola de impresión.",
                                 style = MaterialTheme.typography.bodySmall,
@@ -414,29 +361,15 @@ private fun ZCloseDialog(
         }
     }
 
-    if (pinRequested && attempt != null) {
-        val currentAttempt = attempt ?: return
+    if (ui.pinRequested && attempt != null) {
         ManagerPinDialog(
             users = users,
             title = "Firmar y cerrar turno",
             initialManager = manager,
-            repository = repository,
-            onDismiss = { pinRequested = false },
-        ) { signingManager, pin ->
-            if (working) return@ManagerPinDialog
-            working = true
-            scope.launch {
-                val result = withContext(Dispatchers.IO) { repository.approveShiftClose(shift, currentAttempt, signingManager, pin, printSummaryTicket) }
-                working = false
-                pinRequested = false
-                result.onSuccess {
-                    context.taskScheduler().enqueuePrint()
-                    context.taskScheduler().enqueueSync()
-                    stage = CountStage.COMPLETED
-                }.onFailure { ex ->
-                    message = ex.message ?: "No se pudo cerrar el turno."
-                }
-            }
-        }
+            verifyPin = verifyPin,
+            training = training,
+            onDismiss = holder::dismissPin,
+            onApproved = holder::approve,
+        )
     }
 }

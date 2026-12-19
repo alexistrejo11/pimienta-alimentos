@@ -10,12 +10,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.alexistrejo.pimienta.pos.app.PosApplication
+import io.github.alexistrejo.pimienta.pos.app.screenPorts
 import io.github.alexistrejo.pimienta.pos.data.local.PosDatabaseProvider
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.data.seed.TrainingBootstrapImporter
 import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import io.github.alexistrejo.pimienta.pos.domain.Shift
+import io.github.alexistrejo.pimienta.pos.presentation.ScreenPorts
 import io.github.alexistrejo.pimienta.pos.ui.theme.PosTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -36,6 +39,7 @@ class ShiftCloseComposeTest {
     private lateinit var provider: PosDatabaseProvider
     private lateinit var repository: PosRepository
     private lateinit var activeShift: Shift
+    private lateinit var ports: ScreenPorts
 
     private val pinHash1234 = "3383b6e47c9df8a2ff5f39fc976ddf7ae2591fa84434bb58594eef7a45981354"
     private val mgr1 = LocalUser("user-mgr-1", "Gerente Carlos", "MANAGER", pinHash1234, true)
@@ -47,6 +51,8 @@ class ShiftCloseComposeTest {
         provider.resetTrainingDatabase()
         TrainingBootstrapImporter(context).resetFromTemplate(provider.database(RuntimeMode.SANDBOX))
         repository = PosRepository(provider, RuntimeMode.SANDBOX, io.github.alexistrejo.pimienta.pos.data.local.PosLocalPreferences(context))
+
+        ports = (context as PosApplication).screenPorts(repository)
 
         // Open an active shift for testing
         activeShift = repository.openShift(mgr1.id, 50_000L)!!
@@ -70,7 +76,7 @@ class ShiftCloseComposeTest {
                     users = listOf(mgr1),
                     products = emptyList(),
                     pendingEvents = 0,
-                    repository = repository,
+                    ports = ports,
                     onReturnToSale = {},
                     onShiftClosed = { shiftClosedCalled = true },
                 )
@@ -135,7 +141,7 @@ class ShiftCloseComposeTest {
                     users = listOf(mgr1),
                     products = emptyList(),
                     pendingEvents = 0,
-                    repository = repository,
+                    ports = ports,
                     onReturnToSale = {},
                     onShiftClosed = { shiftClosedCalled = true },
                 )

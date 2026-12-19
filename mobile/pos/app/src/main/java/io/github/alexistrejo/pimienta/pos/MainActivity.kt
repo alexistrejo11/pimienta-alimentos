@@ -58,6 +58,7 @@ import io.github.alexistrejo.pimienta.pos.app.AndroidSessionEnvironment
 import io.github.alexistrejo.pimienta.pos.app.PosApplication
 import io.github.alexistrejo.pimienta.pos.app.SessionCoordinator
 import io.github.alexistrejo.pimienta.pos.app.SessionDestination
+import io.github.alexistrejo.pimienta.pos.app.screenPorts
 import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
@@ -78,9 +79,6 @@ import io.github.alexistrejo.pimienta.pos.hardware.PosPrinterRegistry
 import io.github.alexistrejo.pimienta.pos.hardware.PosScannerRegistry
 import io.github.alexistrejo.pimienta.pos.hardware.UsbPrintTransport
 import androidx.core.content.ContextCompat
-
-// Identifies the visible panel used by portrait tablets during a draft sale.
-internal enum class PortraitPanel { CATALOG, CART }
 
 // Hosts the offline POS and restores the persisted local state on launch.
 class MainActivity : ComponentActivity() {
@@ -239,6 +237,8 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
     val state by coordinator.state.collectAsState()
     // Recreated after mode switches so queries hit the newly selected database.
     val repository = remember(state.mode) { PosRepository(app.databaseProvider, state.mode, app.localSettings) }
+    // Screens get narrow ports and build their own holders; none of them sees the repository.
+    val ports = remember(repository) { app.screenPorts(repository) }
     var standaloneManagerId by rememberSaveable { mutableStateOf<String?>(null) }
     val standaloneManager = remember(standaloneManagerId, state.users) { state.users.firstOrNull { it.id == standaloneManagerId } }
     var managerAccessOpen by rememberSaveable { mutableStateOf(false) }
@@ -249,7 +249,8 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
     if (managerAccessOpen) {
         ManagerAccess(
             users = state.users,
-            repository = repository,
+            verifyPin = ports.pinCheck,
+            training = ports.training,
             onDismiss = { managerAccessOpen = false },
             onAuthorized = { authed ->
                 managerAccessOpen = false
@@ -296,7 +297,7 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
                     users = state.users,
                     products = state.products,
                     pendingEvents = state.pendingEventsCount,
-                    repository = repository,
+                    ports = ports,
                     dark = dark,
                     onTheme = onTheme,
                     onReturnToSale = { standaloneManagerId = null },
@@ -307,7 +308,7 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
                 )
             } else if (devicesOpen) {
                 DevicesScreen(
-                    repository = repository,
+                    ports = ports,
                     onReturn = { devicesOpen = false },
                     returnLabel = if (state.shift != null) "Volver a caja" else "Volver",
                 )
@@ -337,7 +338,7 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
                         message = coordinator::showNotice,
                     )
                     is SessionDestination.Sale -> Sale(
-                        repository = repository,
+                        ports = ports,
                         shift = destination.shift,
                         cashier = state.users.firstOrNull { it.id == destination.shift.cashierId }?.displayName ?: "Cajero",
                         users = state.users,
