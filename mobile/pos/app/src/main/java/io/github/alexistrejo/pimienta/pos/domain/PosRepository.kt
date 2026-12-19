@@ -17,15 +17,20 @@ import io.github.alexistrejo.pimienta.pos.domain.usecase.RejectCashCount
 import io.github.alexistrejo.pimienta.pos.domain.usecase.RequestTicketReprint
 import io.github.alexistrejo.pimienta.pos.domain.usecase.SubmitCashCount
 import io.github.alexistrejo.pimienta.pos.domain.usecase.UpdateTrainingProduct
+import io.github.alexistrejo.pimienta.pos.presentation.DevicesOperations
+import io.github.alexistrejo.pimienta.pos.presentation.ManagerOperations
+import io.github.alexistrejo.pimienta.pos.presentation.SaleOperations
+import io.github.alexistrejo.pimienta.pos.presentation.SetupOperations
+import io.github.alexistrejo.pimienta.pos.presentation.ShiftCloseOperations
 import kotlinx.coroutines.flow.Flow
 
-// Temporary facade the screens still call. It only exposes domain DTOs; every write is a use case
-// in domain/usecase and every read goes through PosQueries. Removed once UDF holders own the calls.
+// Temporary facade behind the screen-holder ports. It only exposes domain DTOs; every write is a
+// use case in domain/usecase and every read goes through PosQueries. Screens never see it directly.
 class PosRepository(
     provider: PosDatabaseProvider,
     private val mode: RuntimeMode = provider.modes.mode(),
     private val localSettings: LocalSettings,
-) {
+) : SaleOperations, ShiftCloseOperations, ManagerOperations, DevicesOperations, SetupOperations {
     private val store = PosLocalStore(provider, mode)
     private val queries = PosQueries(store)
     private val authenticateUser = AuthenticateUser(store)
@@ -41,57 +46,57 @@ class PosRepository(
     private val createTrainingProductUseCase = CreateTrainingProduct(store)
     private val updateTrainingProductUseCase = UpdateTrainingProduct(store)
 
-    fun mode() = mode
+    override fun mode() = mode
 
     // Local display preferences (LocalSettings port).
-    fun kitchenTicketPrintFilterEnabled(): Boolean = localSettings.kitchenTicketPrintFilterEnabled()
-    fun setKitchenTicketPrintFilterEnabled(enabled: Boolean) {
+    override fun kitchenTicketPrintFilterEnabled(): Boolean = localSettings.kitchenTicketPrintFilterEnabled()
+    override fun setKitchenTicketPrintFilterEnabled(enabled: Boolean) {
         localSettings.setKitchenTicketPrintFilterEnabled(enabled)
     }
-    fun salesCardNamesUppercase(): Boolean = localSettings.salesCardNamesUppercase()
-    fun setSalesCardNamesUppercase(enabled: Boolean) {
+    override fun salesCardNamesUppercase(): Boolean = localSettings.salesCardNamesUppercase()
+    override fun setSalesCardNamesUppercase(enabled: Boolean) {
         localSettings.setSalesCardNamesUppercase(enabled)
     }
-    fun salesCardShowSku(): Boolean = localSettings.salesCardShowSku()
-    fun setSalesCardShowSku(enabled: Boolean) {
+    override fun salesCardShowSku(): Boolean = localSettings.salesCardShowSku()
+    override fun setSalesCardShowSku(enabled: Boolean) {
         localSettings.setSalesCardShowSku(enabled)
     }
     // Admin Manager resumen privacy; Gerente ignores this and always sees masked amounts in UI.
-    fun managerMoneyHidden(): Boolean = localSettings.managerMoneyHidden()
-    fun setManagerMoneyHidden(hidden: Boolean) {
+    override fun managerMoneyHidden(): Boolean = localSettings.managerMoneyHidden()
+    override fun setManagerMoneyHidden(hidden: Boolean) {
         localSettings.setManagerMoneyHidden(hidden)
     }
 
     // Reads.
-    fun highSaleWarningCentavos(): Long? = queries.highSaleWarningCentavos()
-    fun highChangeWarningCentavos(): Long? = queries.highChangeWarningCentavos()
+    override fun highSaleWarningCentavos(): Long? = queries.highSaleWarningCentavos()
+    override fun highChangeWarningCentavos(): Long? = queries.highChangeWarningCentavos()
     // Local enrolled device row (name, visibleCode, minAppVersion) for diagnostics UI.
-    fun device(): DeviceInfo? = queries.device()
+    override fun device(): DeviceInfo? = queries.device()
     fun syncState(): SyncStatus? = queries.syncState()
     fun users(): List<LocalUser> = queries.users()
     fun products(): List<Product> = queries.products()
-    fun observeProducts(): Flow<List<Product>> = queries.observeProducts()
+    override fun observeProducts(): Flow<List<Product>> = queries.observeProducts()
     fun observeUsers(): Flow<List<LocalUser>> = queries.observeUsers()
     fun observePolicy(): Flow<PosPolicy?> = queries.observePolicy()
     fun observeSyncState(): Flow<SyncStatus?> = queries.observeSyncState()
-    fun observePendingEvents(): Flow<Int> = queries.observePendingEvents()
-    fun saleCategoryNames(): List<String> = queries.saleCategoryNames()
-    fun findProductByCode(code: String): Product? = queries.findProductByCode(code)
+    override fun observePendingEvents(): Flow<Int> = queries.observePendingEvents()
+    override fun saleCategoryNames(): List<String> = queries.saleCategoryNames()
+    override fun findProductByCode(code: String): Product? = queries.findProductByCode(code)
     fun activeShift(): Shift? = queries.activeShift()
     fun observeActiveShift(): Flow<Shift?> = queries.observeActiveShift()
     fun findShift(id: String): Shift? = queries.findShift(id)
-    fun pendingEvents(): Int = queries.pendingEvents()
-    fun withdrawalDetails(shiftId: String): List<WithdrawalDetail> = queries.withdrawalDetails(shiftId)
-    fun shiftCloseBreakdown(shift: Shift): ShiftCloseBreakdown = queries.shiftCloseBreakdown(shift)
-    fun salesForShift(shiftId: String): List<Sale> = queries.salesForShift(shiftId)
-    fun pendingPrintJobs(): List<PrintJobSummary> = queries.pendingPrintJobs()
-    fun cashCounts(shiftId: String): List<CashCountAttempt> = queries.cashCounts(shiftId)
-    fun dailySummary(now: Long = System.currentTimeMillis()): DashboardSummary = queries.dailySummary(now)
+    override fun pendingEvents(): Int = queries.pendingEvents()
+    override fun withdrawalDetails(shiftId: String): List<WithdrawalDetail> = queries.withdrawalDetails(shiftId)
+    override fun shiftCloseBreakdown(shift: Shift): ShiftCloseBreakdown = queries.shiftCloseBreakdown(shift)
+    override fun salesForShift(shiftId: String): List<Sale> = queries.salesForShift(shiftId)
+    override fun pendingPrintJobs(): List<PrintJobSummary> = queries.pendingPrintJobs()
+    override fun cashCounts(shiftId: String): List<CashCountAttempt> = queries.cashCounts(shiftId)
+    override fun dailySummary(now: Long): DashboardSummary = queries.dailySummary(now)
 
     // Writes (section 4.2 use cases).
-    fun authenticate(userId: String, pin: String): Boolean = authenticateUser(userId, pin)
+    override fun authenticate(userId: String, pin: String): Boolean = authenticateUser(userId, pin)
 
-    fun createTrainingProduct(
+    override fun createTrainingProduct(
         name: String,
         salePriceCentavos: Long,
         saleCategory: String,
@@ -99,7 +104,7 @@ class PosRepository(
         controlledStock: Boolean,
     ): Result<Product> = createTrainingProductUseCase(name, salePriceCentavos, saleCategory, barcode, controlledStock)
 
-    fun updateTrainingProduct(
+    override fun updateTrainingProduct(
         product: Product,
         name: String,
         salePriceCentavos: Long,
@@ -110,37 +115,37 @@ class PosRepository(
 
     fun openShift(userId: String, openingCashCentavos: Long): Shift? = openShiftUseCase(userId, openingCashCentavos)
 
-    fun recordWithdrawal(shift: Shift, amountCentavos: Long, authorizedById: String, pin: String): CashWithdrawal? =
+    override fun recordWithdrawal(shift: Shift, amountCentavos: Long, authorizedById: String, pin: String): CashWithdrawal? =
         recordCashWithdrawal(shift, amountCentavos, authorizedById, pin)
 
     fun recordInventoryMovement(shift: Shift, product: Product, quantity: Int, kind: InventoryMovementKind, reason: String): Boolean =
         recordInventoryMovementUseCase(shift, product, quantity, kind, reason)
 
-    fun submitCashCount(shift: Shift, totalCentavos: Long, denominations: String): CashCountAttempt? =
+    override fun submitCashCount(shift: Shift, totalCentavos: Long, denominations: String): CashCountAttempt? =
         submitCashCountUseCase(shift, totalCentavos, denominations)
 
-    fun rejectCashCount(attemptId: String, note: String): Boolean = rejectCashCountUseCase(attemptId, note)
+    override fun rejectCashCount(attemptId: String, note: String): Boolean = rejectCashCountUseCase(attemptId, note)
 
-    fun approveShiftClose(
+    override fun approveShiftClose(
         shift: Shift,
         attempt: CashCountAttempt,
         manager: LocalUser,
         pin: String,
-        printTicket: Boolean = true,
+        printTicket: Boolean,
     ): Result<Boolean> = approveShiftCloseUseCase(shift, attempt, manager, pin, printTicket)
 
-    fun requestReprint(documentId: String, documentType: String = "SALE") = requestTicketReprint(documentId, documentType)
+    override fun requestReprint(documentId: String, documentType: String) = requestTicketReprint(documentId, documentType)
 
-    fun reprintLatestTicket(): String? = requestTicketReprint.latestTicket()
+    override fun reprintLatestTicket(): String? = requestTicketReprint.latestTicket()
 
-    fun cancelCashSale(sale: Sale, authorizer: LocalUser, reason: String): Boolean =
+    override fun cancelCashSale(sale: Sale, authorizer: LocalUser, reason: String): Boolean =
         cancelCashSaleUseCase(sale, authorizer, reason)
 
-    fun confirmSale(
+    override fun confirmSale(
         shift: Shift,
         lines: List<CartLine>,
         method: PaymentMethod,
         tenderedCentavos: Long,
-        discount: SaleDiscountDraft? = null,
+        discount: SaleDiscountDraft?,
     ): Result<Sale> = confirmSaleUseCase(shift, lines, method, tenderedCentavos, discount)
 }
