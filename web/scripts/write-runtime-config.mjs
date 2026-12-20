@@ -19,7 +19,7 @@ const browserDir = join(webDir, 'dist', 'frontend', 'browser');
 const outFile = join(browserDir, 'runtime-config.js');
 
 const apiBaseUrl = (process.env.API_BASE_URL ?? '').trim();
-const release = (process.env.WEB_RELEASE ?? '').trim() || '2.4.0';
+const release = (process.env.WEB_RELEASE ?? '').trim() || '2.3.0';
 
 if (!existsSync(browserDir)) {
   console.error(`write-runtime-config: missing build output at ${browserDir}. Run "ng build" first.`);
