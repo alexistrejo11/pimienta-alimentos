@@ -20,9 +20,9 @@ Pull requests and changes to `main` under `mobile/pos/` run JVM unit tests. A su
 
 | S3 key | Role |
 |--------|------|
-| `pimienta/releases/pos/android/{versionCode}/pimienta-pos-{versionName}.apk` | Immutable release binary |
-| `pimienta/releases/pos/android/latest.apk` | Overwritten alias for ops convenience |
-| `pimienta/releases/pos/android/current.json` | Pointer (`s3Key` = versioned object) + `versionName`, `versionCode`, `uploadedAt` |
+| `mobile/releases/pos/android/{versionCode}/pimienta-pos-{versionName}.apk` | Immutable release binary |
+| `mobile/releases/pos/android/latest.apk` | Overwritten alias for ops convenience |
+| `mobile/releases/pos/android/current.json` | Pointer (`s3Key` = versioned object) + `versionName`, `versionCode`, `uploadedAt` |
 
 `versionName` / `versionCode` live in `mobile/pos/app/build.gradle.kts`. Bump `versionCode` before merge; CI fails if that versioned key already exists. The backend does not hardcode the APK version — it serves whatever `current.json` says via `GET /api/v1/pos/releases/android/latest`.
 

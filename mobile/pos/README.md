@@ -86,9 +86,9 @@ On a successful push to `main`, the POS workflow:
 
 1. Runs JVM unit tests and builds the signed release APK.
 2. Uploads an immutable object:
-   `pimienta/releases/pos/android/{versionCode}/pimienta-pos-{versionName}.apk`
-3. Overwrites the alias `pimienta/releases/pos/android/latest.apk`.
-4. Writes `pimienta/releases/pos/android/current.json` with
+   `mobile/releases/pos/android/{versionCode}/pimienta-pos-{versionName}.apk`
+3. Overwrites the alias `mobile/releases/pos/android/latest.apk`.
+4. Writes `mobile/releases/pos/android/current.json` with
    `versionName`, `versionCode`, `s3Key` (the versioned key), and `uploadedAt`.
 
 The public API `GET /api/v1/pos/releases/android/latest` reads `current.json`
