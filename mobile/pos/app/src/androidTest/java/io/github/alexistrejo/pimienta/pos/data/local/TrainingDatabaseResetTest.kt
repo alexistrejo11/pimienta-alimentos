@@ -64,7 +64,11 @@ class TrainingDatabaseResetTest {
 
     @Test
     fun trainingProductIsWipedOnReset() {
-        val repository = io.github.alexistrejo.pimienta.pos.domain.PosRepository(provider, RuntimeMode.SANDBOX)
+        val repository = io.github.alexistrejo.pimienta.pos.domain.PosRepository(
+            provider,
+            RuntimeMode.SANDBOX,
+            PosLocalPreferences(context),
+        )
         val created = repository.createTrainingProduct("Jugo práctica", 1800, "Bebidas", "750111999", false)
         assertTrue(created.isSuccess)
         assertTrue(provider.database(RuntimeMode.SANDBOX).productDao().findByCode("750111999") != null)

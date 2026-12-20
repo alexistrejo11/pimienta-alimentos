@@ -1,69 +1,10 @@
 <app-public-shell>
-  <section class="bg-surface-container-lowest py-16">
-    <div class="container mx-auto max-w-[80rem] px-6 sm:px-8">
-      <article class="mx-auto max-w-[42rem]">
-        <a
-          routerLink="/"
-          fragment="inicio"
-          class="mb-8 inline-flex items-center gap-1.5 font-headline text-[0.9375rem] font-bold text-primary no-underline hover:underline hover:underline-offset-[3px]"
-          >← Volver al inicio</a
-        >
-        <h1 class="mb-2 font-headline text-4xl font-extrabold tracking-tight">
-          Términos de servicio del sitio
-        </h1>
-        <p class="mb-8 text-sm text-[var(--color-on-surface-variant)]">
-          Última actualización: abril de 2026 · Documento de referencia;
-          sustituir por texto revisado por asesoría legal.
-        </p>
-
-        <h2 class="mt-8 mb-3 font-headline text-xl font-bold">Uso del sitio</h2>
-        <p class="mb-4 leading-relaxed text-[var(--color-on-surface-variant)]">
-          El acceso y uso de este sitio implica que usted acepta estos términos
-          en su versión publicada al momento de la visita. Si no está de
-          acuerdo, absténgase de utilizar el sitio.
-        </p>
-
-        <h2 class="mt-8 mb-3 font-headline text-xl font-bold">
-          Información y propiedad
-        </h2>
-        <p class="mb-4 leading-relaxed text-[var(--color-on-surface-variant)]">
-          Los textos, imágenes y marcas mostrados son propiedad de Pimienta
-          Alimentos o de terceros que han autorizado su uso. No se concede
-          licencia de uso más allá de la consulta personal o institucional
-          razonable.
-        </p>
-
-        <h2 class="mt-8 mb-3 font-headline text-xl font-bold">Servicios</h2>
-        <p class="mb-4 leading-relaxed text-[var(--color-on-surface-variant)]">
-          Las descripciones de servicios en este sitio son informativas.
-          Condiciones comerciales, alcance contractual y precios se formalizan
-          por escrito en los acuerdos correspondientes con cada cliente.
-        </p>
-
-        <h2 class="mt-8 mb-3 font-headline text-xl font-bold">
-          Limitación de responsabilidad
-        </h2>
-        <p class="mb-4 leading-relaxed text-[var(--color-on-surface-variant)]">
-          En la medida permitida por la ley aplicable, el sitio se ofrece “tal
-          cual”. Pimienta Alimentos no garantiza disponibilidad ininterrumpida ni
-          ausencia de errores en los contenidos.
-        </p>
-
-        <h2 class="mt-8 mb-3 font-headline text-xl font-bold">
-          Legislación aplicable
-        </h2>
-        <p class="mb-4 leading-relaxed text-[var(--color-on-surface-variant)]">
-          Para la interpretación de estos términos se aplicarán las leyes de los
-          Estados Unidos Mexicanos, salvo disposición distinta obligatoria. Para
-          aclaraciones, use el
-          <a
-            routerLink="/"
-            fragment="contacto"
-            class="text-primary underline underline-offset-[3px]"
-            >formulario de contacto</a
-          >.
-        </p>
-      </article>
-    </div>
-  </section>
+  <app-public-page-header
+    section="Legal"
+    eyebrow="Condiciones de uso"
+    title="Términos de servicio del sitio"
+    lead="Reglas para consultar este sitio y la información que publicamos sobre nuestros servicios."
+    updated="abril de 2026"
+  />
+  <app-legal-document path="/terminos-servicio" [sections]="sections" />
 </app-public-shell>

@@ -4,98 +4,55 @@ import io.github.alexistrejo.pimienta.pos.ui.common.*
 import io.github.alexistrejo.pimienta.pos.ui.manager.*
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashCountAttemptEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashWithdrawalEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.DeviceEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.app.PosApplication
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
-import io.github.alexistrejo.pimienta.pos.data.sync.ProvisioningRepository
-import io.github.alexistrejo.pimienta.pos.hardware.PosScannerRegistry
-import io.github.alexistrejo.pimienta.pos.data.sync.planProductEdit
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.runForegroundSync
 import io.github.alexistrejo.pimienta.pos.data.update.ApkInstallOutcome
 import io.github.alexistrejo.pimienta.pos.data.update.PosAppUpdater
 import io.github.alexistrejo.pimienta.pos.data.update.ReleaseCheckOutcome
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SaleEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
-import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
-import io.github.alexistrejo.pimienta.pos.domain.Money
-import io.github.alexistrejo.pimienta.pos.domain.PosRepository
-import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseBreakdown
-import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseCalculator
-import io.github.alexistrejo.pimienta.pos.domain.sortedCategoryNames
+import io.github.alexistrejo.pimienta.pos.presentation.ScreenPorts
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 // App updates, sync, and the shared printer/scanner config used by cashiers.
 @Composable
 internal fun StatusPanel(
     pendingEvents: Int,
-    repository: PosRepository,
+    ports: ScreenPorts,
     modifier: Modifier,
 ) {
-    var syncMessage by rememberSaveable { mutableStateOf<String?>(null) }
-    var syncing by remember { mutableStateOf(false) }
-    var device by remember { mutableStateOf<DeviceEntity?>(null) }
+    val holder = rememberDevicesHolder(ports)
+    val ui by holder.state.collectAsState()
+    val syncMessage = ui.syncMessage
+    val syncing = ui.syncing
+    val device = ui.device
     var updateMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var updateBusy by rememberSaveable { mutableStateOf(false) }
     var availableUpdateName by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    // The APK updater and its install-permission screen are Android-only, so they keep the context.
     val context = LocalContext.current
-    val mode = repository.mode()
+    val mode = ui.mode
     val updater = remember(context) { PosAppUpdater(context) }
 
     fun applyCheckOutcome(outcome: ReleaseCheckOutcome, announceUpToDate: Boolean) {
@@ -117,8 +74,8 @@ internal fun StatusPanel(
         }
     }
 
+    LaunchedEffect(holder) { holder.loadDevice() }
     LaunchedEffect(Unit) {
-        device = withContext(Dispatchers.IO) { repository.device() }
         availableUpdateName = updater.cachedUpdateVersionName()
         updateBusy = true
         val outcome = withContext(Dispatchers.IO) { updater.check(force = false) }
@@ -209,20 +166,7 @@ internal fun StatusPanel(
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Sincronización", style = MaterialTheme.typography.titleMedium)
                     Text("Offline-first · los eventos permanecen en Room hasta sincronizar.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    PosButton(if (syncing) "Sincronizando…" else "Intentar sincronizar ahora", {
-                        if (syncing) return@PosButton
-                        if (mode == RuntimeMode.PRODUCTION) {
-                            syncMessage = "Sincronizando…"
-                            syncing = true
-                            scope.launch {
-                                val msg = withContext(Dispatchers.IO) { runForegroundSync(context) }
-                                syncing = false
-                                syncMessage = if (msg == "Sincronización completada.") "✓ Sincronización completada." else msg
-                            }
-                        } else {
-                            syncMessage = "Sandbox no envía eventos al backend."
-                        }
-                    }, enabled = !syncing)
+                    PosButton(if (syncing) "Sincronizando…" else "Intentar sincronizar ahora", holder::syncNow, enabled = !syncing)
                     syncMessage?.let {
                         Text(
                             it,
@@ -232,7 +176,7 @@ internal fun StatusPanel(
                     }
                 }
             }
-            DevicesPanel(repository = repository, modifier = Modifier.fillMaxWidth(), showHeading = true)
+            DevicesPanel(holder = holder, modifier = Modifier.fillMaxWidth(), showHeading = true)
         }
     }
 }

@@ -41,22 +41,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.local.entity.PrintJobEntity
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
-import io.github.alexistrejo.pimienta.pos.domain.PosRepository
+import androidx.compose.runtime.collectAsState
+import io.github.alexistrejo.pimienta.pos.presentation.DevicesHolder
+import io.github.alexistrejo.pimienta.pos.presentation.ScreenPorts
 import io.github.alexistrejo.pimienta.pos.hardware.BondedBluetoothDevice
 import io.github.alexistrejo.pimienta.pos.hardware.BondedBluetoothKind
 import io.github.alexistrejo.pimienta.pos.hardware.DeviceFix
 import io.github.alexistrejo.pimienta.pos.hardware.DeviceStatusLine
 import io.github.alexistrejo.pimienta.pos.hardware.DeviceTone
-import io.github.alexistrejo.pimienta.pos.hardware.EscPosEncoder
-import io.github.alexistrejo.pimienta.pos.hardware.OperationalDocument
 import io.github.alexistrejo.pimienta.pos.hardware.PeripheralStatus
 import io.github.alexistrejo.pimienta.pos.hardware.PosPrinterRegistry
 import io.github.alexistrejo.pimienta.pos.hardware.PosScannerRegistry
-import io.github.alexistrejo.pimienta.pos.hardware.PrintableLine
-import io.github.alexistrejo.pimienta.pos.hardware.PrinterFactory
-import io.github.alexistrejo.pimienta.pos.hardware.PrinterLink
 import io.github.alexistrejo.pimienta.pos.hardware.PrinterPanelInput
 import io.github.alexistrejo.pimienta.pos.hardware.PrinterPreferences
 import io.github.alexistrejo.pimienta.pos.hardware.UsbPrintTransport
@@ -66,21 +61,25 @@ import io.github.alexistrejo.pimienta.pos.hardware.bondedBluetoothDevices
 import io.github.alexistrejo.pimienta.pos.hardware.printerStatusLine
 import io.github.alexistrejo.pimienta.pos.hardware.scannerLooksPresent
 import io.github.alexistrejo.pimienta.pos.hardware.scannerStatusLine
-import io.github.alexistrejo.pimienta.pos.hardware.testPrintMessage
-import java.time.Instant
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+
+// Devices holder bound to the composition that shows the panel.
+@Composable
+internal fun rememberDevicesHolder(ports: ScreenPorts): DevicesHolder {
+    val scope = rememberCoroutineScope()
+    return remember(ports) { DevicesHolder(ports.devices, ports.remote, ports.scheduler, ports.diagnostics, scope, ports.io) }
+}
 
 // Full-screen tablet config for printers and scanners; no Manager PIN.
 @Composable
 internal fun DevicesScreen(
-    repository: PosRepository,
+    ports: ScreenPorts,
     onReturn: () -> Unit,
     returnLabel: String,
 ) {
+    val holder = rememberDevicesHolder(ports)
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
             Modifier
@@ -108,7 +107,7 @@ internal fun DevicesScreen(
             }
         }
         DevicesPanel(
-            repository = repository,
+            holder = holder,
             showHeading = false,
             modifier = Modifier
                 .weight(1f)
@@ -122,17 +121,18 @@ internal fun DevicesScreen(
 // Printer route, reader, Bluetooth backup, and hardware tests shared by caja and Manager Estado.
 @Composable
 internal fun DevicesPanel(
-    repository: PosRepository,
+    holder: DevicesHolder,
     modifier: Modifier = Modifier,
     showHeading: Boolean = true,
 ) {
-    val printJobs = remember { mutableStateOf(emptyList<PrintJobEntity>()) }
+    val ui by holder.state.collectAsState()
     var peripheralMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var awaitingScan by rememberSaveable { mutableStateOf(false) }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // Android hardware status (USB permission, Bluetooth bonds) is platform UI and keeps the context.
     val context = LocalContext.current
-    val mode = repository.mode()
+    val mode = ui.mode
     var usbStatus by remember { mutableStateOf(UsbTicketPrinter.status(context)) }
     var savedMac by remember { mutableStateOf(PrinterPreferences(context).mac()) }
     var bonded by remember { mutableStateOf(emptyList<BondedBluetoothDevice>()) }
@@ -170,14 +170,8 @@ internal fun DevicesPanel(
         }
     }
 
-    fun refreshPrintJobs() {
-        scope.launch {
-            printJobs.value = withContext(Dispatchers.IO) { repository.pendingPrintJobs() }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        refreshPrintJobs()
+    LaunchedEffect(holder) {
+        holder.refreshPrintJobs()
         PosScannerRegistry.hid?.start()
         PosScannerRegistry.primary?.start()
     }
@@ -334,21 +328,7 @@ internal fun DevicesPanel(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PosButton("Imprimir prueba y abrir cajón", {
                         scope.launch {
-                            val result = withContext(Dispatchers.IO) {
-                                val printer = PrinterFactory.create(context, mode)
-                                val encoder = EscPosEncoder(printer.profile)
-                                val document = OperationalDocument(
-                                    title = "Prueba de impresión",
-                                    folio = "TEST",
-                                    occurredAt = Instant.now(),
-                                    lines = listOf(PrintableLine("POS-5890A", "1", 0)),
-                                    totalCentavos = 0,
-                                )
-                                printer.print(encoder.encode(document, openDrawer = true))
-                            }
-                            val availability = PrinterFactory.availability(context, mode)
-                            val link = if (availability.status == PeripheralStatus.READY) availability.link else PrinterLink.NONE
-                            peripheralMessage = testPrintMessage(result, link)
+                            peripheralMessage = holder.printTestTicket()
                             refreshPrinter()
                         }
                     }, primary = true)
@@ -369,19 +349,17 @@ internal fun DevicesPanel(
                     if (showAdvanced) "Ocultar avanzado" else "Avanzado",
                     {
                         showAdvanced = !showAdvanced
-                        if (showAdvanced) refreshPrintJobs()
+                        if (showAdvanced) holder.refreshPrintJobs()
                     },
                 )
                 if (showAdvanced) {
-                    val failed = printJobs.value.count { it.status == "FAILED" }
+                    val failed = ui.printJobs.count { it.status == "FAILED" }
                     Text(
-                        "Tickets por imprimir: ${printJobs.value.size} · con error: $failed",
+                        "Tickets por imprimir: ${ui.printJobs.size} · con error: $failed",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     PosButton("Reintentar tickets pendientes", {
-                        PrintWorker.enqueue(context)
-                        refreshPrintJobs()
-                        peripheralMessage = "Reintentando los tickets pendientes."
+                        peripheralMessage = holder.retryPendingPrints()
                     })
                 }
             }

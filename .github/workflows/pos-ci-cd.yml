@@ -5,9 +5,10 @@
 #   2) publish  — signed release APK + current.json → S3 (main only, after test).
 #
 # S3 keys (shared multi-app bucket, unique POS prefix):
-#   pimienta/releases/pos/android/{versionCode}/pimienta-pos-{versionName}.apk  (immutable)
-#   pimienta/releases/pos/android/latest.apk                                   (alias overwrite)
-#   pimienta/releases/pos/android/current.json                                 (pointer + metadata)
+#   mobile/releases/pos/android/{versionCode}/pimienta-pos-{versionName}.apk  (immutable)
+#   mobile/releases/pos/android/latest.apk                                   (alias overwrite)
+#   mobile/releases/pos/android/current.json                                 (pointer + metadata)
+# Backend reads the same keys via AWS_S3_POS_APK_KEY / AWS_S3_POS_APK_MANIFEST_KEY; keep in sync.
 #
 # Version source of truth: mobile/pos/app/build.gradle.kts (bump versionCode before merge).
 # Publish fails if the versioned APK key already exists.
@@ -40,8 +41,9 @@ permissions:
   contents: read
 
 env:
-  POS_APK_LATEST_KEY: pimienta/releases/pos/android/latest.apk
-  POS_MANIFEST_KEY: pimienta/releases/pos/android/current.json
+  POS_RELEASES_PREFIX: mobile/releases/pos/android
+  POS_APK_LATEST_KEY: mobile/releases/pos/android/latest.apk
+  POS_MANIFEST_KEY: mobile/releases/pos/android/current.json
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -73,7 +75,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew :app:test --no-daemon
+        run: ./gradlew :pos-domain:jvmTest :pos-hardware-api:jvmTest :app:test --no-daemon
 
   # ---------------------------------------------------------------------------
   # Signed release APK → S3
@@ -167,7 +169,7 @@ jobs:
             exit 1
           fi
 
-          VERSIONED_KEY="pimienta/releases/pos/android/${VERSION_CODE}/pimienta-pos-${VERSION_NAME}.apk"
+          VERSIONED_KEY="${POS_RELEASES_PREFIX}/${VERSION_CODE}/pimienta-pos-${VERSION_NAME}.apk"
 
           if aws s3api head-object --bucket "${AWS_S3_BUCKET_NAME}" --key "${VERSIONED_KEY}" >/dev/null 2>&1; then
             echo "Refusing to overwrite existing release ${VERSIONED_KEY}." >&2

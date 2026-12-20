@@ -1,6 +1,7 @@
 package io.github.alexistrejo11.pimienta.module.operatingexpense.infrastructure.adapter.outbound.storage;
 
 import io.github.alexistrejo11.pimienta.module.operatingexpense.core.port.output.OperatingExpenseReceiptStorage;
+import io.github.alexistrejo11.pimienta.shared.storage.ModuleStorageKeys;
 import io.github.alexistrejo11.pimienta.shared.storage.S3PresignService;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -23,22 +24,23 @@ public class S3OperatingExpenseReceiptStorage implements OperatingExpenseReceipt
   private final S3Client s3Client;
   private final S3PresignService s3PresignService;
   private final String bucketName;
-  private final String folder;
+  private final ModuleStorageKeys storageKeys;
 
   public S3OperatingExpenseReceiptStorage(
       S3Client s3Client,
       S3PresignService s3PresignService,
       @Value("${aws.s3.bucket}") String bucketName,
-      @Value("${aws.s3.folder}") String folder) {
+      ModuleStorageKeys storageKeys) {
     this.s3Client = s3Client;
     this.s3PresignService = s3PresignService;
     this.bucketName = bucketName;
-    this.folder = folder;
+    this.storageKeys = storageKeys;
   }
 
   @Override
   public String storeJpeg(byte[] jpeg, long headquarterId, LocalDate occurredOn) {
-    String key = OperatingExpenseObjectKeys.build(folder, headquarterId, occurredOn, UUID.randomUUID());
+    String key =
+        OperatingExpenseObjectKeys.build(storageKeys, headquarterId, occurredOn, UUID.randomUUID());
     PutObjectRequest request =
         PutObjectRequest.builder()
             .bucket(bucketName)

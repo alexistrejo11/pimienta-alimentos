@@ -9,7 +9,7 @@
     @if (!staffUnassigned()) {
       <button
         type="button"
-        class="rounded-lg border border-outline-variant/30 px-4 py-2 text-sm font-semibold text-on-surface transition hover:bg-surface-container"
+        class="ui-btn ui-btn-secondary"
         (click)="reload()"
       >
         Actualizar
@@ -32,20 +32,20 @@
         } @else {
           <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="list">
             <li class="ui-panel p-5">
-              <p class="text-xs font-medium uppercase text-on-surface-variant">Ventas</p>
+              <p class="ui-eyebrow">Ventas</p>
               <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().salesCentavos) }}</p>
             </li>
             <li class="ui-panel p-5">
-              <p class="text-xs font-medium uppercase text-on-surface-variant">Venta efectivo</p>
+              <p class="ui-eyebrow">Venta efectivo</p>
               <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().cashSalesCentavos) }}</p>
             </li>
             <li class="ui-panel p-5">
-              <p class="text-xs font-medium uppercase text-on-surface-variant">Venta tarjeta</p>
+              <p class="ui-eyebrow">Venta tarjeta</p>
               <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().cardSalesCentavos) }}</p>
             </li>
             <li class="ui-panel p-5">
               <a routerLink="/app/ops/gastos-operativos" class="block">
-                <p class="text-xs font-medium uppercase text-on-surface-variant">Gastos operativos</p>
+                <p class="ui-eyebrow">Gastos operativos</p>
                 @if (expenseError(); as err) {
                   <p class="mt-2 text-sm text-error" role="alert">{{ err.message }}</p>
                 } @else if (expenseLoading() && expenseTotal() == null) {
@@ -56,19 +56,19 @@
               </a>
             </li>
             <li class="ui-panel p-5">
-              <p class="text-xs font-medium uppercase text-on-surface-variant">Tickets</p>
+              <p class="ui-eyebrow">Tickets</p>
               <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ posTotals().ticketCount }}</p>
             </li>
             <li class="ui-panel p-5">
-              <p class="text-xs font-medium uppercase text-on-surface-variant">Mermas</p>
+              <p class="ui-eyebrow">Mermas</p>
               <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ posTotals().wasteCount }}</p>
             </li>
             <li class="ui-panel p-5">
-              <p class="text-xs font-medium uppercase text-on-surface-variant">Cancelaciones</p>
+              <p class="ui-eyebrow">Cancelaciones</p>
               <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ posTotals().cancellationCount }}</p>
             </li>
             <li class="ui-panel p-5">
-              <p class="text-xs font-medium uppercase text-on-surface-variant">Productos abiertos</p>
+              <p class="ui-eyebrow">Productos abiertos</p>
               <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatCentavos(posTotals().openProductCentavos) }}</p>
               <p class="mt-1 text-xs text-on-surface-variant">
                 {{ posTotals().openProductLineCount }} líneas
@@ -76,7 +76,7 @@
             </li>
             <li class="ui-panel p-5">
               <a routerLink="/app/ops/pos/dispositivos" class="block">
-                <p class="text-xs font-medium uppercase text-on-surface-variant">Dispositivos</p>
+                <p class="ui-eyebrow">Dispositivos</p>
                 <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ posTotals().deviceCount }}</p>
               </a>
             </li>
@@ -95,28 +95,28 @@
         <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="list">
           <li class="ui-panel p-5">
             <a routerLink="/app/ops/inventario" class="block">
-              <p class="text-xs font-medium uppercase text-on-surface-variant">SKUs con existencia</p>
+              <p class="ui-eyebrow">SKUs con existencia</p>
               <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ inv.skuCount }}</p>
             </a>
           </li>
           <li class="ui-panel p-5">
             <a routerLink="/app/ops/inventario" class="block">
-              <p class="text-xs font-medium uppercase text-on-surface-variant">Bajo stock</p>
+              <p class="ui-eyebrow">Bajo stock</p>
               <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ inv.lowStockCount }}</p>
             </a>
           </li>
           <li class="ui-panel p-5">
             <a routerLink="/app/ops/inventario" class="block">
-              <p class="text-xs font-medium uppercase text-on-surface-variant">Sin existencias</p>
+              <p class="ui-eyebrow">Sin existencias</p>
               <p class="font-headline mt-2 text-3xl font-bold tabular-nums text-primary">{{ inv.outOfStockCount }}</p>
             </a>
           </li>
           <li class="ui-panel p-5">
-            <p class="text-xs font-medium uppercase text-on-surface-variant">Unidades disponibles</p>
+            <p class="ui-eyebrow">Unidades disponibles</p>
             <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ inv.totalAvailableQuantity }}</p>
           </li>
           <li class="ui-panel p-5">
-            <p class="text-xs font-medium uppercase text-on-surface-variant">Valor en stock</p>
+            <p class="ui-eyebrow">Valor en stock</p>
             <p class="font-headline mt-2 text-3xl font-bold tabular-nums">{{ formatStockValue(inv.totalStockValue) }}</p>
           </li>
         </ul>
@@ -141,7 +141,7 @@
         } @else {
           <div class="responsive-table ui-panel">
             <table class="w-full text-sm">
-              <thead class="ui-panel-muted">
+              <thead class="ui-table-head text-left">
                 <tr>
                   <th class="px-4 py-3 text-left">Folio</th>
                   <th class="px-4 py-3 text-left">Dispositivo</th>

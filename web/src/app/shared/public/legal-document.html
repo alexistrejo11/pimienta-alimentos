@@ -1,0 +1,56 @@
+<div class="mx-auto grid max-w-[80rem] grid-cols-1 gap-12 px-6 py-16 md:px-8 lg:grid-cols-12 lg:py-20">
+  <aside class="lg:col-span-4">
+    <nav
+      class="rounded-2xl border border-[color-mix(in_srgb,var(--color-outline-variant)_20%,transparent)] bg-surface-container-lowest p-6 lg:sticky lg:top-24"
+      aria-label="Contenido del documento"
+    >
+      <p class="mb-4 font-headline text-xs font-bold uppercase tracking-[0.18em] text-on-surface-variant">Contenido</p>
+      <ol class="flex flex-col gap-1" role="list">
+        @for (section of sections(); track section.id; let i = $index) {
+          <li>
+            <a
+              [routerLink]="path()"
+              [fragment]="section.id"
+              class="flex items-baseline gap-3 rounded-lg px-3 py-2 text-sm text-on-surface-variant transition hover:bg-surface-container-low hover:text-on-surface"
+            >
+              <span class="font-headline text-xs font-bold tabular-nums text-primary">{{ number(i) }}</span>
+              {{ section.title }}
+            </a>
+          </li>
+        }
+      </ol>
+      <a
+        routerLink="/"
+        fragment="contacto"
+        class="mt-6 flex items-center justify-between gap-3 rounded-xl bg-surface-container-low px-4 py-3 text-sm font-semibold text-on-surface transition hover:bg-surface-container"
+      >
+        ¿Tiene dudas? Contáctenos
+        <span class="material-symbols-outlined text-lg text-primary" aria-hidden="true">arrow_forward</span>
+      </a>
+    </nav>
+  </aside>
+
+  <article class="flex flex-col gap-12 lg:col-span-8">
+    @for (section of sections(); track section.id; let i = $index) {
+      <section [id]="section.id" class="scroll-mt-28" [attr.aria-labelledby]="section.id + '-title'">
+        <p class="font-headline text-xs font-bold tabular-nums tracking-[0.18em] text-primary">{{ number(i) }}</p>
+        <h2 [id]="section.id + '-title'" class="mt-2 font-display text-2xl font-semibold tracking-tight md:text-3xl">
+          {{ section.title }}
+        </h2>
+        @for (paragraph of section.paragraphs ?? []; track paragraph) {
+          <p class="mt-4 max-w-prose leading-relaxed text-on-surface-variant">{{ paragraph }}</p>
+        }
+        @if (section.bullets?.length) {
+          <ul class="mt-4 flex max-w-prose flex-col gap-3" role="list">
+            @for (bullet of section.bullets; track bullet) {
+              <li class="flex items-start gap-3 leading-relaxed text-on-surface-variant">
+                <span class="material-symbols-outlined mt-0.5 text-lg text-accent" aria-hidden="true">check_circle</span>
+                {{ bullet }}
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  </article>
+</div>

@@ -1,11 +1,11 @@
 {
   "name": "frontend",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "start:env": "node --env-file=.env node_modules/@angular/cli/bin/ng.js serve",
-    "build": "ng build",
+    "build": "ng build && node scripts/write-runtime-config.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "e2e": "playwright test",

@@ -2,9 +2,13 @@
 #
 # Flow:
 #   1) test     — unit tests + production build (PRs and main).
-#   2) build    — native amd64 + arm64 Docker images (no QEMU).
-#   3) publish  — multi-arch :latest / :sha tags on GHCR.
-#   4) deploy   — SSH to the VPS → pull, recreate container, prune unused.
+#   2) build    — native amd64 + arm64 Docker images (only when WEB_DEPLOY_TARGET == 'vps').
+#   3) publish  — multi-arch :latest / :sha tags on GHCR (only when WEB_DEPLOY_TARGET == 'vps').
+#   4) deploy   — SSH to the VPS → pull, recreate container, prune unused (only when WEB_DEPLOY_TARGET == 'vps').
+#
+# Required GitHub repository variable (Settings → Secrets and variables → Actions → Variables):
+#   WEB_DEPLOY_TARGET  — 'vps' (Docker/GHCR + SSH deploy), 'amplify', or 'none' (default: skips Docker/SSH).
+#                        When hosted on AWS Amplify, Amplify builds & deploys automatically on push to main.
 #
 # Required GitHub secrets:
 #   SSH_HOST           — VPS address (IP or hostname)
@@ -73,7 +77,7 @@ jobs:
   # ---------------------------------------------------------------------------
   build:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.WEB_DEPLOY_TARGET == 'vps'
     strategy:
       fail-fast: true
       matrix:
@@ -134,7 +138,7 @@ jobs:
   # ---------------------------------------------------------------------------
   publish:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.WEB_DEPLOY_TARGET == 'vps'
     runs-on: ubuntu-latest
     steps:
       - name: Lowercase image name
@@ -173,7 +177,7 @@ jobs:
   # ---------------------------------------------------------------------------
   deploy:
     needs: publish
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.WEB_DEPLOY_TARGET == 'vps'
     runs-on: ubuntu-latest
     steps:
       - name: Configure SSH Key

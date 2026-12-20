@@ -2,30 +2,17 @@ package io.github.alexistrejo.pimienta.pos.ui.catalog
 import io.github.alexistrejo.pimienta.pos.ui.common.*
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -34,8 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,50 +29,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashCountAttemptEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashWithdrawalEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.DeviceEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.app.PosApplication
-import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
-import io.github.alexistrejo.pimienta.pos.data.sync.ProvisioningRepository
+import io.github.alexistrejo.pimienta.pos.domain.Product
 import io.github.alexistrejo.pimienta.pos.hardware.PosScannerRegistry
-import io.github.alexistrejo.pimienta.pos.data.sync.planProductEdit
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.runForegroundSync
-import io.github.alexistrejo.pimienta.pos.data.update.ApkInstallOutcome
-import io.github.alexistrejo.pimienta.pos.data.update.PosAppUpdater
-import io.github.alexistrejo.pimienta.pos.data.update.ReleaseCheckOutcome
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SaleEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
-import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
 import io.github.alexistrejo.pimienta.pos.domain.Money
-import io.github.alexistrejo.pimienta.pos.domain.PosRepository
-import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseBreakdown
-import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseCalculator
 import io.github.alexistrejo.pimienta.pos.domain.sortedCategoryNames
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import io.github.alexistrejo.pimienta.pos.presentation.ManagerHolder
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 // Lists the local catalog so a manager can find a product and open its editor.
 @Composable
-internal fun ProductsPanel(products: List<ProductEntity>, repository: PosRepository, modifier: Modifier) {
+internal fun ProductsPanel(products: List<Product>, holder: ManagerHolder, modifier: Modifier) {
     var category by rememberSaveable { mutableStateOf("Todos") }
     var search by rememberSaveable { mutableStateOf("") }
     var editingProductId by rememberSaveable { mutableStateOf<String?>(null) }
+    val ui by holder.state.collectAsState()
 
     // Observes live catalog changes from Room so updates and creations reflect instantly without reloading the screen.
-    val liveProducts by remember(repository, products) {
-        repository.observeProducts()
+    val liveProducts by remember(holder, products) {
+        holder.products
     }.collectAsState(initial = products)
 
     // Listens to hardware barcode scanner reads to populate the search field automatically.
@@ -107,13 +68,12 @@ internal fun ProductsPanel(products: List<ProductEntity>, repository: PosReposit
     var creatingProduct by rememberSaveable { mutableStateOf(false) }
     var busy by rememberSaveable { mutableStateOf(false) }
     var createBusy by rememberSaveable { mutableStateOf(false) }
-    var syncBusy by remember { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var createError by rememberSaveable { mutableStateOf<String?>(null) }
-    var syncMessage by remember { mutableStateOf<String?>(null) }
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val sandbox = repository.mode() != RuntimeMode.PRODUCTION
+    val sandbox = ui.training
+    val syncBusy = ui.productSyncBusy
+    val syncMessage = ui.productSyncMessage
     val (searchInteraction, forceSearchKeyboard) = rememberForceSoftKeyboardInteractionSource()
     val categories = remember(liveProducts) { listOf("Todos") + sortedCategoryNames(liveProducts.map { it.saleCategory }) }
     val filtered = remember(liveProducts, category, search) {
@@ -145,19 +105,7 @@ internal fun ProductsPanel(products: List<ProductEntity>, repository: PosReposit
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     PosButton(
                         label = if (syncBusy) "Sincronizando…" else "Sincronizar",
-                        click = {
-                            if (sandbox) {
-                                syncMessage = "Capacitación: catálogo local."
-                            } else {
-                                syncBusy = true
-                                syncMessage = "Sincronizando con servidor…"
-                                scope.launch {
-                                    val msg = withContext(Dispatchers.IO) { runForegroundSync(context) }
-                                    syncBusy = false
-                                    syncMessage = if (msg == "Sincronización completada.") "✓ Sincronización completada." else msg
-                                }
-                            }
-                        },
+                        click = holder::syncProducts,
                         enabled = !syncBusy,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     )
@@ -234,34 +182,9 @@ internal fun ProductsPanel(products: List<ProductEntity>, repository: PosReposit
                 createBusy = true
                 createError = null
                 scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        if (sandbox) {
-                            repository.createTrainingProduct(name, cents, cat, barcode, controlled)
-                        } else {
-                            val app = context.applicationContext as PosApplication
-                            ProvisioningRepository(context, app.databaseProvider).createProduct(
-                                name = name,
-                                salePriceCentavos = cents,
-                                saleCategory = cat,
-                                barcode = barcode,
-                                createdByOperatorId = null,
-                                controlledStock = controlled,
-                            )
-                        }
-                    }
+                    val failure = holder.createProduct(name, cat, cents, barcode, controlled)
                     createBusy = false
-                    result.fold(
-                        onSuccess = {
-                            creatingProduct = false
-                        },
-                        onFailure = {
-                            createError = if (sandbox) {
-                                it.message ?: "No se pudo guardar el producto."
-                            } else {
-                                PosApiUserMessages.from(it)
-                            }
-                        },
-                    )
+                    if (failure == null) creatingProduct = false else createError = failure
                 }
             },
         )
@@ -289,39 +212,12 @@ internal fun ProductsPanel(products: List<ProductEntity>, repository: PosReposit
             error = error,
             onDismiss = { if (!busy) editingProductId = null },
             onSubmit = { name, category, cents, controlled, barcode ->
-                val plan = planProductEdit(
-                    product.name,
-                    Money.fromCatalog(product.price),
-                    product.stockPolicy == "CONTROLLED",
-                    product.barcode,
-                    product.sku,
-                    name,
-                    cents,
-                    controlled,
-                    barcode,
-                    product.saleCategory,
-                    category,
-                )
-                if (!plan.rename && !plan.offer) {
-                    editingProductId = null
-                    return@EditPosProductDialog
-                }
                 busy = true
                 error = null
                 scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        if (sandbox) {
-                            repository.updateTrainingProduct(product, name, cents, controlled, barcode, category)
-                        } else {
-                            val app = context.applicationContext as PosApplication
-                            ProvisioningRepository(context, app.databaseProvider).updateProduct(product, name, cents, controlled, barcode, category)
-                        }
-                    }
+                    val failure = holder.updateProduct(product, name, category, cents, controlled, barcode)
                     busy = false
-                    result.fold(
-                        onSuccess = { editingProductId = null },
-                        onFailure = { error = it.message ?: "No se pudo guardar el producto." },
-                    )
+                    if (failure == null) editingProductId = null else error = failure
                 }
             },
         )
@@ -330,7 +226,7 @@ internal fun ProductsPanel(products: List<ProductEntity>, repository: PosReposit
 
 // One catalog row: name, price, stock flag, and the edit action.
 @Composable
-private fun ProductEditRow(product: ProductEntity, onEdit: () -> Unit) {
+private fun ProductEditRow(product: Product, onEdit: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

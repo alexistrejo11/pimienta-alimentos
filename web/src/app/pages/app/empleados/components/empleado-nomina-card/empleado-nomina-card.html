@@ -5,42 +5,42 @@
   <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Salario semanal</dt>
+      <dt class="ui-eyebrow">Salario semanal</dt>
       <dd class="font-headline mt-1 text-lg font-bold text-on-surface">{{ formatMXN(empleado().salaryPerWeek) }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Bonos</dt>
+      <dt class="ui-eyebrow">Bonos</dt>
       <dd class="mt-1 text-on-surface">{{ formatMXN(empleado().bonuses) }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Vales de despensa</dt>
+      <dt class="ui-eyebrow">Vales de despensa</dt>
       <dd class="mt-1 text-on-surface">{{ formatMXN(empleado().foodVouchers) }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Factor de integración</dt>
+      <dt class="ui-eyebrow">Factor de integración</dt>
       <dd class="mt-1 font-mono text-on-surface">{{ empleado().integrationFactor }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Tipo de trabajador IMSS</dt>
+      <dt class="ui-eyebrow">Tipo de trabajador IMSS</dt>
       <dd class="mt-1 text-on-surface">{{ tipoTrabajadorImss }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Tipo de salario IMSS</dt>
+      <dt class="ui-eyebrow">Tipo de salario IMSS</dt>
       <dd class="mt-1 text-on-surface">{{ tipoSalarioImss }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Días de aguinaldo</dt>
+      <dt class="ui-eyebrow">Días de aguinaldo</dt>
       <dd class="mt-1 text-on-surface">{{ empleado().christmasBonusDays }} días</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Días de vacaciones</dt>
+      <dt class="ui-eyebrow">Días de vacaciones</dt>
       <dd class="mt-1 text-on-surface">{{ empleado().vacationDays }} días ({{ empleado().vacationPremiumPercent }}% prima)</dd>
     </div>
 

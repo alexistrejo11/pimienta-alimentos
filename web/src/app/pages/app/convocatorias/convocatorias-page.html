@@ -20,7 +20,7 @@
       >
       <select
         id="opp-status-filter"
-        class="mt-1 rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25"
+        class="ui-input mt-1"
         [value]="statusFilter()"
         (change)="onStatusChange($any($event.target).value)"
       >
@@ -32,7 +32,7 @@
     </div>
     <button
       type="button"
-      class="inline-flex items-center gap-2 rounded-lg bg-[var(--color-primary)] px-4 py-2.5 text-sm font-bold text-[var(--color-on-primary)] shadow transition hover:opacity-95"
+      class="ui-btn ui-btn-primary gap-2"
       (click)="toggleCreate()"
       [attr.aria-expanded]="showCreate()"
     >
@@ -43,7 +43,7 @@
 
   @if (showCreate()) {
     <section
-      class="ui-panel p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:border-stone-800 dark:bg-stone-950"
+      class="ui-panel p-6"
       aria-labelledby="convocatoria-nueva-titulo"
     >
       <h2 id="convocatoria-nueva-titulo" class="font-headline text-lg font-bold text-on-surface">
@@ -56,7 +56,7 @@
 
       @if (formError(); as fe) {
         <p
-          class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+          class="ui-alert-danger mt-4 px-3 py-2 text-sm"
           role="alert"
         >
           {{ fe }}
@@ -73,7 +73,7 @@
           <select
             id="c-org"
             formControlName="organizationId"
-            class="mt-1 w-full rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25"
+            class="ui-input mt-1 w-full"
           >
             <option [ngValue]="null">— Crear nueva abajo —</option>
             @for (org of orgOptions(); track org.id) {
@@ -95,7 +95,7 @@
               id="c-new-org"
               type="text"
               formControlName="newOrgName"
-              class="mt-1 w-full rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25"
+              class="ui-input mt-1 w-full"
               placeholder="Solo si no elegiste una"
             />
           </div>
@@ -108,7 +108,7 @@
             <select
               id="c-new-kind"
               formControlName="newOrgKind"
-              class="mt-1 w-full rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25"
+              class="ui-input mt-1 w-full"
             >
               @for (k of kinds; track k) {
                 <option [ngValue]="k">{{ organizationKindLabel(k) }}</option>
@@ -127,7 +127,7 @@
             id="c-title"
             type="text"
             formControlName="title"
-            class="mt-1 w-full rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25"
+            class="ui-input mt-1 w-full"
           />
         </div>
 
@@ -141,7 +141,7 @@
             id="c-ref"
             type="text"
             formControlName="externalReference"
-            class="mt-1 w-full rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25"
+            class="ui-input mt-1 w-full"
           />
         </div>
         <div>
@@ -154,7 +154,7 @@
             id="c-url"
             type="url"
             formControlName="sourceUrl"
-            class="mt-1 w-full rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25"
+            class="ui-input mt-1 w-full"
           />
         </div>
         <div>
@@ -167,7 +167,7 @@
             id="c-pub"
             type="date"
             formControlName="publishedOn"
-            class="mt-1 w-full rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25"
+            class="ui-input mt-1 w-full"
           />
         </div>
         <div>
@@ -180,7 +180,7 @@
             id="c-deadline"
             type="date"
             formControlName="submissionDeadline"
-            class="mt-1 w-full rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25"
+            class="ui-input mt-1 w-full"
           />
         </div>
         <div class="md:col-span-2">
@@ -193,14 +193,14 @@
             id="c-notes"
             rows="2"
             formControlName="notes"
-            class="mt-1 w-full rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/25"
+            class="ui-input mt-1 w-full"
           ></textarea>
         </div>
 
         <div class="md:col-span-2 flex flex-wrap gap-3">
           <button
             type="submit"
-            class="rounded-lg bg-[var(--color-primary)] px-4 py-2.5 text-sm font-bold text-[var(--color-on-primary)] disabled:opacity-60"
+            class="ui-btn ui-btn-primary"
             [disabled]="saving()"
           >
             {{ saving() ? 'Guardando…' : 'Crear convocatoria' }}
@@ -224,7 +224,7 @@
     } @else {
       <div class="overflow-x-auto rounded-xl bg-surface-container-lowest shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
         <table class="min-w-full text-left text-sm">
-          <thead class="bg-surface-container text-xs uppercase tracking-wide text-on-surface-variant">
+          <thead class="ui-table-head text-left">
             <tr>
               <th class="px-4 py-3 font-semibold">Título</th>
               <th class="px-4 py-3 font-semibold">Organización</th>

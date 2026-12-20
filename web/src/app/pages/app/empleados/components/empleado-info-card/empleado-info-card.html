@@ -6,7 +6,7 @@
     <img
       [src]="empleado().photoUrl"
       [alt]="empleado().firstName + ' ' + empleado().lastName"
-      class="h-16 w-16 rounded-full border-2 border-stone-200 object-cover shadow-sm dark:border-stone-700"
+      class="h-16 w-16 rounded-full border-2 border-outline-variant/30 object-cover shadow-sm"
       width="64"
       height="64"
       (error)="onPhotoError($event)"
@@ -23,57 +23,57 @@
   <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Nombre</dt>
+      <dt class="ui-eyebrow">Nombre</dt>
       <dd class="mt-1 font-semibold text-on-surface">{{ empleado().firstName }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Apellido</dt>
+      <dt class="ui-eyebrow">Apellido</dt>
       <dd class="mt-1 font-semibold text-on-surface">{{ empleado().lastName }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Correo electrónico</dt>
+      <dt class="ui-eyebrow">Correo electrónico</dt>
       <dd class="mt-1 text-on-surface">{{ empleado().email }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Teléfono</dt>
+      <dt class="ui-eyebrow">Teléfono</dt>
       <dd class="mt-1 text-on-surface">{{ empleado().phone || '—' }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Fecha de nacimiento</dt>
+      <dt class="ui-eyebrow">Fecha de nacimiento</dt>
       <dd class="mt-1 text-on-surface">{{ empleado().birthDate || '—' }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Nacionalidad</dt>
+      <dt class="ui-eyebrow">Nacionalidad</dt>
       <dd class="mt-1 text-on-surface">{{ empleado().nationality || '—' }}</dd>
     </div>
 
     <div class="sm:col-span-2">
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Dirección</dt>
+      <dt class="ui-eyebrow">Dirección</dt>
       <dd class="mt-1 text-on-surface">{{ empleado().address || '—' }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">RFC</dt>
+      <dt class="ui-eyebrow">RFC</dt>
       <dd class="mt-1 font-mono text-on-surface">{{ empleado().rfc || '—' }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">CURP</dt>
+      <dt class="ui-eyebrow">CURP</dt>
       <dd class="mt-1 font-mono text-on-surface">{{ empleado().curp || '—' }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">NSS (IMSS)</dt>
+      <dt class="ui-eyebrow">NSS (IMSS)</dt>
       <dd class="mt-1 font-mono text-on-surface">{{ empleado().nss || '—' }}</dd>
     </div>
 
     <div>
-      <dt class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">CLABE bancaria</dt>
+      <dt class="ui-eyebrow">CLABE bancaria</dt>
       <dd class="mt-1 font-mono text-on-surface">{{ empleado().clabe || '—' }}</dd>
     </div>
 

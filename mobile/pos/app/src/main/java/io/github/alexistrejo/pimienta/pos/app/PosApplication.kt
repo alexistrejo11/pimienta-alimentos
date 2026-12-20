@@ -2,14 +2,15 @@ package io.github.alexistrejo.pimienta.pos.app
 
 import android.app.Application
 import android.content.Context
+import io.github.alexistrejo.pimienta.pos.data.local.LocalSettings
 import io.github.alexistrejo.pimienta.pos.data.local.PosDatabase
 import io.github.alexistrejo.pimienta.pos.data.local.PosDatabaseProvider
+import io.github.alexistrejo.pimienta.pos.data.local.PosLocalPreferences
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.data.seed.TrainingBootstrapImporter
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceCredentials
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceSession
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
+import io.github.alexistrejo.pimienta.pos.data.sync.TaskScheduler
 import kotlinx.coroutines.CompletableDeferred
 import java.util.concurrent.Executors
 
@@ -24,6 +25,12 @@ class PosApplication : Application() {
     // One device API session per process, shared by the UI, the sync pipeline, and workers.
     val deviceSession: DeviceSession by lazy { DeviceSession(DeviceCredentials(this)) }
 
+    // Device-local operational toggles backed by SharedPreferences on Android.
+    val localSettings: LocalSettings by lazy { PosLocalPreferences(this) }
+
+    // Platform background scheduler for sync and print draining.
+    val taskScheduler: TaskScheduler by lazy { AndroidTaskScheduler(this) }
+
     // Signals when a cold-start training wipe/import has finished (or is not needed).
     private val trainingReady = CompletableDeferred<Unit>()
 
@@ -32,13 +39,13 @@ class PosApplication : Application() {
         databaseProvider = PosDatabaseProvider(this)
         when (databaseProvider.modes.mode()) {
             RuntimeMode.SANDBOX -> {
-                SyncWorker.cancel(this)
-                PrintWorker.cancel(this)
+                taskScheduler.cancelSync()
+                taskScheduler.cancelPrint()
                 // Room cannot run on the main thread; bootstrap off-UI then open printers.
                 Executors.newSingleThreadExecutor().execute {
                     try {
                         ensureTrainingScratchInitialized()
-                        PrintWorker.enqueue(this)
+                        taskScheduler.enqueuePrint()
                     } finally {
                         trainingReady.complete(Unit)
                     }
@@ -46,8 +53,8 @@ class PosApplication : Application() {
             }
             RuntimeMode.PRODUCTION -> {
                 trainingReady.complete(Unit)
-                SyncWorker.enqueue(this)
-                PrintWorker.enqueue(this)
+                taskScheduler.enqueueSync()
+                taskScheduler.enqueuePrint()
             }
         }
     }
@@ -61,26 +68,26 @@ class PosApplication : Application() {
 
     fun enterTrainingMode() {
         databaseProvider.modes.setMode(RuntimeMode.SANDBOX)
-        SyncWorker.cancel(this)
-        PrintWorker.cancel(this)
+        taskScheduler.cancelSync()
+        taskScheduler.cancelPrint()
         resetTrainingScratch()
-        PrintWorker.enqueue(this)
+        taskScheduler.enqueuePrint()
         if (!trainingReady.isCompleted) trainingReady.complete(Unit)
     }
 
     fun exitTrainingMode() {
         databaseProvider.modes.setMode(RuntimeMode.PRODUCTION)
-        PrintWorker.cancel(this)
+        taskScheduler.cancelPrint()
         wipeTrainingScratch()
-        SyncWorker.enqueue(this)
-        PrintWorker.enqueue(this)
+        taskScheduler.enqueueSync()
+        taskScheduler.enqueuePrint()
     }
 
     fun resetTrainingPlayground() {
         if (databaseProvider.modes.mode() != RuntimeMode.SANDBOX) return
-        PrintWorker.cancel(this)
+        taskScheduler.cancelPrint()
         resetTrainingScratch()
-        PrintWorker.enqueue(this)
+        taskScheduler.enqueuePrint()
     }
 
     private fun ensureTrainingScratchInitialized() {
@@ -117,6 +124,10 @@ fun Context.posDatabaseProvider(): PosDatabaseProvider =
         ?: synchronized(fallbackLock) {
             fallbackProvider ?: PosDatabaseProvider(applicationContext).also { fallbackProvider = it }
         }
+
+/** Returns the process-wide task scheduler for sync and print draining. */
+fun Context.taskScheduler(): TaskScheduler =
+    (applicationContext as? PosApplication)?.taskScheduler ?: AndroidTaskScheduler(applicationContext)
 
 private var fallbackSession: DeviceSession? = null
 

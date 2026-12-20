@@ -1,6 +1,6 @@
 <section class="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
   <div>
-    <h1 class="font-headline text-3xl font-extrabold text-on-surface">Usuarios</h1>
+    <h1 class="font-headline text-2xl font-extrabold tracking-tight text-on-surface">Usuarios</h1>
     <p class="mt-1 text-on-surface-variant">Aprobación, estado, roles y acceso por sede.</p>
   </div>
   <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -10,17 +10,17 @@
     <div class="ui-panel p-4"><p class="text-xs uppercase text-on-surface-variant">Bloqueados</p><p class="text-3xl font-bold">{{ statistics().bannedUsers }}</p></div>
   </div>
   @if (error(); as err) {
-    <div role="alert" class="rounded-lg bg-red-50 p-4 text-red-900">{{ err.message }}</div>
+    <div role="alert" class="ui-alert-danger p-4">{{ err.message }}</div>
   }
   @if (roleWarning(); as warn) {
-    <div role="status" class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">{{ warn }}</div>
+    <div role="status" class="ui-alert-warning p-4 text-sm">{{ warn }}</div>
   }
   @if (loading()) {
     <div class="ui-panel p-8 text-center text-on-surface-variant">Cargando usuarios...</div>
   } @else {
     <div class="ui-panel overflow-x-auto">
       <table class="w-full min-w-[1000px] text-sm">
-        <thead class="border-b border-outline-variant/20 text-left text-on-surface-variant">
+        <thead class="ui-table-head text-left">
           <tr>
             <th class="p-4">Usuario</th>
             <th class="p-4">Estado</th>
@@ -93,7 +93,7 @@
               <td class="p-4">
                 <div class="flex flex-wrap gap-2">
                   @if (user.accountStatus === 'PENDING_APPROVAL') {
-                    <button class="rounded bg-primary px-3 py-2 font-bold text-on-primary" (click)="approve(user)">
+                    <button class="ui-btn ui-btn-primary" (click)="approve(user)">
                       Aprobar
                     </button>
                   }

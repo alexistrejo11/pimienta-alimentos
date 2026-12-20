@@ -12,7 +12,7 @@ public record FileAssetResponse(
     @Schema(description = "Owning module (RESOURCE only).", example = "inventory") String module,
     @Schema(description = "Entity type tag (RESOURCE only).", example = "inventory-item") String entityType,
     @Schema(description = "Entity id (RESOURCE only).", example = "42") Long entityId,
-    @Schema(description = "S3 object key.", example = "pimienta/sources/templates/invoice_template_1716916800000_3742.xlsx")
+    @Schema(description = "S3 object key.", example = "app/files/templates/invoice_template_1716916800000_3742.xlsx")
         String s3Key,
     @Schema(description = "Original filename.", example = "invoice_template.xlsx") String originalName,
     @Schema(description = "MIME type.", example = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

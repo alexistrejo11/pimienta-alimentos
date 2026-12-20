@@ -12,7 +12,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexistrejo.pimienta.pos.data.local.PosDatabaseProvider
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
+import io.github.alexistrejo.pimienta.pos.data.local.toDomain
+import io.github.alexistrejo.pimienta.pos.domain.Product
 import io.github.alexistrejo.pimienta.pos.data.local.entity.SiteEntity
 import io.github.alexistrejo.pimienta.pos.data.sync.ChangeOp
 import io.github.alexistrejo.pimienta.pos.data.sync.ChangesResponse
@@ -67,7 +68,7 @@ class CatalogSyncDeltaComposeTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = provider.database(RuntimeMode.PRODUCTION)
         val provisioning = ProvisioningRepository(context, provider)
-        var liveProducts by mutableStateOf<List<ProductEntity>>(emptyList())
+        var liveProducts by mutableStateOf<List<Product>>(emptyList())
 
         // Initial Compose setup observing catalog state.
         composeRule.setContent {
@@ -111,7 +112,7 @@ class CatalogSyncDeltaComposeTest {
         provisioning.applyChanges(changes1)
 
         // Update Compose state with current Room emission.
-        liveProducts = db.productDao().getAll()
+        liveProducts = db.productDao().getAll().map { it.toDomain() }
         composeRule.waitForIdle()
 
         // Assert first sync is displayed in UI.
@@ -137,7 +138,7 @@ class CatalogSyncDeltaComposeTest {
         provisioning.applyChanges(changes2)
 
         // Update Compose state with updated Room emission.
-        liveProducts = db.productDao().getAll()
+        liveProducts = db.productDao().getAll().map { it.toDomain() }
         composeRule.waitForIdle()
 
         // Assert second sync (updated name & price) is displayed live in UI.

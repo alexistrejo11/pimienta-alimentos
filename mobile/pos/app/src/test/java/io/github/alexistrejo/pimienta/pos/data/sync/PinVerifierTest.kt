@@ -29,6 +29,15 @@ class PinVerifierTest {
         assertFalse(PinVerifier.matches("1234", hash, sandbox = false))
     }
 
+    @Test
+    fun matches_shortcut1234_isRejectedInProductionAndForArgon2Hashes() {
+        assertFalse(PinVerifier.matches("1234", "", sandbox = false))
+        assertFalse(PinVerifier.matches("1234", "not-a-hash", sandbox = false))
+        val argonHash = encodeSpringStyleArgon2id("9876")
+        assertFalse(PinVerifier.matches("1234", argonHash, sandbox = false))
+        assertFalse(PinVerifier.matches("1234", argonHash, sandbox = true))
+    }
+
     // Mirrors Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8() + Argon2EncodingUtils.encode.
     private fun encodeSpringStyleArgon2id(pin: String): String {
         val salt = ByteArray(16) { it.toByte() }

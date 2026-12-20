@@ -58,10 +58,11 @@ import io.github.alexistrejo.pimienta.pos.app.AndroidSessionEnvironment
 import io.github.alexistrejo.pimienta.pos.app.PosApplication
 import io.github.alexistrejo.pimienta.pos.app.SessionCoordinator
 import io.github.alexistrejo.pimienta.pos.app.SessionDestination
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
+import io.github.alexistrejo.pimienta.pos.app.screenPorts
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
+import io.github.alexistrejo.pimienta.pos.domain.Shift
 import io.github.alexistrejo.pimienta.pos.ui.theme.PosTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -69,8 +70,7 @@ import kotlinx.coroutines.withContext
 import androidx.core.content.edit
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
+import io.github.alexistrejo.pimienta.pos.app.taskScheduler
 import io.github.alexistrejo.pimienta.pos.hardware.BarcodeScanner
 import io.github.alexistrejo.pimienta.pos.hardware.FakeBarcodeScanner
 import io.github.alexistrejo.pimienta.pos.hardware.HidKeyboardBarcodeScanner
@@ -79,9 +79,6 @@ import io.github.alexistrejo.pimienta.pos.hardware.PosPrinterRegistry
 import io.github.alexistrejo.pimienta.pos.hardware.PosScannerRegistry
 import io.github.alexistrejo.pimienta.pos.hardware.UsbPrintTransport
 import androidx.core.content.ContextCompat
-
-// Identifies the visible panel used by portrait tablets during a draft sale.
-internal enum class PortraitPanel { CATALOG, CART }
 
 // Hosts the offline POS and restores the persisted local state on launch.
 class MainActivity : ComponentActivity() {
@@ -180,14 +177,14 @@ class MainActivity : ComponentActivity() {
                     if (device != null) UsbPrintTransport.markPermissionResolved(device)
                     PosPrinterRegistry.notifyChanged()
                     if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
-                        PrintWorker.enqueue(context)
+                        context.taskScheduler().enqueuePrint()
                     }
                 }
                 UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
                     if (device != null && !UsbPrintTransport.isPrinterCandidate(device)) return
                     PosPrinterRegistry.notifyChanged()
                     UsbPrintTransport.requestPermissionIfNeeded(context, device)
-                    PrintWorker.enqueue(context)
+                    context.taskScheduler().enqueuePrint()
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
                     if (device != null) UsbPrintTransport.markPermissionResolved(device)
@@ -214,7 +211,7 @@ class MainActivity : ComponentActivity() {
                     }
                     val connected = intent.action == BluetoothDevice.ACTION_ACL_CONNECTED
                     PosPrinterRegistry.onBluetoothAcl(context, mac, connected)
-                    if (connected) PrintWorker.enqueueAfterLink(context)
+                    if (connected) context.taskScheduler().enqueuePrintAfterLink()
                 }
             }
         }
@@ -239,7 +236,9 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
     val coordinator = remember { SessionCoordinator(scope, AndroidSessionEnvironment(app)) }
     val state by coordinator.state.collectAsState()
     // Recreated after mode switches so queries hit the newly selected database.
-    val repository = remember(state.mode) { PosRepository(app.databaseProvider, state.mode) }
+    val repository = remember(state.mode) { PosRepository(app.databaseProvider, state.mode, app.localSettings) }
+    // Screens get narrow ports and build their own holders; none of them sees the repository.
+    val ports = remember(repository) { app.screenPorts(repository) }
     var standaloneManagerId by rememberSaveable { mutableStateOf<String?>(null) }
     val standaloneManager = remember(standaloneManagerId, state.users) { state.users.firstOrNull { it.id == standaloneManagerId } }
     var managerAccessOpen by rememberSaveable { mutableStateOf(false) }
@@ -250,7 +249,8 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
     if (managerAccessOpen) {
         ManagerAccess(
             users = state.users,
-            repository = repository,
+            verifyPin = ports.pinCheck,
+            training = ports.training,
             onDismiss = { managerAccessOpen = false },
             onAuthorized = { authed ->
                 managerAccessOpen = false
@@ -297,7 +297,7 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
                     users = state.users,
                     products = state.products,
                     pendingEvents = state.pendingEventsCount,
-                    repository = repository,
+                    ports = ports,
                     dark = dark,
                     onTheme = onTheme,
                     onReturnToSale = { standaloneManagerId = null },
@@ -308,7 +308,7 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
                 )
             } else if (devicesOpen) {
                 DevicesScreen(
-                    repository = repository,
+                    ports = ports,
                     onReturn = { devicesOpen = false },
                     returnLabel = if (state.shift != null) "Volver a caja" else "Volver",
                 )
@@ -338,7 +338,7 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
                         message = coordinator::showNotice,
                     )
                     is SessionDestination.Sale -> Sale(
-                        repository = repository,
+                        ports = ports,
                         shift = destination.shift,
                         cashier = state.users.firstOrNull { it.id == destination.shift.cashierId }?.displayName ?: "Cajero",
                         users = state.users,
@@ -392,7 +392,7 @@ private fun Loading(
 }
 
 // Determines which users can be assigned a shift based on the authenticated authorizer's role.
-internal fun allowedShiftAssignees(authorizer: LocalUserEntity, users: List<LocalUserEntity>): List<LocalUserEntity> {
+internal fun allowedShiftAssignees(authorizer: LocalUser, users: List<LocalUser>): List<LocalUser> {
     val activeUsers = users.filter { it.active }
     return if (authorizer.isAdmin) {
         // Admin can assign the shift to any active profile.
@@ -463,11 +463,11 @@ private fun ShiftOpeningStepHeader(currentStage: AccessStage) {
 // Handles authorization and shift assignment workflow before opening a local shift.
 @Composable
 internal fun Access(
-    users: List<LocalUserEntity>,
+    users: List<LocalUser>,
     repository: PosRepository,
     notice: String?,
     mode: RuntimeMode,
-    opened: (ShiftEntity) -> Unit,
+    opened: (Shift) -> Unit,
     message: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -715,7 +715,7 @@ internal fun Access(
                                     }
                                     busy = false
                                     result.onSuccess { shift ->
-                                        SyncWorker.enqueue(context)
+                                        context.taskScheduler().enqueueSync()
                                         opened(shift)
                                     }.onFailure { ex ->
                                         val err = ex.message ?: "No se pudo abrir el turno."

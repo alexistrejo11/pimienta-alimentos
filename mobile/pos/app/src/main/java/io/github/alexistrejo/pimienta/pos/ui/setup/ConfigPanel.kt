@@ -4,30 +4,20 @@ import io.github.alexistrejo.pimienta.pos.ui.devices.*
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,8 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,52 +35,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashCountAttemptEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashWithdrawalEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.DeviceEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.app.PosApplication
-import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
 import io.github.alexistrejo.pimienta.pos.data.sync.DEVICE_NAME_INVALID_MESSAGE
 import io.github.alexistrejo.pimienta.pos.data.sync.DEVICE_NAME_MAX_LENGTH
 import io.github.alexistrejo.pimienta.pos.data.sync.DEVICE_NAME_PENDING_MESSAGE
 import io.github.alexistrejo.pimienta.pos.data.sync.DEVICE_NAME_UPDATED_MESSAGE
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceRenameResult
-import io.github.alexistrejo.pimienta.pos.data.sync.ProvisioningRepository
 import io.github.alexistrejo.pimienta.pos.data.sync.normalizeDeviceName
-import io.github.alexistrejo.pimienta.pos.hardware.PosScannerRegistry
-import io.github.alexistrejo.pimienta.pos.data.sync.planProductEdit
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.runForegroundSync
-import io.github.alexistrejo.pimienta.pos.data.update.ApkInstallOutcome
-import io.github.alexistrejo.pimienta.pos.data.update.PosAppUpdater
-import io.github.alexistrejo.pimienta.pos.data.update.ReleaseCheckOutcome
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SaleEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
-import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
 import io.github.alexistrejo.pimienta.pos.domain.Money
-import io.github.alexistrejo.pimienta.pos.domain.PosRepository
-import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseBreakdown
-import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseCalculator
-import io.github.alexistrejo.pimienta.pos.domain.sortedCategoryNames
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import io.github.alexistrejo.pimienta.pos.presentation.ScreenPorts
+import io.github.alexistrejo.pimienta.pos.presentation.SetupHolder
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 // Local tablet toggles and display settings that do not come from server policy sync.
 @Composable
 internal fun ConfigPanel(
-    repository: PosRepository,
+    ports: ScreenPorts,
     modifier: Modifier = Modifier,
     dark: Boolean = true,
     onTheme: (Boolean) -> Unit = {},
@@ -100,29 +60,20 @@ internal fun ConfigPanel(
     showMoneyPrivacy: Boolean = false,
     onToggleMoneyPrivacy: () -> Unit = {},
 ) {
-    var kitchenTicketFilter by remember { mutableStateOf(repository.kitchenTicketPrintFilterEnabled()) }
-    var uppercaseNames by remember { mutableStateOf(repository.salesCardNamesUppercase()) }
-    var showSku by remember { mutableStateOf(repository.salesCardShowSku()) }
-    var highSaleThreshold by remember { mutableStateOf<Long?>(null) }
-    var highChangeThreshold by remember { mutableStateOf<Long?>(null) }
-    var policyLoaded by remember { mutableStateOf(false) }
+    val holder = remember(ports) { SetupHolder(ports.setup, ports.remote, ports.io) }
+    val ui by holder.state.collectAsState()
+    val kitchenTicketFilter = ui.kitchenTicketFilter
+    val uppercaseNames = ui.uppercaseNames
+    val showSku = ui.showSku
     var devicesOpen by rememberSaveable { mutableStateOf(false) }
 
-    // Reads the cached site policy off the main thread (Room).
-    LaunchedEffect(repository) {
-        val (sale, change) = withContext(Dispatchers.IO) {
-            repository.highSaleWarningCentavos() to repository.highChangeWarningCentavos()
-        }
-        highSaleThreshold = sale
-        highChangeThreshold = change
-        policyLoaded = true
-    }
+    LaunchedEffect(holder) { holder.loadThresholds() }
 
     // Reuses the cashier's full-screen device panel; cashiers still open it without PIN from the sale bar.
     if (devicesOpen) {
         Box(modifier) {
             DevicesScreen(
-                repository = repository,
+                ports = ports,
                 onReturn = { devicesOpen = false },
                 returnLabel = "Volver a Configuración",
             )
@@ -143,7 +94,7 @@ internal fun ConfigPanel(
                 "Cada ajuste indica si aplica solo a esta tablet o si es una política de la sede que se cambia en la web.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            DeviceNameSettings(repository)
+            DeviceNameSettings(holder)
             SettingsBlock("Apariencia") {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -194,17 +145,11 @@ internal fun ConfigPanel(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            kitchenTicketFilter = !kitchenTicketFilter
-                            repository.setKitchenTicketPrintFilterEnabled(kitchenTicketFilter)
-                        },
+                        .clickable { holder.setKitchenTicketFilter(!kitchenTicketFilter) },
                 ) {
                     Checkbox(
                         checked = kitchenTicketFilter,
-                        onCheckedChange = { checked ->
-                            kitchenTicketFilter = checked
-                            repository.setKitchenTicketPrintFilterEnabled(checked)
-                        },
+                        onCheckedChange = holder::setKitchenTicketFilter,
                     )
                     Spacer(Modifier.width(6.dp))
                     Column {
@@ -241,17 +186,11 @@ internal fun ConfigPanel(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            showSku = !showSku
-                            repository.setSalesCardShowSku(showSku)
-                        },
+                        .clickable { holder.setShowSku(!showSku) },
                 ) {
                     Checkbox(
                         checked = showSku,
-                        onCheckedChange = { checked ->
-                            showSku = checked
-                            repository.setSalesCardShowSku(checked)
-                        },
+                        onCheckedChange = holder::setShowSku,
                     )
                     Spacer(Modifier.width(6.dp))
                     Column {
@@ -268,17 +207,11 @@ internal fun ConfigPanel(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            uppercaseNames = !uppercaseNames
-                            repository.setSalesCardNamesUppercase(uppercaseNames)
-                        },
+                        .clickable { holder.setUppercaseNames(!uppercaseNames) },
                 ) {
                     Checkbox(
                         checked = uppercaseNames,
-                        onCheckedChange = { checked ->
-                            uppercaseNames = checked
-                            repository.setSalesCardNamesUppercase(checked)
-                        },
+                        onCheckedChange = holder::setUppercaseNames,
                     )
                     Spacer(Modifier.width(6.dp))
                     Column {
@@ -291,9 +224,9 @@ internal fun ConfigPanel(
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                SitePolicyThreshold("Advertencia de venta alta", highSaleThreshold, policyLoaded)
+                SitePolicyThreshold("Advertencia de venta alta", ui.highSaleThreshold, ui.policyLoaded)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-                SitePolicyThreshold("Advertencia de cambio alto", highChangeThreshold, policyLoaded)
+                SitePolicyThreshold("Advertencia de cambio alto", ui.highChangeThreshold, ui.policyLoaded)
             }
         }
     }
@@ -301,12 +234,8 @@ internal fun ConfigPanel(
 
 // Local device name. The screen is already behind the manager PIN, so this only edits the tablet label.
 @Composable
-private fun DeviceNameSettings(repository: PosRepository) {
-    val context = LocalContext.current
+private fun DeviceNameSettings(holder: SetupHolder) {
     val scope = rememberCoroutineScope()
-    val provisioning = remember(context) {
-        ProvisioningRepository(context, (context.applicationContext as PosApplication).databaseProvider)
-    }
     var name by rememberSaveable { mutableStateOf("") }
     var visibleCode by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
@@ -315,15 +244,11 @@ private fun DeviceNameSettings(repository: PosRepository) {
     var loaded by remember { mutableStateOf(false) }
     val (nameInteraction, forceNameKeyboard) = rememberForceSoftKeyboardInteractionSource()
 
-    LaunchedEffect(repository) {
-        val snapshot = withContext(Dispatchers.IO) {
-            val device = repository.device()
-            val pending = provisioning.pendingDeviceName()
-            Triple(pending ?: device?.name.orEmpty(), device?.visibleCode.orEmpty(), pending != null)
-        }
-        name = snapshot.first
-        visibleCode = snapshot.second
-        if (snapshot.third) {
+    LaunchedEffect(holder) {
+        val snapshot = holder.loadDeviceName()
+        name = snapshot.name
+        visibleCode = snapshot.visibleCode
+        if (snapshot.pending) {
             message = DEVICE_NAME_PENDING_MESSAGE
             messageIsError = false
         }
@@ -376,7 +301,7 @@ private fun DeviceNameSettings(repository: PosRepository) {
                     busy = true
                     message = null
                     scope.launch {
-                        val result = withContext(Dispatchers.IO) { provisioning.renameDevice(name) }
+                        val result = holder.renameDevice(name)
                         val saved = normalizeDeviceName(name)
                         busy = false
                         when (result) {

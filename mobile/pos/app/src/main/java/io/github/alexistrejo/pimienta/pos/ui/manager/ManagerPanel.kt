@@ -5,8 +5,6 @@ import io.github.alexistrejo.pimienta.pos.ui.devices.*
 import io.github.alexistrejo.pimienta.pos.ui.setup.*
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,23 +12,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,41 +36,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashCountAttemptEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashWithdrawalEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.DeviceEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.app.PosApplication
-import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
-import io.github.alexistrejo.pimienta.pos.data.sync.ProvisioningRepository
-import io.github.alexistrejo.pimienta.pos.hardware.PosScannerRegistry
-import io.github.alexistrejo.pimienta.pos.data.sync.planProductEdit
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.runForegroundSync
-import io.github.alexistrejo.pimienta.pos.data.update.ApkInstallOutcome
-import io.github.alexistrejo.pimienta.pos.data.update.PosAppUpdater
-import io.github.alexistrejo.pimienta.pos.data.update.ReleaseCheckOutcome
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SaleEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
 import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
-import io.github.alexistrejo.pimienta.pos.domain.Money
-import io.github.alexistrejo.pimienta.pos.domain.PosRepository
-import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseBreakdown
-import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseCalculator
-import io.github.alexistrejo.pimienta.pos.domain.sortedCategoryNames
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
+import io.github.alexistrejo.pimienta.pos.presentation.ManagerHolder
+import io.github.alexistrejo.pimienta.pos.presentation.ScreenPorts
+import io.github.alexistrejo.pimienta.pos.domain.Product
+import io.github.alexistrejo.pimienta.pos.domain.Shift
 
 // Describes the local Manager workspace navigation.
 private enum class ManagerSection(val label: String) {
@@ -97,17 +60,22 @@ private enum class ManagerSection(val label: String) {
 // Renders the Manager workspace with a visual dashboard and local Room-backed sections.
 @Composable
 internal fun ManagerPanel(
-    shift: ShiftEntity? = null,
-    manager: LocalUserEntity,
-    users: List<LocalUserEntity> = emptyList(),
-    products: List<ProductEntity>,
+    shift: Shift? = null,
+    manager: LocalUser,
+    users: List<LocalUser> = emptyList(),
+    products: List<Product>,
     pendingEvents: Int,
-    repository: PosRepository,
+    ports: ScreenPorts,
     dark: Boolean = true,
     onTheme: (Boolean) -> Unit = {},
     onReturnToSale: () -> Unit,
     onShiftClosed: () -> Unit = {}
 ) {
+    val scope = rememberCoroutineScope()
+    val holder = remember(ports, manager.id) {
+        ManagerHolder(manager, ports.manager, ports.remote, ports.scheduler, scope, ports.io)
+    }
+    val ui by holder.state.collectAsState()
     var activeShift by remember { mutableStateOf(shift) }
     LaunchedEffect(shift) {
         if (shift != null) activeShift = shift
@@ -123,16 +91,10 @@ internal fun ManagerPanel(
     }
     var section by rememberSaveable { mutableStateOf(ManagerSection.DASHBOARD) }
 
-    var summary by remember { mutableStateOf<DashboardSummary?>(null) }
     var webCentralMessage by rememberSaveable { mutableStateOf<String?>(null) }
-    var refreshToken by remember { mutableStateOf(0) }
     // Admin can reveal; Gerente always masks resumen money (shoulder-surfing at the register).
-    var adminHideMoney by remember {
-        mutableStateOf(if (manager.isAdmin) repository.managerMoneyHidden() else false)
-    }
-    val moneyHidden = !manager.isAdmin || adminHideMoney
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(effectiveShift?.id, refreshToken) { summary = withContext(Dispatchers.IO) { repository.dailySummary() } }
+    val moneyHidden = !manager.isAdmin || ui.adminHidesMoney
+    LaunchedEffect(holder, effectiveShift?.id) { holder.loadSummary() }
 
     val sectionContent = remember(dark, onTheme) {
         movableContentOf { modifier: Modifier ->
@@ -143,18 +105,15 @@ internal fun ManagerPanel(
                 users = users,
                 products = products,
                 pendingEvents = pendingEvents,
-                summary = summary,
-                repository = repository,
+                summary = ui.summary,
+                ports = ports,
+                holder = holder,
                 dark = dark,
                 onTheme = onTheme,
-                moneyHidden = adminHideMoney,
+                moneyHidden = ui.adminHidesMoney,
                 showMoneyPrivacy = manager.isAdmin,
-                onToggleMoneyPrivacy = {
-                    val next = !adminHideMoney
-                    adminHideMoney = next
-                    repository.setManagerMoneyHidden(next)
-                },
-                refresh = { refreshToken++ },
+                onToggleMoneyPrivacy = holder::toggleMoneyPrivacy,
+                refresh = holder::refreshSummary,
                 onShiftClosed = onShiftClosed,
                 modifier = modifier,
             )
@@ -198,8 +157,8 @@ internal fun ManagerPanel(
 // Keeps return and Web Central shortcuts visible in every section.
 @Composable
 private fun ManagerHeader(
-    shift: ShiftEntity?,
-    manager: LocalUserEntity,
+    shift: Shift?,
+    manager: LocalUser,
     onReturn: () -> Unit,
     onOpenWebCentral: () -> Unit,
 ) {
@@ -265,13 +224,14 @@ private fun ManagerCompactNav(selected: ManagerSection, choose: (ManagerSection)
 @Composable
 private fun ManagerSectionContent(
     section: ManagerSection,
-    shift: ShiftEntity?,
-    manager: LocalUserEntity,
-    users: List<LocalUserEntity>,
-    products: List<ProductEntity>,
+    shift: Shift?,
+    manager: LocalUser,
+    users: List<LocalUser>,
+    products: List<Product>,
     pendingEvents: Int,
     summary: DashboardSummary?,
-    repository: PosRepository,
+    ports: ScreenPorts,
+    holder: ManagerHolder,
     dark: Boolean,
     onTheme: (Boolean) -> Unit,
     moneyHidden: Boolean,
@@ -283,11 +243,11 @@ private fun ManagerSectionContent(
 ) {
     when (section) {
         ManagerSection.DASHBOARD -> DashboardPanel(summary, pendingEvents, modifier)
-        ManagerSection.Z_CLOSE -> if (shift != null) ZClosePanel(shift, manager, users, summary, repository, refresh, onShiftClosed, modifier)
-        ManagerSection.HISTORY -> if (shift != null) HistoryPanel(shift, manager, repository, refresh, modifier)
-        ManagerSection.PRODUCTS -> ProductsPanel(products, repository, modifier)
+        ManagerSection.Z_CLOSE -> if (shift != null) ZClosePanel(shift, manager, users, summary, ports, holder, refresh, onShiftClosed, modifier)
+        ManagerSection.HISTORY -> if (shift != null) HistoryPanel(shift, manager, holder, modifier)
+        ManagerSection.PRODUCTS -> ProductsPanel(products, holder, modifier)
         ManagerSection.CONFIG -> ConfigPanel(
-            repository = repository,
+            ports = ports,
             modifier = modifier,
             dark = dark,
             onTheme = onTheme,
@@ -295,7 +255,7 @@ private fun ManagerSectionContent(
             showMoneyPrivacy = showMoneyPrivacy,
             onToggleMoneyPrivacy = onToggleMoneyPrivacy,
         )
-        ManagerSection.STATUS -> StatusPanel(pendingEvents, repository, modifier)
+        ManagerSection.STATUS -> StatusPanel(pendingEvents, ports, modifier)
     }
 }
 

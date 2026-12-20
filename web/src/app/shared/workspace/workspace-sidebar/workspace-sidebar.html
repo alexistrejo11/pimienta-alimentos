@@ -6,25 +6,14 @@
   [class.pointer-events-auto]="abierta()"
   aria-label="Panel de navegación"
 >
-  <div class="mb-8 flex items-start gap-3 px-2">
-    <img
-      class="h-10 w-10 rounded-lg object-contain"
-      [src]="logoUrl"
-      width="40"
-      height="40"
-      alt="Pimienta Alimentos"
-    />
-    <div>
-      <p class="font-headline text-xl font-extrabold leading-tight tracking-tighter text-primary">
-        Pimienta Alimentos
-      </p>
-      <p class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
-        {{ area() === 'erp' ? 'Oficina' : 'Operaciones' }}
-      </p>
-    </div>
+  <div class="relative mb-8 flex flex-col items-center gap-2 px-2 text-center">
+    <app-brand-logo class="h-12 text-on-surface" />
+    <p class="ui-eyebrow">
+      {{ area() === 'erp' ? 'Oficina' : 'Operaciones' }}
+    </p>
     <button
       type="button"
-      class="ml-auto inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container lg:hidden"
+      class="absolute right-0 top-0 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container lg:hidden"
       aria-label="Cerrar navegación"
       (click)="cerrar.emit()"
     >
@@ -58,7 +47,7 @@
           <h2>
             <button
               type="button"
-              class="flex w-full items-center justify-between rounded-lg px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant opacity-70 hover:bg-surface-container"
+              class="flex w-full items-center justify-between rounded-lg px-4 py-2 ui-eyebrow hover:bg-surface-container"
               [attr.aria-expanded]="isExpanded(section.id)"
               [attr.aria-controls]="'workspace-section-' + section.id"
               (click)="toggleSection(section.id)"
@@ -97,7 +86,7 @@
                   @for (child of item.children; track child.label) {
                     <a
                       [routerLink]="child.route"
-                      routerLinkActive="bg-primary-fixed font-semibold text-primary border-r-4 border-primary"
+                      routerLinkActive="ui-nav-active"
                       [routerLinkActiveOptions]="{ exact: !!child.route && exactRoutes().has(child.route) }"
                       [class]="navLinkInactive"
                     >
@@ -111,7 +100,7 @@
               } @else if (item.route) {
                 <a
                   [routerLink]="item.route"
-                  routerLinkActive="bg-primary-fixed font-semibold text-primary border-r-4 border-primary"
+                  routerLinkActive="ui-nav-active"
                   [routerLinkActiveOptions]="{ exact: exactRoutes().has(item.route) }"
                   [class]="navLinkInactive"
                 >
@@ -128,7 +117,7 @@
                   <span class="font-headline font-bold tracking-tight">{{ item.label }}</span>
                   @if (item.action === 'attendance-today') {
                     <span
-                      class="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-green-500 text-[10px] font-bold text-white"
+                      class="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-success text-2xs font-bold text-white"
                       aria-hidden="true"
                       >↗</span
                     >
@@ -142,7 +131,7 @@
             @if (item.route) {
               <a
                 [routerLink]="item.route"
-                routerLinkActive="bg-primary-fixed font-semibold text-primary border-r-4 border-primary"
+                routerLinkActive="ui-nav-active"
                 [routerLinkActiveOptions]="{ exact: exactRoutes().has(item.route) }"
                 [class]="navLinkInactive"
               >
@@ -158,14 +147,14 @@
 
   <div class="mt-auto space-y-1 border-t border-outline-variant/10 pt-6">
     <p
-      class="mb-1 px-4 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant opacity-60"
+      class="mb-1 px-4 ui-eyebrow"
     >
       Acciones
     </p>
     @for (item of actions(); track item.label) {
       <a
         [routerLink]="item.route"
-        routerLinkActive="bg-primary-fixed font-semibold text-primary border-r-4 border-primary"
+        routerLinkActive="ui-nav-active"
         [class]="navLinkInactive"
       >
         <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>

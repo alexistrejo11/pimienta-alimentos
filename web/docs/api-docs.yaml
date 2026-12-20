@@ -63,7 +63,7 @@ tags:
     \ require **ROLE_ADMIN**. Not-found responses use `HEADQUARTER_NOT_FOUND` in `ApiErrorResponse`."
 - name: File management
   description: "Administrator API for uploading, searching, deleting, and downloading\
-    \ company files stored in S3 (pimienta/sources/). Requires JWT with **ROLE_ADMIN**."
+    \ company files stored in S3 (app/files/ and app/{module}/). Requires JWT with **ROLE_ADMIN**."
 - name: Inventory — transactions
   description: "Movimientos de inventario (compra, venta, transferencia, ajustes,\
     \ flujo de aprobación). Requiere Bearer JWT. Errores: `INVENTORY_TRANSACTION_NOT_FOUND`,\
@@ -6250,7 +6250,7 @@ paths:
       - File resources
       summary: Upload module resource file
       description: "Upload a file scoped to a specific module and optional entity\
-        \ (always stored under `pimienta/sources/resources/{module}/{entityId?}/`).\
+        \ (always stored under `app/{module}/{entityId?}/`).\
         \ `module` is required. Max file size: **50 MB**. **ROLE_ADMIN** or **ROLE_MANAGER**.\
         \ Rate limit: **SENSITIVE_OPERATIONS**."
       operationId: upload
@@ -6354,7 +6354,7 @@ paths:
       tags:
       - File management
       summary: Upload file (admin)
-      description: "Upload any company file to S3 (`pimienta/sources/`). Send `multipart/form-data`\
+      description: "Upload any company file to S3 (`app/files/{category}/`, or `app/{module}/` for RESOURCE). Send `multipart/form-data`\
         \ with the binary `file` part plus query parameters. `category` is required\
         \ for all uploads; `module` is additionally required when `category = RESOURCE`.\
         \ Max file size: **50 MB**. **ROLE_ADMIN** only. Rate limit: **SENSITIVE_OPERATIONS**."
@@ -15613,7 +15613,7 @@ components:
         s3Key:
           type: string
           description: S3 object key.
-          example: pimienta/sources/templates/invoice_template_1716916800000_3742.xlsx
+          example: app/files/templates/invoice_template_1716916800000_3742.xlsx
         originalName:
           type: string
           description: Original filename.
@@ -17471,7 +17471,7 @@ components:
         url:
           type: string
           description: Pre-signed S3 download URL (valid 24 h).
-          example: https://bucket.s3.us-east-1.amazonaws.com/pimienta/sources/...
+          example: https://bucket.s3.us-east-1.amazonaws.com/app/files/...
     FileAssetSearchRequest:
       type: object
       description: Filters and pagination for GET /api/v1/files/management.

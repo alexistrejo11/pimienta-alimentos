@@ -31,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import kotlinx.coroutines.launch
 
 // Shows active environment banner and allows switching mode with profile selection + Numpad verification.
@@ -39,8 +39,8 @@ import kotlinx.coroutines.launch
 internal fun RuntimeModeBanner(
     mode: RuntimeMode,
     requiresPinForSwitch: Boolean,
-    authorizers: List<LocalUserEntity> = emptyList(),
-    onSwitchRequested: suspend (RuntimeMode, LocalUserEntity?, String?) -> Boolean,
+    authorizers: List<LocalUser> = emptyList(),
+    onSwitchRequested: suspend (RuntimeMode, LocalUser?, String?) -> Boolean,
     dark: Boolean = true,
     onTheme: ((Boolean) -> Unit)? = null,
     onResetDemo: (() -> Unit)? = null,

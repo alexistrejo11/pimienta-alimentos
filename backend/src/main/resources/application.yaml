@@ -147,10 +147,10 @@ aws:
   region: ${AWS_REGION:us-east-1}
   s3:
     bucket: ${AWS_S3_BUCKET_NAME}
-    folder: ${AWS_S3_FOLDER:employees}
-    sources-root: ${AWS_S3_SOURCES_ROOT:pimienta/sources}
-    pos-apk-key: ${AWS_S3_POS_APK_KEY:pimienta/releases/pos/android/latest.apk}
-    pos-apk-manifest-key: ${AWS_S3_POS_APK_MANIFEST_KEY:pimienta/releases/pos/android/current.json}
+    # Every API write goes to {app-root}/{module}/... (see shared.storage.ModuleStorageKeys).
+    app-root: ${AWS_S3_APP_ROOT:app}
+    pos-apk-key: ${AWS_S3_POS_APK_KEY:mobile/releases/pos/android/latest.apk}
+    pos-apk-manifest-key: ${AWS_S3_POS_APK_MANIFEST_KEY:mobile/releases/pos/android/current.json}
     endpoint: "${AWS_S3_ENDPOINT:}"
     public-endpoint: "${AWS_S3_PUBLIC_ENDPOINT:}"
 

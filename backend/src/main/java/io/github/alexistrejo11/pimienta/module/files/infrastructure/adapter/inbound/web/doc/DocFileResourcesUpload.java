@@ -29,7 +29,7 @@ import org.springframework.http.MediaType;
     description =
         """
         Upload a file scoped to a specific module and optional entity (always stored under \
-        `pimienta/sources/resources/{module}/{entityId?}/`). `module` is required. \
+        `app/{module}/{entityId?}/`). `module` is required. \
         Max file size: **50 MB**. **ROLE_ADMIN** or **ROLE_MANAGER**. \
         Rate limit: **SENSITIVE_OPERATIONS**.""")
 @Parameters({

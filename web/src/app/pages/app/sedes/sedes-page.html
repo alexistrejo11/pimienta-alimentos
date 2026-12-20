@@ -4,7 +4,7 @@
     @if (isAdmin()) {
       <a
         routerLink="/app/ops/sedes/nueva"
-        class="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary shadow-md transition hover:opacity-95"
+        class="ui-btn ui-btn-primary shrink-0"
       >
         <span class="material-symbols-outlined mr-1 text-lg" aria-hidden="true">add</span>
         Nueva sede
@@ -22,15 +22,15 @@
   @if (stats(); as s) {
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <div class="ui-panel p-4">
-        <p class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Total</p>
+        <p class="ui-eyebrow">Total</p>
         <p class="font-headline mt-1 text-3xl font-bold tabular-nums text-on-surface">
           {{ s.total }}
         </p>
       </div>
       <div
-        class="rounded-xl border border-green-200 bg-green-50 p-4 dark:border-green-900/40 dark:bg-green-950/30"
+        class="ui-alert-success p-4"
       >
-        <p class="text-xs font-medium uppercase tracking-wide text-green-700 dark:text-green-400">
+        <p class="ui-text-success text-xs font-medium uppercase tracking-wide">
           Activas
         </p>
         <p class="font-headline mt-1 text-3xl font-bold tabular-nums text-on-surface">
@@ -38,7 +38,7 @@
         </p>
       </div>
       <div class="ui-panel p-4">
-        <p class="text-xs font-medium uppercase tracking-wide text-on-surface-variant">
+        <p class="ui-eyebrow">
           Dadas de baja
         </p>
         <p class="font-headline mt-1 text-3xl font-bold tabular-nums text-on-surface">

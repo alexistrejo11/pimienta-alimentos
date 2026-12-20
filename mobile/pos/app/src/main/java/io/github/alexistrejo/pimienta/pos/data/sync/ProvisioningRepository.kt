@@ -1,6 +1,7 @@
 package io.github.alexistrejo.pimienta.pos.data.sync
 
 import io.github.alexistrejo.pimienta.pos.BuildConfig
+import io.github.alexistrejo.pimienta.pos.app.AndroidTaskScheduler
 import io.github.alexistrejo.pimienta.pos.app.deviceSession
 
 import android.content.Context
@@ -14,18 +15,34 @@ import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.data.local.entity.SiteEntity
 import io.github.alexistrejo.pimienta.pos.data.local.entity.CatalogCategoryEntity
 import io.github.alexistrejo.pimienta.pos.data.local.entity.PosPolicyEntity
+import io.github.alexistrejo.pimienta.pos.data.local.toDomain
+import io.github.alexistrejo.pimienta.pos.domain.Product
 import java.math.BigDecimal
 import java.util.UUID
 
 const val PRODUCTION_API_URL = "https://api.pimienta-alimentos.com"
 
-class ProvisioningRepository(private val context: Context, private val provider: PosDatabaseProvider) {
+class ProvisioningRepository(
+    private val provider: PosDatabaseProvider,
+    private val session: DeviceSession,
+    private val deviceConfig: DeviceConfigStore,
+    private val taskScheduler: TaskScheduler,
+    // Explicit security switch: cleartext API URLs are allowed only when the caller says so.
+    private val isDebug: Boolean,
+    private val appVersionName: String,
+) {
+    // Android convenience constructor preserving existing callers and instrumented tests.
+    constructor(context: Context, provider: PosDatabaseProvider) : this(
+        provider = provider,
+        session = context.deviceSession(),
+        deviceConfig = AndroidDeviceConfigStore(context),
+        taskScheduler = AndroidTaskScheduler(context),
+        isDebug = BuildConfig.DEBUG,
+        appVersionName = BuildConfig.VERSION_NAME,
+    )
+
     private val db get() = provider.database(RuntimeMode.PRODUCTION)
-    // All HTTP + token handling is delegated to DeviceSession. The repository keeps the catalog,
-    // enrollment, and bootstrap/delta responsibilities; it never builds a Retrofit client itself.
-    private val session = context.deviceSession()
     private val json = DeviceApiFactory.json()
-    private val prefs = context.getSharedPreferences(DEVICE_CONFIG_PREFS, Context.MODE_PRIVATE)
 
     fun baseUrl(): String? = db.syncDao().state()?.baseUrl
 
@@ -55,7 +72,7 @@ class ProvisioningRepository(private val context: Context, private val provider:
                 ),
             )
         }
-        SyncWorker.cancel(context)
+        taskScheduler.cancelSync()
     }
 
     fun configureUrl(url: String) {
@@ -65,7 +82,7 @@ class ProvisioningRepository(private val context: Context, private val provider:
 
     // Rejects cleartext production URLs before any network call or local write.
     private fun requireAcceptableApiUrl(url: String) {
-        require(url.startsWith("https://") || (BuildConfig.DEBUG && (url.startsWith("http://10.0.2.2") || url.startsWith("http://localhost")))) {
+        require(url.startsWith("https://") || (isDebug && (url.startsWith("http://10.0.2.2") || url.startsWith("http://localhost")))) {
             "La URL debe usar HTTPS en release"
         }
     }
@@ -74,9 +91,9 @@ class ProvisioningRepository(private val context: Context, private val provider:
         // Do not publish the URL until the server accepts the code. An early write lets reload
         // see a base URL with no tokens and wipe the session that this call is about to save.
         requireAcceptableApiUrl(baseUrl)
-        val publicId = prefs.getString("publicId", null) ?: UUID.randomUUID().toString().also { prefs.edit().putString("publicId", it).apply() }
+        val publicId = deviceConfig.publicId() ?: UUID.randomUUID().toString().also { deviceConfig.savePublicId(it) }
         val api = session.unauthenticatedApi(baseUrl)
-        val result = api.enroll(EnrollRequest(code, publicId, name, BuildConfig.VERSION_NAME))
+        val result = api.enroll(EnrollRequest(code, publicId, name, appVersionName))
         session.saveTokens(result.accessToken, result.refreshToken)
         // Same tablet keeps its causal clock: never restart at 1 after revoke/re-enroll.
         val nextSequence = DeviceSequenceClock.next(
@@ -101,7 +118,7 @@ class ProvisioningRepository(private val context: Context, private val provider:
             db.syncDao().saveState(current.copy(baseUrl = baseUrl, status = "ENROLLED", lastError = null))
         }
         // The name just enrolled is the source of truth; drop a rename that never reached the server.
-        prefs.edit().remove(PENDING_DEVICE_NAME_KEY).apply()
+        deviceConfig.clearPendingDeviceName()
         // Catalog import can fail independently; tokens/device are already persisted for SyncWorker retry.
         try {
             applyBootstrap(session.authenticatedApi(baseUrl).bootstrap())
@@ -124,7 +141,7 @@ class ProvisioningRepository(private val context: Context, private val provider:
         barcode: String?,
         createdByOperatorId: Long?,
         controlledStock: Boolean,
-    ): Result<ProductEntity> {
+    ): Result<Product> {
         val request = CreatePosProductRequest(
             name = name.trim(),
             salePriceCentavos = salePriceCentavos,
@@ -133,7 +150,7 @@ class ProvisioningRepository(private val context: Context, private val provider:
             createdByOperatorId = createdByOperatorId,
             stockPolicy = if (controlledStock) "CONTROLLED" else "NOT_CONTROLLED",
         )
-        return callDevice { api -> persistCreatedProduct(api.createProduct(request)) }
+        return callDevice { api -> persistCreatedProduct(api.createProduct(request)).toDomain() }
     }
 
     /**
@@ -141,13 +158,13 @@ class ProvisioningRepository(private val context: Context, private val provider:
      * and writes Room after each successful response.
      */
     suspend fun updateProduct(
-        product: ProductEntity,
+        product: Product,
         name: String,
         salePriceCentavos: Long,
         controlledStock: Boolean,
         barcode: String?,
         saleCategory: String,
-    ): Result<ProductEntity> {
+    ): Result<Product> {
         val plan = planProductEdit(
             originalName = product.name,
             originalPriceCentavos = Money.fromCatalog(product.price),
@@ -183,7 +200,7 @@ class ProvisioningRepository(private val context: Context, private val provider:
                         )
                     }.getOrThrow()
                 },
-                persist = { dto -> saved = persistCreatedProduct(dto) },
+                persist = { dto -> saved = persistCreatedProduct(dto).toDomain() },
             )
             Result.success(saved)
         } catch (error: Exception) {
@@ -297,8 +314,8 @@ class ProvisioningRepository(private val context: Context, private val provider:
     }
 
     // Name currently waiting for PATCH /devices/me. Null when the server already has it.
-    fun pendingDeviceName(): String? =
-        prefs.getString(PENDING_DEVICE_NAME_KEY, null)?.trim()?.takeIf { it.isNotEmpty() }
+    // Normalized here rather than in DeviceConfigStore, so every storage implementation gets the same rule.
+    fun pendingDeviceName(): String? = normalizePendingDeviceName(deviceConfig.pendingDeviceName())
 
     /**
      * Saves the name in Room immediately, keeps it pending, and tries the device PATCH.
@@ -309,7 +326,7 @@ class ProvisioningRepository(private val context: Context, private val provider:
         val device = db.operationsDao().device() ?: return DeviceRenameResult.Invalid
         if (name == device.name && pendingDeviceName() == null) return DeviceRenameResult.Synced
         db.operationsDao().insertDevice(localDeviceAfterRename(device, name))
-        prefs.edit().putString(PENDING_DEVICE_NAME_KEY, name).apply()
+        deviceConfig.savePendingDeviceName(name)
         return pushPendingRename { api -> api.renameDevice(RenameDeviceRequest(name)) }
     }
 
@@ -343,7 +360,7 @@ class ProvisioningRepository(private val context: Context, private val provider:
     }
 
     private fun confirmDeviceName(canonical: String) {
-        prefs.edit().remove(PENDING_DEVICE_NAME_KEY).apply()
+        deviceConfig.clearPendingDeviceName()
         val device = db.operationsDao().device() ?: return
         db.operationsDao().insertDevice(deviceAfterConfirmedRename(device, canonical))
     }

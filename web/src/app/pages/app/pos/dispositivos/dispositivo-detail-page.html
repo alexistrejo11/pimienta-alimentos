@@ -28,7 +28,7 @@
         <p class="text-on-surface-variant text-sm">Sin ventas registradas hoy.</p>
       } @else {
         <div class="responsive-table ui-panel">
-          <table class="w-full text-sm"><thead class="ui-panel-muted"><tr><th class="px-4 py-3 text-left">Folio</th><th class="px-4 py-3 text-left">Hora</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3 text-left">Estado</th></tr></thead>
+          <table class="w-full text-sm"><thead class="ui-table-head text-left"><tr><th class="px-4 py-3 text-left">Folio</th><th class="px-4 py-3 text-left">Hora</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3 text-left">Estado</th></tr></thead>
              <tbody class="divide-y divide-outline-variant/15">@for (sale of sales(); track sale.saleId) {<tr><td class="px-4 py-3 font-mono">{{ sale.folio }}</td><td class="px-4 py-3">{{ formatDateTime(sale.occurredAt) }}</td><td class="px-4 py-3 text-right tabular-nums">{{ formatCentavos(sale.totalCentavos) }}</td><td class="px-4 py-3">{{ posSaleTicketStatusLabel(sale.status) }}</td></tr>}</tbody>
           </table>
         </div>

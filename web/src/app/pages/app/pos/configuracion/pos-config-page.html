@@ -24,49 +24,49 @@
           [formGroup]="settingsForm"
           (ngSubmit)="saveSettings()"
         >
-          <label class="flex flex-col gap-1 text-sm">
-            <span class="font-medium">Moneda</span>
+          <label class="ui-field">
+            <span class="ui-label">Moneda</span>
             <input
-              class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+              class="ui-input"
               formControlName="currency"
             />
           </label>
-          <label class="flex flex-col gap-1 text-sm">
-            <span class="font-medium">Aviso catálogo obsoleto (horas)</span>
+          <label class="ui-field">
+            <span class="ui-label">Aviso catálogo obsoleto (horas)</span>
             <input
               type="number"
-              class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+              class="ui-input"
               formControlName="catalogStaleWarnHours"
             />
           </label>
-          <label class="flex flex-col gap-1 text-sm">
-            <span class="font-medium">Bloqueo catálogo obsoleto (horas)</span>
+          <label class="ui-field">
+            <span class="ui-label">Bloqueo catálogo obsoleto (horas)</span>
             <input
               type="number"
-              class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+              class="ui-input"
               formControlName="catalogStaleBlockHours"
             />
           </label>
-          <label class="flex flex-col gap-1 text-sm">
-            <span class="font-medium">Advertir ventas desde ($)</span>
+          <label class="ui-field">
+            <span class="ui-label">Advertir ventas desde ($)</span>
             <input
               type="number"
               min="0"
               step="0.01"
-              class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+              class="ui-input"
               formControlName="highSaleWarningPesos"
             />
             <span class="text-xs text-on-surface-variant"
               >La caja pide confirmar el cobro cuando el total llega a este monto. 0 = sin advertencia.</span
             >
           </label>
-          <label class="flex flex-col gap-1 text-sm">
-            <span class="font-medium">Advertir cambio desde ($)</span>
+          <label class="ui-field">
+            <span class="ui-label">Advertir cambio desde ($)</span>
             <input
               type="number"
               min="0"
               step="0.01"
-              class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+              class="ui-input"
               formControlName="highChangeWarningPesos"
             />
             <span class="text-xs text-on-surface-variant"
@@ -100,13 +100,13 @@
               </div>
             }
             @if (settingsForm.hasError('openAmountCategoriesRequired')) {
-              <p class="text-xs text-red-700" role="alert">Activa al menos una categoría para habilitar los montos abiertos.</p>
+              <p class="ui-text-danger text-xs" role="alert">Activa al menos una categoría para habilitar los montos abiertos.</p>
             }
             @if (settingsForm.hasError('duplicateOpenAmountCategories')) {
-              <p class="text-xs text-red-700" role="alert">No puede haber categorías repetidas.</p>
+              <p class="ui-text-danger text-xs" role="alert">No puede haber categorías repetidas.</p>
             }
             @if (settingsForm.hasError('openAmountCategoryTooLong')) {
-              <p class="text-xs text-red-700" role="alert">Cada categoría puede tener máximo 64 caracteres.</p>
+              <p class="ui-text-danger text-xs" role="alert">Cada categoría puede tener máximo 64 caracteres.</p>
             }
           </fieldset>
           <label class="flex items-center gap-3 text-sm sm:col-span-2">
@@ -131,7 +131,7 @@
           <div class="sm:col-span-2">
             <button
               type="submit"
-              class="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary"
+              class="ui-btn ui-btn-primary"
               [disabled]="saving()"
             >
               {{ saving() ? 'Guardando…' : 'Guardar políticas' }}

@@ -2,69 +2,30 @@ package io.github.alexistrejo.pimienta.pos.ui.manager
 import io.github.alexistrejo.pimienta.pos.ui.common.*
 import io.github.alexistrejo.pimienta.pos.ui.sale.*
 
-import android.content.Context
-import android.view.inputmethod.InputMethodManager
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.core.content.ContextCompat
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
-import io.github.alexistrejo.pimienta.pos.hardware.PosScannerRegistry
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import io.github.alexistrejo.pimienta.pos.data.local.entity.*
-import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.domain.*
-import io.github.alexistrejo.pimienta.pos.hardware.PosPrinterRegistry
-import io.github.alexistrejo.pimienta.pos.hardware.PrinterFactory
-import io.github.alexistrejo.pimienta.pos.hardware.printerStatusPresentation
+import io.github.alexistrejo.pimienta.pos.presentation.PinCheck
 import java.math.BigDecimal
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 // Authorizes one of the three discount modes while preserving the active cashier cart.
 @Composable
 internal fun DiscountAuthorization(
-    users: List<LocalUserEntity>,
+    users: List<LocalUser>,
     lines: List<CartLine>,
     current: SaleDiscountDraft?,
-    repository: PosRepository,
+    verifyPin: PinCheck,
+    training: Boolean,
     onDismiss: () -> Unit,
     onAuthorized: (SaleDiscountDraft) -> Unit,
 ) {
@@ -95,7 +56,7 @@ internal fun DiscountAuthorization(
             reason.isBlank() -> error = "El motivo es obligatorio."
             user == null -> error = "Selecciona un autorizador."
             else -> scope.launch {
-                val valid = withContext(Dispatchers.IO) { repository.authenticate(user.id, pin) }
+                val valid = verifyPin.verify(user.id, pin)
                 if (valid) {
                     onAuthorized(
                         SaleDiscountDraft(
@@ -157,8 +118,7 @@ internal fun DiscountAuthorization(
                     singleLine = true,
                     colors = catalogFieldColors(),
                 )
-                val isTraining = repository.mode() == RuntimeMode.SANDBOX
-                managers.forEach { user -> PosButton(user.displayTitle(isTraining), { selected = user }, selected = selected?.id == user.id, modifier = Modifier.fillMaxWidth()) }
+                managers.forEach { user -> PosButton(user.displayTitle(training), { selected = user }, selected = selected?.id == user.id, modifier = Modifier.fillMaxWidth()) }
                 Text("PIN de Gerente o Administrador", style = MaterialTheme.typography.labelLarge)
                 Numpad(pin, { pin = it }, masked = true)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

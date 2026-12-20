@@ -20,7 +20,7 @@
       <label class="flex flex-col gap-1 text-sm"
         ><span class="font-semibold text-on-surface-variant">Categoría</span
         ><select
-          class="rounded-lg bg-surface-container px-3 py-2.5"
+          class="ui-input"
           [(ngModel)]="selectedCategory"
           (change)="onFilterChange()"
         >
@@ -33,7 +33,7 @@
       <label class="flex flex-col gap-1 text-sm"
         ><span class="font-semibold text-on-surface-variant">Estado</span
         ><select
-          class="rounded-lg bg-surface-container px-3 py-2.5"
+          class="ui-input"
           [(ngModel)]="selectedStatus"
           (change)="onFilterChange()"
         >
@@ -46,7 +46,7 @@
       <label class="flex w-24 flex-col gap-1 text-sm"
         ><span class="font-semibold text-on-surface-variant">Costo mín.</span
         ><input
-          class="rounded-lg bg-surface-container px-3 py-2.5"
+          class="ui-input"
           type="number"
           [(ngModel)]="minCost"
           (change)="onFilterChange()"
@@ -54,7 +54,7 @@
       <label class="flex w-24 flex-col gap-1 text-sm"
         ><span class="font-semibold text-on-surface-variant">Costo máx.</span
         ><input
-          class="rounded-lg bg-surface-container px-3 py-2.5"
+          class="ui-input"
           type="number"
           [(ngModel)]="maxCost"
           (change)="onFilterChange()"
@@ -70,14 +70,14 @@
     >
       <div class="responsive-table rounded-xl border ui-panel">
         <table class="w-full text-sm" aria-label="Existencias">
-          <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+          <thead class="ui-table-head text-left">
             <tr>
-              <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">SKU</th>
-              <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Producto</th>
-              <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Disponible</th>
-              <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Total</th>
-              <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Valorización</th>
-              <th class="px-4 py-3 text-left font-semibold text-on-surface-variant">Estado</th>
+              <th class="px-4 py-3 text-left">SKU</th>
+              <th class="px-4 py-3 text-left">Producto</th>
+              <th class="px-4 py-3 text-left">Disponible</th>
+              <th class="px-4 py-3 text-left">Total</th>
+              <th class="px-4 py-3 text-left">Valorización</th>
+              <th class="px-4 py-3 text-left">Estado</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-outline-variant/15">

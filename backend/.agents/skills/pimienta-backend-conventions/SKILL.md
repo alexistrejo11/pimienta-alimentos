@@ -89,3 +89,4 @@ Older modules may use `adapter/` instead of `infrastructure/adapter/`, or `outbo
 - **`pimienta-domain-repository-style`** — SafeBuilder, nullability, validation boundaries (canonical; Spanish skill is alias).
 - **`pimienta-backend-openapi`** — Doc* / springdoc.
 - **`pimienta-backend-integration-tests`** — MockMvc ITs + follow-up docs.
+- **`pimienta-backend-s3-storage`** — S3 keys: all API writes under `app/{module}/` via `ModuleStorageKeys`.

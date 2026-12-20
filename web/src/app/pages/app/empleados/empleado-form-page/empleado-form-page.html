@@ -17,7 +17,7 @@
       @if (apiError(); as err) {
         <div
           role="alert"
-          class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-100"
+          class="ui-alert-danger p-4 text-sm"
         >
           <p class="font-semibold">{{ err.message }}</p>
           @if (err.fieldErrors.length > 0) {
@@ -39,7 +39,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-firstName"
               >Nombre *</label
             >
@@ -47,19 +47,19 @@
               id="emp-firstName"
               formControlName="firstName"
               type="text"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             />
             @if (form.controls.firstName.touched && form.controls.firstName.hasError('required')) {
-              <p class="ml-1 text-xs text-[var(--color-error)]">Requerido.</p>
+              <p class="ml-1 text-xs text-error">Requerido.</p>
             }
             @if (apiFieldMessage('firstName'); as m) {
-              <p class="ml-1 text-xs text-[var(--color-error)]">{{ m }}</p>
+              <p class="ml-1 text-xs text-error">{{ m }}</p>
             }
           </div>
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-lastName"
               >Apellido *</label
             >
@@ -67,19 +67,19 @@
               id="emp-lastName"
               formControlName="lastName"
               type="text"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             />
             @if (form.controls.lastName.touched && form.controls.lastName.hasError('required')) {
-              <p class="ml-1 text-xs text-[var(--color-error)]">Requerido.</p>
+              <p class="ml-1 text-xs text-error">Requerido.</p>
             }
             @if (apiFieldMessage('lastName'); as m) {
-              <p class="ml-1 text-xs text-[var(--color-error)]">{{ m }}</p>
+              <p class="ml-1 text-xs text-error">{{ m }}</p>
             }
           </div>
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-email"
               >Correo electrónico</label
             >
@@ -87,16 +87,16 @@
               id="emp-email"
               formControlName="email"
               type="email"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             />
             @if (apiFieldMessage('email'); as m) {
-              <p class="ml-1 text-xs text-[var(--color-error)]">{{ m }}</p>
+              <p class="ml-1 text-xs text-error">{{ m }}</p>
             }
           </div>
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-phone"
               >Teléfono</label
             >
@@ -104,13 +104,13 @@
               id="emp-phone"
               formControlName="phone"
               type="tel"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             />
           </div>
 
           <div class="sm:col-span-2 space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-address"
               >Dirección</label
             >
@@ -118,14 +118,14 @@
               id="emp-address"
               formControlName="address"
               type="text"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             />
           </div>
 
           @if (!isEdit) {
             <div class="space-y-1.5">
               <label
-                class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+                class="ui-label"
                 for="emp-birthDate"
                 >Fecha de nacimiento</label
               >
@@ -133,14 +133,14 @@
                 id="emp-birthDate"
                 formControlName="birthDate"
                 type="date"
-                class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+                class="ui-input w-full"
               />
             </div>
           }
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-curp"
               >CURP</label
             >
@@ -149,13 +149,13 @@
               formControlName="curp"
               type="text"
               maxlength="18"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 font-mono text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full font-mono"
             />
           </div>
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-rfc"
               >RFC</label
             >
@@ -164,13 +164,13 @@
               formControlName="rfc"
               type="text"
               maxlength="13"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 font-mono text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full font-mono"
             />
           </div>
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-nss"
               >NSS (IMSS)</label
             >
@@ -178,13 +178,13 @@
               id="emp-nss"
               formControlName="nss"
               type="text"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 font-mono text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full font-mono"
             />
           </div>
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-clabe"
               >CLABE bancaria</label
             >
@@ -193,7 +193,7 @@
               formControlName="clabe"
               type="text"
               maxlength="18"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 font-mono text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full font-mono"
             />
           </div>
         </div>
@@ -206,7 +206,7 @@
           @if (!isEdit) {
             <div class="space-y-1.5">
               <label
-                class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+                class="ui-label"
                 for="emp-employeeNumber"
                 >Número de empleado</label
               >
@@ -214,21 +214,21 @@
                 id="emp-employeeNumber"
                 formControlName="employeeNumber"
                 type="text"
-                class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 font-mono text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+                class="ui-input w-full font-mono"
               />
             </div>
           }
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-status"
               >Estado</label
             >
             <select
               id="emp-status"
               formControlName="status"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             >
               @for (st of employeeStatuses; track st) {
                 <option [value]="st">{{ statusLabel(st) }}</option>
@@ -238,7 +238,7 @@
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-hireDate"
               >Fecha de contratación</label
             >
@@ -246,13 +246,13 @@
               id="emp-hireDate"
               formControlName="hireDate"
               type="date"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             />
           </div>
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-position"
               >Puesto</label
             >
@@ -260,13 +260,13 @@
               id="emp-position"
               formControlName="position"
               type="text"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             />
           </div>
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-department"
               >Departamento</label
             >
@@ -274,20 +274,20 @@
               id="emp-department"
               formControlName="department"
               type="text"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             />
           </div>
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-contractType"
               >Tipo de contrato</label
             >
             <select
               id="emp-contractType"
               formControlName="contractType"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             >
               <option value="">— Opcional —</option>
               @for (ct of contractTypes; track ct) {
@@ -298,14 +298,14 @@
 
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-workShift"
               >Turno</label
             >
             <select
               id="emp-workShift"
               formControlName="workShift"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             >
               <option value="">— Opcional —</option>
               @for (ws of workShifts; track ws) {
@@ -322,7 +322,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1.5">
             <label
-              class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+              class="ui-label"
               for="emp-salaryPerWeek"
               >Salario semanal (MXN)</label
             >
@@ -332,14 +332,14 @@
               type="number"
               min="0"
               step="0.01"
-              class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+              class="ui-input w-full"
             />
           </div>
 
           @if (isEdit) {
             <div class="space-y-1.5">
               <label
-                class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+                class="ui-label"
                 for="emp-bonuses"
                 >Bonos (MXN)</label
               >
@@ -349,13 +349,13 @@
                 type="number"
                 min="0"
                 step="0.01"
-                class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+                class="ui-input w-full"
               />
             </div>
 
             <div class="space-y-1.5">
               <label
-                class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+                class="ui-label"
                 for="emp-foodVouchers"
                 >Vales de despensa (MXN)</label
               >
@@ -365,13 +365,13 @@
                 type="number"
                 min="0"
                 step="0.01"
-                class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+                class="ui-input w-full"
               />
             </div>
 
             <div class="space-y-1.5">
               <label
-                class="ml-1 block text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant"
+                class="ui-label"
                 for="emp-integrationFactor"
                 >Factor de integración</label
               >
@@ -381,7 +381,7 @@
                 type="number"
                 min="0"
                 step="0.0001"
-                class="w-full rounded-lg border border-transparent bg-surface-container px-3 py-2 font-mono text-sm text-on-surface focus:ring-2 focus:ring-primary/20"
+                class="ui-input w-full font-mono"
               />
             </div>
           }
@@ -398,14 +398,14 @@
             <img
               [src]="url"
               alt="Vista previa"
-              class="h-20 w-20 rounded-full border border-stone-200 object-cover dark:border-stone-700"
+              class="h-20 w-20 rounded-full border border-outline-variant/30 object-cover"
               width="80"
               height="80"
             />
           }
           <div>
             <label
-              class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-stone-200 bg-stone-50 px-4 py-2 text-sm font-semibold text-on-surface shadow-sm hover:bg-stone-100 dark:hover:bg-stone-800"
+              class="ui-btn ui-btn-secondary cursor-pointer"
               for="emp-photo"
             >
               <span class="material-symbols-outlined text-lg" aria-hidden="true">photo_camera</span>
@@ -425,7 +425,7 @@
               <p class="mt-1 text-sm text-on-surface-variant">{{ file.name }}</p>
             }
             @if (photoError(); as err) {
-              <p class="mt-1 text-xs text-[var(--color-error)]">{{ err }}</p>
+              <p class="mt-1 text-xs text-error">{{ err }}</p>
             }
           </div>
         </div>
@@ -434,14 +434,14 @@
       <div class="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          class="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-on-primary shadow-md transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+          class="ui-btn ui-btn-primary"
           [disabled]="loading()"
         >
           {{ loading() ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Registrar empleado' }}
         </button>
         <a
           [routerLink]="isEdit ? ['/app/erp/empleados', employeeId()] : ['/app/erp/empleados']"
-          class="inline-flex items-center justify-center rounded-lg border border-stone-200 bg-white px-5 py-2.5 text-sm font-semibold text-on-surface shadow-sm transition hover:bg-surface-container dark:border-stone-700 dark:bg-stone-950 dark:hover:bg-stone-900"
+          class="ui-btn ui-btn-secondary"
         >
           Cancelar
         </a>

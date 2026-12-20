@@ -17,7 +17,7 @@ RUN --mount=type=cache,target=/root/.npm \
 FROM deps AS build
 COPY . .
 RUN --mount=type=cache,target=/app/.angular/cache \
-    npx ng build
+    npx ng build --configuration production,ssr
 
 FROM deps AS prod-deps
 RUN npm prune --omit=dev

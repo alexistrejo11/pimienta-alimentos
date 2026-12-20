@@ -1,21 +1,20 @@
 <div class="landing-page flex min-h-screen flex-col font-body" [class.overflow-hidden]="mobileMenuOpen()">
   <nav
-    class="landing-nav fixed left-0 right-0 top-0 z-50 border-b backdrop-blur-md"
-    [class.landing-nav--scrolled]="navScrolled()"
+    class="landing-nav fixed left-0 right-0 top-0 z-50 border-b"
+    [class.landing-nav--overlay]="navOverlay()"
+    [class.on-espresso-chrome]="navOverlay()"
     aria-label="Principal"
   >
-    <div class="mx-auto flex max-w-[80rem] items-center justify-between gap-4 px-6 py-4 md:px-8">
+    <div class="mx-auto flex max-w-[80rem] items-center justify-between gap-4 px-6 py-3 md:px-8">
       <a
-        class="flex items-center gap-3 text-inherit no-underline"
+        class="landing-nav__brand"
         href="#inicio"
+        aria-label="Pimienta Alimentos, ir al inicio"
         (click)="scrollToSection('inicio'); $event.preventDefault()"
       >
-        <img class="h-9 w-auto md:h-10" [src]="logoUrl" width="160" height="40" alt="" />
-        <span class="font-headline text-lg font-extrabold tracking-tight text-primary md:text-xl"
-          >Pimienta Alimentos</span
-        >
+        <app-brand-logo class="h-10 md:h-11" />
       </a>
-      <div class="hidden items-center gap-6 lg:flex lg:gap-8">
+      <div class="hidden items-center gap-7 lg:flex">
         @for (item of navItems; track item.id) {
           <a
             [href]="'#' + item.id"
@@ -27,14 +26,16 @@
         <app-theme-toggle />
         <a
           href="#contacto"
-          class="font-headline inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary no-underline transition hover:-translate-y-0.5"
+          class="font-headline inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-on-primary transition hover:-translate-y-0.5"
           (click)="scrollToSection('contacto'); $event.preventDefault()"
-        >Contacto</a
         >
+          Cotizar servicio
+          <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_outward</span>
+        </a>
       </div>
       <button
         type="button"
-        class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container lg:hidden"
+        class="landing-nav__menu inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg lg:hidden"
         [attr.aria-expanded]="mobileMenuOpen()"
         aria-controls="landing-mobile-menu"
         [attr.aria-label]="mobileMenuOpen() ? 'Cerrar menú' : 'Abrir menú'"
@@ -44,694 +45,628 @@
       </button>
     </div>
     @if (mobileMenuOpen()) {
-      <div id="landing-mobile-menu" class="border-t border-[color-mix(in_srgb,var(--color-outline-variant)_18%,transparent)] bg-background px-6 py-4 lg:hidden">
+      <div
+        id="landing-mobile-menu"
+        class="border-t border-[color-mix(in_srgb,var(--color-outline-variant)_18%,transparent)] bg-background px-6 py-4 lg:hidden"
+      >
         <div class="mx-auto flex max-w-[80rem] flex-col gap-1">
           @for (item of navItems; track item.id) {
             <a
               [href]="'#' + item.id"
               class="rounded-lg px-3 py-3 font-headline text-sm font-bold text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
               (click)="scrollToSection(item.id); $event.preventDefault()"
-            >{{ item.label }}</a>
+              >{{ item.label }}</a
+            >
           }
-          <div class="mt-2 flex items-center justify-between border-t border-[color-mix(in_srgb,var(--color-outline-variant)_18%,transparent)] pt-3">
+          <div
+            class="mt-2 flex items-center justify-between border-t border-[color-mix(in_srgb,var(--color-outline-variant)_18%,transparent)] pt-3"
+          >
             <app-theme-toggle />
             <a
               href="#contacto"
-              class="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary"
+              class="rounded-full bg-primary px-5 py-2.5 font-headline text-sm font-bold text-on-primary"
               (click)="scrollToSection('contacto'); $event.preventDefault()"
-            >Contacto</a>
+              >Cotizar servicio</a
+            >
           </div>
         </div>
       </div>
     }
   </nav>
 
-  <div class="flex-1">
-    <main>
-      @if (showBrandCover) {
-        <section
-          class="landing-cover relative flex min-h-dvh flex-col items-center justify-center overflow-hidden"
-          id="inicio"
-          data-landing-section
-          aria-label="Pimienta Alimentos"
-        >
-          <div
-            class="relative z-[2] flex max-w-[48rem] flex-col items-center px-6 py-24 text-center"
+  <main class="flex-1">
+    <!-- Hero -->
+    <section
+      class="relative isolate flex min-h-svh flex-col supports-[height:100dvh]:min-h-dvh overflow-hidden bg-espresso text-on-espresso"
+      id="inicio"
+      data-landing-section
+      aria-labelledby="hero-title"
+    >
+      <img
+        class="landing-hero__image absolute inset-0 -z-10 h-full w-full object-cover"
+        [src]="content.hero.image"
+        [alt]="content.hero.imageAlt"
+        width="2000"
+        height="1200"
+        fetchpriority="high"
+      />
+      <div
+        class="absolute inset-0 -z-10 bg-linear-to-r from-espresso via-espresso/85 to-espresso/25"
+        aria-hidden="true"
+      ></div>
+      <div
+        class="absolute inset-x-0 bottom-0 -z-10 h-48 bg-linear-to-t from-espresso to-transparent"
+        aria-hidden="true"
+      ></div>
+
+      <div class="mx-auto flex w-full max-w-[80rem] flex-1 flex-col justify-center px-6 pb-8 pt-20 md:px-8 md:pb-12 md:pt-36">
+        <div class="landing-hero__content max-w-2xl">
+          <div>
+            <app-brand-logo class="h-16 text-on-espresso md:h-24" />
+          </div>
+
+          <p
+            class="mt-6 inline-flex items-center gap-2 rounded-full border border-on-espresso/20 md:mt-8 bg-espresso-elevated/80 px-4 py-1.5 font-headline text-xs font-bold uppercase tracking-[0.16em] text-on-espresso"
           >
-            <img
-              class="landing-cover__logo mb-8 h-auto w-[min(85vw,22rem)]"
-              [src]="logoUrl"
-              width="946"
-              height="556"
-              alt="Pimienta Alimentos"
-            />
-            <p
-              class="landing-cover__tagline mb-4 font-headline text-[clamp(1rem,2.5vw,1.25rem)] font-bold uppercase tracking-[0.2em] text-primary"
+            <span class="material-symbols-outlined text-base text-accent" aria-hidden="true">verified</span>
+            {{ content.hero.eyebrow }}
+          </p>
+
+          <h1
+            id="hero-title"
+            class="mt-5 font-display text-[2.4rem] md:mt-6 font-semibold leading-[1.05] tracking-tight text-balance sm:text-6xl lg:text-[4.25rem]"
+          >
+            Un toque de <em class="font-medium italic text-primary-container">placer</em> a tus sentidos
+          </h1>
+
+          <p class="mt-5 max-w-xl text-base leading-relaxed md:mt-6 md:text-lg text-on-espresso-muted text-pretty">
+            {{ content.hero.lead }}
+          </p>
+
+          <div class="mt-8 flex flex-wrap items-center gap-2.5 md:mt-10 md:gap-4">
+            <a
+              href="#contacto"
+              class="font-headline inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3.5 text-sm md:px-7 md:py-4 md:text-base font-bold text-on-primary shadow-[0_12px_30px_-8px_rgba(175,16,26,0.55)] transition hover:-translate-y-0.5"
+              (click)="scrollToSection('contacto'); $event.preventDefault()"
             >
-              {{ content.tagline }}
-            </p>
-            <p
-              class="landing-cover__tagline mb-10 max-w-[36rem] text-lg leading-relaxed text-[var(--color-on-surface-variant)]"
+              Solicitar propuesta
+              <span class="hidden sm:inline-flex" aria-hidden="true">
+                <span class="material-symbols-outlined text-lg">arrow_forward</span>
+              </span>
+            </a>
+            <a
+              href="#servicios"
+              class="font-headline inline-flex items-center gap-2 rounded-full border border-on-espresso/30 bg-espresso-elevated/60 px-4 py-3.5 text-sm md:px-7 md:py-4 md:text-base font-bold text-on-espresso backdrop-blur-sm transition hover:bg-espresso-elevated"
+              (click)="scrollToSection('servicios'); $event.preventDefault()"
+              >Conocer servicios</a
             >
-              {{ content.missionSummary }}
-            </p>
-            <div class="landing-cover__cta flex flex-wrap items-center justify-center gap-4">
-              <a
-                href="#contacto"
-                class="font-headline inline-flex items-center justify-center rounded-xl bg-primary px-8 py-4 text-lg font-bold text-on-primary shadow-[0_10px_15px_-3px_rgba(175,16,26,0.2)] no-underline transition hover:-translate-y-0.5"
-                (click)="scrollToSection('contacto'); $event.preventDefault()"
-                >Solicitar información</a
+          </div>
+        </div>
+      </div>
+
+      <div class="mx-auto w-full max-w-[80rem] px-6 pb-8 md:px-8 md:pb-10">
+        <ul
+          class="landing-hero__stats grid grid-cols-2 gap-x-6 gap-y-5 border-t border-on-espresso/15 pt-6 md:grid-cols-4 md:gap-y-8 md:pt-8"
+          role="list"
+        >
+          @for (stat of content.hero.stats; track stat.value) {
+            <li>
+              <p class="font-display text-xl font-semibold tabular-nums md:text-3xl">{{ stat.value }}</p>
+              <p class="mt-1 text-sm text-on-espresso-muted">{{ stat.label }}</p>
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- Empresa -->
+    <section
+      class="landing-section scroll-mt-[4.5rem] py-24 md:py-28"
+      id="empresa"
+      data-landing-section
+      aria-labelledby="empresa-title"
+    >
+      <div class="mx-auto max-w-[80rem] px-6 md:px-8">
+        <div class="grid grid-cols-1 items-center gap-14 lg:grid-cols-12">
+          <div class="lg:col-span-5">
+            <p class="landing-reveal landing-eyebrow">{{ content.empresa.eyebrow }}</p>
+            <h2 id="empresa-title" class="landing-reveal landing-title mt-3">
+              {{ content.empresa.headline }}<span class="text-primary">.</span>
+            </h2>
+            <div class="landing-reveal mt-6 flex flex-col gap-4 leading-relaxed landing-text-muted">
+              @for (paragraph of content.empresa.paragraphs; track paragraph) {
+                <p>{{ paragraph }}</p>
+              }
+            </div>
+            <div class="landing-reveal landing-card mt-8 flex items-center gap-4 rounded-2xl p-5">
+              <span
+                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-container text-on-accent"
               >
-              <a
-                href="#empresa"
-                class="font-headline inline-flex items-center justify-center rounded-xl border border-[color-mix(in_srgb,var(--color-outline-variant)_30%,transparent)] bg-surface-container-lowest px-8 py-4 text-lg font-bold text-[var(--color-on-background)] no-underline transition hover:bg-surface-container-low"
-                (click)="scrollToSection('empresa'); $event.preventDefault()"
-                >Conocer la empresa</a
-              >
+                <span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span>
+              </span>
+              <div>
+                <p class="font-headline font-bold">{{ content.empresa.highlight.title }}</p>
+                <p class="text-sm landing-text-muted">{{ content.empresa.highlight.text }}</p>
+              </div>
             </div>
           </div>
 
-          <button
-            type="button"
-            class="landing-cover__arrow absolute bottom-8 left-1/2 z-[2] -translate-x-1/2 cursor-pointer border-0 bg-transparent p-2 text-[var(--color-on-surface-variant)] transition hover:text-primary"
-            aria-label="Ir al contenido"
-            (click)="scrollToSection('empresa')"
-          >
-            <span class="material-symbols-outlined text-4xl" aria-hidden="true">expand_more</span>
-          </button>
-        </section>
-      }
-
-      <!-- Empresa -->
-      <section
-        class="landing-section scroll-mt-[5.5rem] py-24"
-        id="empresa"
-        data-landing-section
-        aria-labelledby="empresa-title"
-      >
-        <div class="container mx-auto max-w-[80rem] px-6 md:px-8">
-          <div class="grid grid-cols-1 items-center gap-16 lg:grid-cols-12">
-            <div class="relative lg:col-span-7">
-              <div
-                class="landing-reveal aspect-[4/3] overflow-hidden rounded-2xl shadow-[0_25px_50px_-12px_rgba(26,28,28,0.1)]"
-              >
-                <img
-                  class="h-full w-full object-cover"
-                  [src]="content.empresa.image"
-                  [alt]="content.empresa.imageAlt"
-                />
-              </div>
-              <div
-                class="landing-reveal absolute -bottom-8 -right-4 hidden h-56 w-56 flex-col justify-end rounded-2xl bg-accent p-8 text-on-accent lg:flex"
-              >
-                <span class="font-headline text-5xl font-extrabold leading-none">{{
-                  content.sinceYear
-                }}</span>
-                <span class="mt-2 text-sm font-medium leading-snug"
-                  >Años atendiendo profesionalmente a instituciones en todo México.</span
-                >
-              </div>
+          <div class="landing-reveal relative grid grid-cols-2 gap-4 sm:gap-5 lg:col-span-7">
+            <div class="row-span-2 overflow-hidden rounded-3xl">
+              <img
+                class="h-full w-full object-cover"
+                [src]="content.empresa.images.main.src"
+                [alt]="content.empresa.images.main.alt"
+                width="1000"
+                height="1300"
+                loading="lazy"
+              />
             </div>
-            <div class="lg:col-span-5">
-              <h2
-                id="empresa-title"
-                class="landing-reveal mb-6 font-headline text-4xl font-extrabold tracking-tight"
-              >
-                Nuestra <span class="text-primary">empresa</span>
-              </h2>
-              <blockquote
-                class="landing-reveal mb-6 border-l-4 border-accent pl-4 font-headline text-xl font-semibold landing-text-muted"
-              >
-                {{ content.empresa.headline }}
-              </blockquote>
-              <div class="landing-reveal flex flex-col gap-5 leading-relaxed landing-text-muted">
-                @for (paragraph of content.empresa.paragraphs; track paragraph) {
-                  <p>{{ paragraph }}</p>
-                }
-              </div>
+            <div class="overflow-hidden rounded-3xl">
+              <img
+                class="aspect-[4/3] w-full object-cover"
+                [src]="content.empresa.images.top.src"
+                [alt]="content.empresa.images.top.alt"
+                width="1000"
+                height="750"
+                loading="lazy"
+              />
+            </div>
+            <div class="overflow-hidden rounded-3xl">
+              <img
+                class="aspect-[4/3] w-full object-cover"
+                [src]="content.empresa.images.bottom.src"
+                [alt]="content.empresa.images.bottom.alt"
+                width="1000"
+                height="750"
+                loading="lazy"
+              />
+            </div>
+            <div
+              class="absolute -bottom-6 left-6 flex items-end gap-3 rounded-2xl bg-accent px-6 py-5 text-on-accent shadow-[0_18px_40px_-12px_rgba(26,46,10,0.45)] sm:left-10"
+            >
+              <span class="font-display text-5xl font-semibold leading-none">{{ content.sinceYear }}</span>
+              <span class="pb-1 text-sm font-semibold leading-tight">Desde<br />el año</span>
             </div>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Compromiso -->
-      <section
-        class="landing-section landing-section--alt scroll-mt-[5.5rem] py-24"
-        id="compromiso"
-        data-landing-section
-        aria-labelledby="compromiso-title"
-      >
-        <div class="container mx-auto max-w-[80rem] px-6 md:px-8">
-          <header class="landing-reveal mb-16 max-w-[42rem]">
-            <h2
-              id="compromiso-title"
-              class="mb-4 font-headline text-4xl font-extrabold tracking-tight"
-            >
-              Nuestro <span class="text-primary">compromiso</span>
-            </h2>
-            <p class="leading-relaxed landing-text-muted">
-              {{ content.compromiso.intro }}
-            </p>
-            <p
-              class="mt-4 inline-flex items-center gap-2 font-headline text-sm font-bold text-accent"
-            >
-              <span class="material-symbols-outlined text-lg" aria-hidden="true">verified</span>
+    <!-- Compromiso -->
+    <section
+      class="landing-section landing-section--alt scroll-mt-[4.5rem] py-24 md:py-28"
+      id="compromiso"
+      data-landing-section
+      aria-labelledby="compromiso-title"
+    >
+      <div class="mx-auto max-w-[80rem] px-6 md:px-8">
+        <header class="landing-reveal mb-14 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+          <div class="lg:col-span-6">
+            <p class="landing-eyebrow">{{ content.compromiso.eyebrow }}</p>
+            <h2 id="compromiso-title" class="landing-title mt-3">{{ content.compromiso.headline }}</h2>
+          </div>
+          <div class="lg:col-span-6">
+            <p class="leading-relaxed landing-text-muted">{{ content.compromiso.intro }}</p>
+            <p class="mt-4 inline-flex items-center gap-2 font-headline text-sm font-bold">
+              <span class="material-symbols-outlined text-lg text-accent" aria-hidden="true">verified</span>
               {{ content.compromiso.badge }}
             </p>
-          </header>
+          </div>
+        </header>
 
-          <div class="mb-16 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            @for (pillar of content.compromiso.pillars; track pillar.title) {
-              <div class="landing-reveal landing-card flex gap-4 rounded-xl p-6">
-                <span class="material-symbols-outlined shrink-0 text-3xl text-accent" aria-hidden="true">{{
-                  pillar.icon
-                }}</span>
-                <p class="font-headline font-bold leading-snug">{{ pillar.title }}</p>
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          @for (pillar of content.compromiso.pillars; track pillar.title) {
+            <article class="landing-reveal landing-card flex items-start gap-4 rounded-2xl p-6">
+              <span
+                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-container text-on-accent"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">{{ pillar.icon }}</span>
+              </span>
+              <div>
+                <h3 class="font-headline font-bold leading-snug">{{ pillar.title }}</h3>
+                <p class="mt-1 text-sm leading-relaxed landing-text-muted">{{ pillar.description }}</p>
               </div>
+            </article>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Servicios -->
+    <section
+      class="landing-section scroll-mt-[4.5rem] py-24 md:py-28"
+      id="servicios"
+      data-landing-section
+      aria-labelledby="servicios-title"
+    >
+      <div class="mx-auto max-w-[80rem] px-6 md:px-8">
+        <div class="grid grid-cols-1 items-center gap-14 lg:grid-cols-12">
+          <div class="lg:col-span-6">
+            <p class="landing-reveal landing-eyebrow">{{ content.servicios.eyebrow }}</p>
+            <h2 id="servicios-title" class="landing-reveal landing-title mt-3">{{ content.servicios.headline }}</h2>
+            <p class="landing-reveal mt-6 leading-relaxed landing-text-muted">{{ content.servicios.intro }}</p>
+            @for (paragraph of content.servicios.paragraphs; track paragraph) {
+              <p class="landing-reveal mt-4 leading-relaxed landing-text-muted">{{ paragraph }}</p>
             }
-          </div>
 
-          <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-            @for (image of content.compromiso.images; track image.src) {
-              <div class="landing-reveal aspect-[4/3] overflow-hidden rounded-2xl md:aspect-square">
-                <img class="h-full w-full object-cover" [src]="image.src" [alt]="image.alt" />
-              </div>
-            }
-          </div>
-        </div>
-      </section>
-
-      <!-- Servicios -->
-      <section
-        class="landing-section scroll-mt-[5.5rem] py-24"
-        id="servicios"
-        data-landing-section
-        aria-labelledby="servicios-title"
-      >
-        <div class="container mx-auto max-w-[80rem] px-6 md:px-8">
-          <div class="grid grid-cols-1 gap-16 lg:grid-cols-2">
-            <div>
-              <h2
-                id="servicios-title"
-                class="landing-reveal mb-6 font-headline text-4xl font-extrabold tracking-tight"
-              >
-                Nuestros <span class="text-primary">servicios</span>
-              </h2>
-              <p class="landing-reveal mb-6 leading-relaxed landing-text-muted">
-                {{ content.servicios.intro }}
-              </p>
-              @for (paragraph of content.servicios.paragraphs; track paragraph) {
-                <p class="landing-reveal mb-4 leading-relaxed landing-text-muted">
-                  {{ paragraph }}
-                </p>
+            <h3 class="landing-reveal mt-10 font-headline text-lg font-bold">Sectores que atendemos</h3>
+            <ul class="landing-reveal mt-4 flex flex-wrap gap-2.5" role="list">
+              @for (sector of content.servicios.sectors; track sector.label) {
+                <li class="landing-chip">
+                  <span class="material-symbols-outlined text-lg text-primary" aria-hidden="true">{{
+                    sector.icon
+                  }}</span>
+                  {{ sector.label }}
+                </li>
               }
+            </ul>
 
-              <h3 class="landing-reveal mb-4 mt-10 font-headline text-xl font-bold">
-                Contamos con atención a:
-              </h3>
-              <ul
-                class="landing-reveal mb-10 grid grid-cols-1 gap-3 sm:grid-cols-2"
-                role="list"
-              >
-                @for (sector of content.servicios.sectors; track sector) {
-                  <li class="flex items-start gap-2 landing-text-muted">
-                    <span class="material-symbols-outlined mt-0.5 text-accent" aria-hidden="true"
-                      >check_circle</span
-                    >
-                    {{ sector }}
-                  </li>
-                }
-              </ul>
-
-              <h3 class="landing-reveal mb-4 font-headline text-xl font-bold">Ofrecemos</h3>
-              <ul class="landing-reveal grid grid-cols-1 gap-2 sm:grid-cols-2" role="list">
-                @for (offer of content.servicios.offers; track offer) {
-                  <li class="flex items-start gap-2 text-sm landing-text-muted">
-                    <span
-                      class="material-symbols-outlined mt-0.5 text-base text-accent"
-                      aria-hidden="true"
-                      >arrow_right</span
-                    >
-                    {{ offer }}
-                  </li>
-                }
-              </ul>
-            </div>
-
-            <div class="flex flex-col gap-6">
-              @for (image of content.servicios.images; track image.src) {
-                <div class="landing-reveal overflow-hidden rounded-2xl">
-                  <img class="w-full object-cover" [src]="image.src" [alt]="image.alt" />
-                </div>
+            <h3 class="landing-reveal mt-10 font-headline text-lg font-bold">¿Qué ofrecemos?</h3>
+            <ul class="landing-reveal mt-4 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2" role="list">
+              @for (offer of content.servicios.offers; track offer) {
+                <li class="flex items-start gap-2 text-sm landing-text-muted">
+                  <span class="material-symbols-outlined mt-px text-lg text-accent" aria-hidden="true">check_circle</span>
+                  {{ offer }}
+                </li>
               }
-            </div>
+            </ul>
           </div>
-        </div>
-      </section>
 
-      <!-- Higiene -->
-      <section
-        class="landing-section landing-section--alt scroll-mt-[5.5rem] py-24"
-        id="higiene"
-        data-landing-section
-        aria-labelledby="higiene-title"
-      >
-        <div class="container mx-auto max-w-[80rem] px-6 md:px-8">
-          <div class="grid grid-cols-1 gap-16 lg:grid-cols-12">
-            <div class="lg:col-span-5">
-              <h2
-                id="higiene-title"
-                class="landing-reveal mb-6 font-headline text-4xl font-extrabold tracking-tight"
-              >
-                Higiene y <span class="text-primary">seguridad</span>
-              </h2>
-              <p class="landing-reveal mb-6 leading-relaxed landing-text-muted">
-                {{ content.higiene.intro }}
-              </p>
-              <ul class="landing-reveal mb-8 flex flex-col gap-2" role="list">
-                @for (test of content.higiene.clinicalTests; track test) {
-                  <li class="flex items-start gap-2 landing-text-muted">
-                    <span class="material-symbols-outlined text-accent" aria-hidden="true"
-                      >science</span
-                    >
-                    {{ test }}
-                  </li>
-                }
-              </ul>
-              <p class="landing-reveal mb-8 text-sm leading-relaxed landing-text-muted">
-                {{ content.higiene.detail }}
-              </p>
-              <a
-                routerLink="/calidad-higienica"
-                class="landing-reveal font-headline inline-flex items-center gap-2 font-bold text-primary no-underline hover:underline hover:underline-offset-4"
-              >
-                Ver compromiso de calidad e inocuidad
-                <span class="material-symbols-outlined text-lg" aria-hidden="true"
-                  >arrow_forward</span
-                >
-              </a>
-            </div>
-
-            <div class="flex flex-col gap-6 lg:col-span-7">
-              <div class="landing-reveal landing-card flex items-center justify-center rounded-2xl p-8">
-                <img
-                  class="max-h-32 w-auto object-contain"
-                  [src]="content.higiene.distintivoImage"
-                  alt="Distintivo H de higiene"
-                />
-              </div>
-              <div class="grid grid-cols-1 gap-6 sm:grid-cols-3">
-                @for (image of content.higiene.images; track image.src) {
-                  <div class="landing-reveal overflow-hidden rounded-xl">
-                    <img class="aspect-[4/5] w-full object-cover" [src]="image.src" [alt]="image.alt" />
-                  </div>
-                }
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Filosofía -->
-      <section
-        class="landing-section scroll-mt-[5.5rem] py-24"
-        id="filosofia"
-        data-landing-section
-        aria-labelledby="filosofia-title"
-      >
-        <div class="container mx-auto max-w-[80rem] px-6 md:px-8">
-          <h2
-            id="filosofia-title"
-            class="landing-reveal mb-10 font-headline text-4xl font-extrabold tracking-tight"
-          >
-            Nuestra <span class="text-accent">filosofía</span>
-          </h2>
-          <div
-            class="landing-reveal flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-12 xl:gap-16"
-          >
-            <blockquote class="min-w-0 flex-1 border-l-4 border-accent pl-6 lg:pl-8">
-              <p class="text-xl leading-relaxed italic md:text-2xl">
-                "{{ content.filosofia.quote }}"
-              </p>
-            </blockquote>
-            <div
-              class="flex shrink-0 flex-col items-center gap-4 sm:flex-row sm:items-center lg:w-52 lg:flex-col lg:items-center xl:w-56"
-            >
+          <div class="landing-reveal relative lg:col-span-6">
+            <div class="overflow-hidden rounded-3xl shadow-[0_30px_60px_-20px_rgba(26,28,28,0.35)]">
               <img
-                class="landing-profile"
-                [src]="content.filosofia.image"
-                [alt]="content.filosofia.imageAlt"
+                class="aspect-[4/5] w-full object-cover sm:aspect-[4/3] lg:aspect-[4/5]"
+                [src]="content.servicios.image.src"
+                [alt]="content.servicios.image.alt"
+                width="1400"
+                height="1050"
+                loading="lazy"
               />
-              <div class="text-center lg:text-center">
-                <p class="font-headline text-lg font-bold">{{ content.filosofia.author }}</p>
-                <p class="mt-1 text-sm landing-text-muted">{{ content.filosofia.role }}</p>
+            </div>
+            <div
+              class="landing-card absolute -bottom-6 right-4 flex max-w-xs items-center gap-4 rounded-2xl p-5 sm:right-8"
+            >
+              <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary">
+                <span class="material-symbols-outlined" aria-hidden="true">restaurant</span>
+              </span>
+              <div>
+                <p class="font-headline font-bold">Miles de comensales diarios</p>
+                <p class="text-sm landing-text-muted">En toda la República Mexicana</p>
               </div>
             </div>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Clientes -->
-      <section
-        class="landing-section landing-section--alt scroll-mt-[5.5rem] py-24"
-        id="clientes"
-        data-landing-section
-        aria-labelledby="clientes-title"
-      >
-        <div class="container mx-auto max-w-[80rem] px-6 md:px-8">
-          <header class="landing-reveal mb-12 text-center">
-            <h2
-              id="clientes-title"
-              class="mb-4 font-headline text-4xl font-extrabold tracking-tight"
-            >
-              Nuestros <span class="text-primary">clientes</span>
-            </h2>
-            <p class="mx-auto max-w-[36rem] landing-text-muted">
-              {{ content.clientes.intro }}
-            </p>
-          </header>
-          <div
-            class="grid grid-cols-2 items-center justify-items-center gap-8 sm:grid-cols-3 md:grid-cols-4"
-          >
-            @for (client of content.clientes.logos; track client.name) {
-              <div class="landing-reveal flex h-20 w-full items-center justify-center px-4">
-                <img
-                  class="landing-client-logo max-h-16 w-auto max-w-full object-contain"
-                  [src]="client.src"
-                  [alt]="client.name"
-                />
+    <!-- Higiene -->
+    <section
+      class="landing-section landing-section--alt scroll-mt-[4.5rem] py-24 md:py-28"
+      id="higiene"
+      data-landing-section
+      aria-labelledby="higiene-title"
+    >
+      <div class="mx-auto max-w-[80rem] px-6 md:px-8">
+        <div class="grid grid-cols-1 items-center gap-14 lg:grid-cols-12">
+          <div class="landing-reveal order-2 lg:order-1 lg:col-span-5">
+            <div class="overflow-hidden rounded-3xl">
+              <img
+                class="aspect-[3/4] w-full object-cover"
+                [src]="content.higiene.image.src"
+                [alt]="content.higiene.image.alt"
+                width="1000"
+                height="1333"
+                loading="lazy"
+              />
+            </div>
+          </div>
+
+          <div class="order-1 lg:order-2 lg:col-span-7">
+            <p class="landing-reveal landing-eyebrow">{{ content.higiene.eyebrow }}</p>
+            <h2 id="higiene-title" class="landing-reveal landing-title mt-3">{{ content.higiene.headline }}</h2>
+            <p class="landing-reveal mt-6 leading-relaxed landing-text-muted">{{ content.higiene.intro }}</p>
+
+            <ul class="landing-reveal mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2" role="list">
+              @for (test of content.higiene.clinicalTests; track test) {
+                <li class="landing-card flex items-center gap-3 rounded-xl px-4 py-3.5">
+                  <span class="material-symbols-outlined text-accent" aria-hidden="true">science</span>
+                  <span class="font-headline text-sm font-bold">{{ test }}</span>
+                </li>
+              }
+            </ul>
+
+            <p class="landing-reveal mt-6 text-sm leading-relaxed landing-text-muted">{{ content.higiene.detail }}</p>
+
+            <div class="landing-reveal mt-8 flex items-center gap-5 rounded-2xl bg-accent-container p-5 text-on-accent">
+              <img
+                class="h-16 w-16 shrink-0 rounded-xl bg-white object-contain p-1.5"
+                [src]="content.higiene.distintivoImage"
+                alt="Distintivo H de manejo higiénico de alimentos"
+                width="182"
+                height="176"
+                loading="lazy"
+              />
+              <div>
+                <p class="font-headline text-lg font-bold">{{ content.higiene.distintivo.title }}</p>
+                <p class="text-sm">{{ content.higiene.distintivo.text }}</p>
               </div>
+            </div>
+
+            <a
+              routerLink="/calidad-higienica"
+              class="landing-reveal font-headline mt-8 inline-flex items-center gap-2 font-bold text-primary hover:underline hover:underline-offset-4"
+            >
+              Ver compromiso de calidad e inocuidad
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filosofía -->
+    <section
+      class="scroll-mt-[4.5rem] bg-espresso py-24 text-on-espresso md:py-28"
+      id="filosofia"
+      data-landing-section
+      aria-labelledby="filosofia-title"
+    >
+      <div class="landing-reveal mx-auto max-w-4xl px-6 text-center md:px-8">
+        <h2 id="filosofia-title" class="font-headline text-xs font-bold uppercase tracking-[0.2em] text-accent">
+          {{ content.filosofia.eyebrow }}
+        </h2>
+        <span class="-mb-8 mt-4 block font-display text-[7rem] leading-none text-primary-container" aria-hidden="true">“</span>
+        <blockquote class="font-display text-2xl font-medium italic leading-snug text-balance md:text-[2rem]">
+          {{ content.filosofia.quote }}
+        </blockquote>
+        <div class="mt-10 flex flex-col items-center gap-3">
+          <img
+            class="h-20 w-20 rounded-full object-cover object-top ring-2 ring-accent ring-offset-4 ring-offset-espresso"
+            [src]="content.filosofia.image"
+            [alt]="content.filosofia.imageAlt"
+            width="152"
+            height="209"
+            loading="lazy"
+          />
+          <div>
+            <p class="font-headline font-bold">{{ content.filosofia.author }}</p>
+            <p class="text-sm text-on-espresso-muted">{{ content.filosofia.role }} · Pimienta Alimentos</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clientes -->
+    <section
+      class="landing-section scroll-mt-[4.5rem] py-24 md:py-28"
+      id="clientes"
+      data-landing-section
+      aria-labelledby="clientes-title"
+    >
+      <div class="mx-auto max-w-[80rem] px-6 md:px-8">
+        <header class="landing-reveal mx-auto mb-12 max-w-2xl text-center">
+          <p class="landing-eyebrow">{{ content.clientes.eyebrow }}</p>
+          <h2 id="clientes-title" class="landing-title mt-3">{{ content.clientes.headline }}</h2>
+          <p class="mt-4 landing-text-muted">{{ content.clientes.intro }}</p>
+        </header>
+        <ul class="grid grid-cols-2 gap-4 sm:grid-cols-4" role="list">
+          @for (client of content.clientes.logos; track client.name) {
+            <li class="landing-reveal landing-client flex h-28 items-center justify-center rounded-2xl px-6">
+              <img
+                class="landing-client__logo max-h-16 w-auto max-w-[10rem] object-contain"
+                [src]="client.src"
+                [alt]="client.name"
+                loading="lazy"
+              />
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- Plataformas -->
+    <section
+      class="landing-section landing-section--alt scroll-mt-[4.5rem] py-24 md:py-28"
+      id="plataformas"
+      data-landing-section
+      aria-labelledby="plataformas-title"
+    >
+      <div class="mx-auto max-w-[80rem] px-6 md:px-8">
+        <header class="landing-reveal mb-12 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+          <div>
+            <p class="landing-eyebrow">{{ content.plataformas.eyebrow }}</p>
+            <h2 id="plataformas-title" class="landing-title mt-3">{{ content.plataformas.headline }}</h2>
+          </div>
+          <p class="max-w-md landing-text-muted">{{ content.plataformas.intro }}</p>
+        </header>
+
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <article class="landing-reveal landing-card flex flex-col rounded-3xl p-8 md:p-10">
+            <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-fixed text-on-primary-fixed">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ content.plataformas.web.icon }}</span>
+            </span>
+            <h3 class="mt-6 font-headline text-xl font-extrabold tracking-tight">
+              {{ content.plataformas.web.title }}
+            </h3>
+            <p class="mt-2 mb-8 flex-1 leading-relaxed landing-text-muted">
+              {{ content.plataformas.web.description }}
+            </p>
+            <a routerLink="/auth/login" class="landing-button-dark">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">login</span>
+              {{ content.plataformas.web.cta }}
+            </a>
+          </article>
+
+          <article class="landing-reveal landing-card flex flex-col rounded-3xl p-8 md:p-10">
+            <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-container text-on-accent">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ content.plataformas.pos.icon }}</span>
+            </span>
+            <h3 class="mt-6 font-headline text-xl font-extrabold tracking-tight">
+              {{ content.plataformas.pos.title }}
+            </h3>
+            <p class="mt-2 mb-8 flex-1 leading-relaxed landing-text-muted">
+              {{ content.plataformas.pos.description }}
+            </p>
+            <button type="button" class="landing-button-dark" [disabled]="apkDownloading()" (click)="downloadPosApk()">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">download</span>
+              @if (apkDownloading()) {
+                Obteniendo enlace…
+              } @else {
+                {{ apkCtaLabel() }}
+              }
+            </button>
+            @if (apkError()) {
+              <p class="mt-3 text-sm text-[var(--color-error)]" role="alert">
+                {{ apkError() }}
+              </p>
+            } @else if (apkLoading() && !apkVersionName()) {
+              <p class="mt-3 text-sm landing-text-muted">Consultando versión…</p>
             }
-          </div>
+          </article>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Plataformas -->
-      <section
-        class="landing-section scroll-mt-[5.5rem] py-24"
-        id="plataformas"
-        data-landing-section
-        aria-labelledby="plataformas-title"
-      >
-        <div class="container mx-auto max-w-[80rem] px-6 md:px-8">
-          <header class="landing-reveal mb-12 text-center">
-            <h2
-              id="plataformas-title"
-              class="mb-4 font-headline text-4xl font-extrabold tracking-tight"
-            >
-              Nuestras <span class="text-primary">plataformas</span>
+    <!-- Contacto -->
+    <section
+      class="landing-section scroll-mt-[4.5rem] py-24 md:py-28"
+      id="contacto"
+      data-landing-section
+      aria-labelledby="contacto-title"
+    >
+      <div class="mx-auto max-w-[80rem] px-6 md:px-8">
+        <div class="grid grid-cols-1 gap-14 lg:grid-cols-12">
+          <div class="lg:col-span-5">
+            <p class="landing-reveal landing-eyebrow">{{ content.contacto.eyebrow }}</p>
+            <h2 id="contacto-title" class="landing-reveal landing-title mt-3">
+              {{ content.contacto.headline }}<span class="text-primary">.</span>
             </h2>
-            <p class="mx-auto max-w-[40rem] landing-text-muted">
-              {{ content.plataformas.intro }}
+            <p class="landing-reveal mt-5 text-lg leading-relaxed landing-text-muted">
+              {{ content.contacto.intro }}
             </p>
-          </header>
-
-          <div class="mx-auto grid max-w-[56rem] grid-cols-1 gap-6 md:grid-cols-2">
-            <article
-              class="landing-reveal landing-card flex flex-col rounded-xl p-8"
-            >
-              <span
-                class="material-symbols-outlined mb-4 text-4xl text-accent"
-                aria-hidden="true"
-                >{{ content.plataformas.web.icon }}</span
-              >
-              <h3 class="mb-3 font-headline text-xl font-extrabold tracking-tight">
-                {{ content.plataformas.web.title }}
-              </h3>
-              <p class="mb-8 flex-1 leading-relaxed landing-text-muted">
-                {{ content.plataformas.web.description }}
-              </p>
-              <a
-                routerLink="/auth/login"
-                class="font-headline inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-on-primary no-underline transition hover:-translate-y-0.5"
-              >
-                <span class="material-symbols-outlined text-lg" aria-hidden="true"
-                  >login</span
-                >
-                {{ content.plataformas.web.cta }}
-              </a>
-            </article>
-
-            <article
-              class="landing-reveal landing-card flex flex-col rounded-xl p-8"
-            >
-              <span
-                class="material-symbols-outlined mb-4 text-4xl text-accent"
-                aria-hidden="true"
-                >{{ content.plataformas.pos.icon }}</span
-              >
-              <h3 class="mb-3 font-headline text-xl font-extrabold tracking-tight">
-                {{ content.plataformas.pos.title }}
-              </h3>
-              <p class="mb-8 flex-1 leading-relaxed landing-text-muted">
-                {{ content.plataformas.pos.description }}
-              </p>
-              <button
-                type="button"
-                class="font-headline inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-on-primary transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
-                [disabled]="apkDownloading()"
-                (click)="downloadPosApk()"
-              >
-                <span class="material-symbols-outlined text-lg" aria-hidden="true"
-                  >download</span
-                >
-                @if (apkDownloading()) {
-                  Obteniendo enlace…
-                } @else {
-                  {{ apkCtaLabel() }}
-                }
-              </button>
-              @if (apkError()) {
-                <p class="mt-3 text-sm text-[var(--color-error)]" role="alert">
-                  {{ apkError() }}
-                </p>
-              } @else if (apkLoading() && !apkVersionName()) {
-                <p class="mt-3 text-sm landing-text-muted">Consultando versión…</p>
-              }
-            </article>
+            <ul class="mt-10 flex flex-col gap-6" role="list">
+              <li class="landing-reveal flex gap-4">
+                <span class="landing-contact-icon">
+                  <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
+                </span>
+                <div>
+                  <p class="font-headline font-bold">Ciudad de México</p>
+                  <p class="text-sm landing-text-muted">{{ content.contacto.address }}</p>
+                </div>
+              </li>
+              <li class="landing-reveal flex gap-4">
+                <span class="landing-contact-icon">
+                  <span class="material-symbols-outlined" aria-hidden="true">mail</span>
+                </span>
+                <div>
+                  <p class="font-headline font-bold">Correo electrónico</p>
+                  <a class="break-all text-sm landing-text-muted hover:text-primary" [href]="'mailto:' + content.contacto.email">{{
+                    content.contacto.email
+                  }}</a>
+                </div>
+              </li>
+              <li class="landing-reveal flex gap-4">
+                <span class="landing-contact-icon">
+                  <span class="material-symbols-outlined" aria-hidden="true">call</span>
+                </span>
+                <div>
+                  <p class="font-headline font-bold">Teléfono directo</p>
+                  <a class="text-sm tabular-nums landing-text-muted hover:text-primary" [href]="contactPhoneHref()">{{
+                    content.contacto.phone
+                  }}</a>
+                </div>
+              </li>
+            </ul>
           </div>
-        </div>
-      </section>
 
-      <!-- Contacto -->
-      <section
-        class="landing-section landing-section--alt scroll-mt-[5.5rem] py-24"
-        id="contacto"
-        data-landing-section
-        aria-labelledby="contacto-title"
-      >
-        <div class="container mx-auto max-w-[80rem] px-6 md:px-8">
-          <div class="grid grid-cols-1 gap-16 lg:grid-cols-2">
-            <div>
-              <h2
-                id="contacto-title"
-                class="landing-reveal mb-8 font-headline text-4xl font-extrabold leading-tight tracking-tight"
-              >
-                {{ content.contacto.headline }}
-              </h2>
-              <p class="landing-reveal mb-12 text-lg landing-text-muted">
-                {{ content.contacto.intro }}
+          <div class="landing-reveal landing-card rounded-3xl p-8 md:p-10 lg:col-span-7">
+            @if (statusMessage(); as msg) {
+              <p [class]="statusAlertClass()" role="status" aria-live="polite">
+                {{ msg }}
               </p>
-              <div class="flex flex-col gap-8">
-                <div class="landing-reveal flex gap-4">
-                  <div
-                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)]"
-                  >
-                    <span class="material-symbols-outlined text-accent" aria-hidden="true"
-                      >location_on</span
-                    >
-                  </div>
-                  <div>
-                    <p class="mb-1 font-bold">Ubicación</p>
-                    <p class="text-sm landing-text-muted">
-                      {{ content.contacto.address }}
-                    </p>
-                  </div>
-                </div>
-                <div class="landing-reveal flex gap-4">
-                  <div
-                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)]"
-                  >
-                    <span class="material-symbols-outlined text-accent" aria-hidden="true">mail</span>
-                  </div>
-                  <div>
-                    <p class="mb-1 font-bold">Correo electrónico</p>
-                    <a
-                      class="text-sm landing-text-muted no-underline hover:text-primary"
-                      [href]="'mailto:' + content.contacto.email"
-                      >{{ content.contacto.email }}</a
-                    >
-                  </div>
-                </div>
-                <div class="landing-reveal flex gap-4">
-                  <div
-                    class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--color-accent)_12%,transparent)]"
-                  >
-                    <span class="material-symbols-outlined text-accent" aria-hidden="true">call</span>
-                  </div>
-                  <div>
-                    <p class="mb-1 font-bold">Teléfono</p>
-                    <a
-                      class="text-sm landing-text-muted no-underline hover:text-primary"
-                      [href]="contactPhoneHref()"
-                      >{{ content.contacto.phone }}</a
-                    >
-                  </div>
-                </div>
-              </div>
-            </div>
+            }
 
-            <div class="landing-reveal landing-card rounded-3xl p-8 md:p-12">
-              @if (statusMessage(); as msg) {
-                <p [class]="statusAlertClass()" role="status" aria-live="polite">
-                  {{ msg }}
-                </p>
-              }
-
-              <form
-                class="flex flex-col gap-6"
-                [formGroup]="form"
-                (ngSubmit)="onSubmit()"
-                (input)="clearStatusOnInput()"
-                novalidate
-              >
-                <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-                  <div class="flex flex-col gap-2">
-                    <label
-                      class="text-xs font-bold tracking-widest landing-text-muted uppercase"
-                      for="nombre"
-                      >Nombre completo</label
-                    >
-                    <input
-                      [class]="controlClass('nombre')"
-                      id="nombre"
-                      type="text"
-                      formControlName="nombre"
-                      placeholder="Juan Pérez"
-                      autocomplete="name"
-                    />
-                    @if (fieldError('nombre'); as err) {
-                      <span class="text-sm text-[var(--color-error)]" role="alert">{{ err }}</span>
-                    }
-                  </div>
-                  <div class="flex flex-col gap-2">
-                    <label
-                      class="text-xs font-bold tracking-widest landing-text-muted uppercase"
-                      for="empresa"
-                      >Empresa / Institución
-                      <span class="text-[0.8em] font-normal">(opcional)</span></label
-                    >
-                    <input
-                      class="landing-input"
-                      id="empresa"
-                      type="text"
-                      formControlName="empresa"
-                      placeholder="Hospital General"
-                      autocomplete="organization"
-                    />
-                  </div>
+            <form
+              class="flex flex-col gap-5"
+              [formGroup]="form"
+              (ngSubmit)="onSubmit()"
+              (input)="clearStatusOnInput()"
+              novalidate
+            >
+              <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div class="flex flex-col gap-2">
+                  <label class="landing-label" for="nombre">Nombre completo</label>
+                  <input
+                    [class]="controlClass('nombre')"
+                    id="nombre"
+                    type="text"
+                    formControlName="nombre"
+                    placeholder="Juan Pérez"
+                    autocomplete="name"
+                  />
+                  @if (fieldError('nombre'); as err) {
+                    <span class="text-sm text-[var(--color-error)]" role="alert">{{ err }}</span>
+                  }
                 </div>
                 <div class="flex flex-col gap-2">
-                  <label
-                    class="text-xs font-bold tracking-widest landing-text-muted uppercase"
-                    for="correo"
-                    >Correo</label
+                  <label class="landing-label" for="empresa"
+                    >Institución <span class="font-normal normal-case tracking-normal">(opcional)</span></label
                   >
                   <input
-                    [class]="controlClass('correo')"
-                    id="correo"
-                    type="email"
-                    formControlName="correo"
-                    placeholder="juan@empresa.com"
-                    autocomplete="email"
-                    inputmode="email"
+                    class="landing-input"
+                    id="empresa"
+                    type="text"
+                    formControlName="empresa"
+                    placeholder="Hospital, escuela o empresa"
+                    autocomplete="organization"
                   />
-                  @if (fieldError('correo'); as err) {
-                    <span class="text-sm text-[var(--color-error)]" role="alert">{{ err }}</span>
-                  }
                 </div>
-                <div class="flex flex-col gap-2">
-                  <label
-                    class="text-xs font-bold tracking-widest landing-text-muted uppercase"
-                    for="mensaje"
-                    >Mensaje</label
-                  >
-                  <textarea
-                    [class]="controlClass('mensaje')"
-                    id="mensaje"
-                    rows="4"
-                    formControlName="mensaje"
-                    placeholder="¿Cómo podemos ayudarle?"
-                  ></textarea>
-                  @if (fieldError('mensaje'); as err) {
-                    <span class="text-sm text-[var(--color-error)]" role="alert">{{ err }}</span>
-                  }
-                </div>
-                <button
-                  class="font-headline w-full rounded-xl bg-primary py-5 text-lg font-bold text-on-primary shadow-[0_10px_15px_-3px_rgba(175,16,26,0.2)] transition hover:shadow-[0_20px_25px_-5px_rgba(175,16,26,0.25)] disabled:cursor-not-allowed disabled:opacity-65"
-                  type="submit"
-                  [disabled]="isSubmitting()"
-                >
-                  {{ isSubmitting() ? 'Enviando…' : 'Enviar solicitud' }}
-                </button>
-              </form>
-            </div>
+              </div>
+              <div class="flex flex-col gap-2">
+                <label class="landing-label" for="correo">Correo electrónico</label>
+                <input
+                  [class]="controlClass('correo')"
+                  id="correo"
+                  type="email"
+                  formControlName="correo"
+                  placeholder="juan@institucion.mx"
+                  autocomplete="email"
+                  inputmode="email"
+                />
+                @if (fieldError('correo'); as err) {
+                  <span class="text-sm text-[var(--color-error)]" role="alert">{{ err }}</span>
+                }
+              </div>
+              <div class="flex flex-col gap-2">
+                <label class="landing-label" for="mensaje">Detalles del servicio</label>
+                <textarea
+                  [class]="controlClass('mensaje')"
+                  id="mensaje"
+                  rows="4"
+                  formControlName="mensaje"
+                  placeholder="Número aproximado de comensales, ubicación o requerimientos…"
+                ></textarea>
+                @if (fieldError('mensaje'); as err) {
+                  <span class="text-sm text-[var(--color-error)]" role="alert">{{ err }}</span>
+                }
+              </div>
+              <button
+                class="font-headline mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary py-4 text-base font-bold text-on-primary shadow-[0_12px_30px_-10px_rgba(175,16,26,0.45)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-65"
+                type="submit"
+                [disabled]="isSubmitting()"
+              >
+                {{ isSubmitting() ? 'Enviando…' : 'Enviar solicitud' }}
+                @if (!isSubmitting()) {
+                  <span class="material-symbols-outlined text-lg" aria-hidden="true">send</span>
+                }
+              </button>
+            </form>
           </div>
         </div>
-      </section>
-    </main>
-  </div>
+      </div>
+    </section>
+  </main>
 
-  <footer
-    class="landing-section--alt w-full border-t border-[color-mix(in_srgb,var(--color-outline-variant)_22%,transparent)]"
-  >
-    <div class="mx-auto grid max-w-[80rem] grid-cols-1 gap-8 px-6 py-12 md:grid-cols-3 md:px-8">
-      <div>
-        <a
-          href="/#inicio"
-          class="inline-block font-headline text-lg font-bold text-on-background no-underline"
-          >Pimienta Alimentos</a
-        >
-        <p class="mt-4 text-sm leading-relaxed landing-text-muted">
-          {{ content.footer.tagline }}
-        </p>
-      </div>
-      <div>
-        <h4 class="mb-2 font-headline font-bold">Legal</h4>
-        <div class="flex flex-col gap-3">
-          <a
-            routerLink="/aviso-privacidad"
-            class="text-sm landing-text-muted underline decoration-primary/30 underline-offset-4 opacity-85 transition hover:text-on-background hover:opacity-100"
-            >Aviso de Privacidad</a
-          >
-          <a
-            routerLink="/terminos-servicio"
-            class="text-sm landing-text-muted underline decoration-primary/30 underline-offset-4 opacity-85 transition hover:text-on-background hover:opacity-100"
-            >Términos de Servicio</a
-          >
-          <a
-            routerLink="/calidad-higienica"
-            class="text-sm landing-text-muted underline decoration-primary/30 underline-offset-4 opacity-85 transition hover:text-on-background hover:opacity-100"
-            >Calidad Higiénica</a
-          >
-        </div>
-      </div>
-      <div>
-        <h4 class="mb-2 font-headline font-bold">Contacto directo</h4>
-        <p class="text-sm landing-text-muted">{{ content.contacto.phone }}</p>
-        <a
-          class="mt-1 block text-sm landing-text-muted no-underline hover:text-primary"
-          [href]="'mailto:' + content.contacto.email"
-          >{{ content.contacto.email }}</a
-        >
-      </div>
-    </div>
-    <div
-      class="mx-auto max-w-[80rem] border-t border-[color-mix(in_srgb,var(--color-outline-variant)_22%,transparent)] px-6 py-6 text-center md:px-8"
-    >
-      <p class="text-sm landing-text-muted">
-        © 2026 Pimienta Alimentos. Servicio de alimentación institucional.
-      </p>
-    </div>
-  </footer>
+  <app-public-footer />
 </div>

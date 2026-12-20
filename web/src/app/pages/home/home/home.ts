@@ -7,6 +7,7 @@ import {
   OnInit,
   inject,
   PLATFORM_ID,
+  computed,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,14 +21,21 @@ import { RouterLink } from '@angular/router';
 import { fromEvent, finalize } from 'rxjs';
 
 import { PosReleaseService } from '../../../core/pos/pos-release.service';
+import { PublicFooterComponent } from '../../../shared/public/public-footer';
+import { BrandLogoComponent } from '../../../shared/ui/brand-logo/brand-logo';
 import { ThemeToggleComponent } from '../../../shared/ui/theme-toggle/theme-toggle';
-import { BRAND_LOGO_URL } from '../brand';
 import { CONTACT_ENDPOINT } from '../contact-endpoint';
 import { LANDING_CONTENT, LANDING_NAV } from './landing-content';
 
 @Component({
   selector: 'app-home',
-  imports: [ReactiveFormsModule, RouterLink, ThemeToggleComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ThemeToggleComponent,
+    BrandLogoComponent,
+    PublicFooterComponent,
+  ],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -39,16 +47,14 @@ export class Home implements OnInit, AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
 
-  /** Set to false to hide the brand cover and start at Empresa. */
-  readonly showBrandCover = true;
-
-  readonly logoUrl = BRAND_LOGO_URL;
   readonly content = LANDING_CONTENT;
   readonly navItems = LANDING_NAV;
 
   readonly navScrolled = signal(false);
   readonly activeSection = signal('inicio');
   readonly mobileMenuOpen = signal(false);
+  /** Transparent nav with light text while it sits over the dark hero. */
+  readonly navOverlay = computed(() => !this.navScrolled() && !this.mobileMenuOpen());
 
   readonly form = this.fb.nonNullable.group({
     nombre: ['', Validators.required],
@@ -86,8 +92,7 @@ export class Home implements OnInit, AfterViewInit {
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
-    const targetId = id === 'inicio' && !this.showBrandCover ? 'empresa' : id;
-    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   }
 
   toggleMobileMenu(): void {
@@ -127,8 +132,7 @@ export class Home implements OnInit, AfterViewInit {
   }
 
   navLinkClass(id: string): string {
-    const base =
-      'landing-nav__link font-headline border-b-2 pb-1 text-sm font-bold tracking-tight md:text-base';
+    const base = 'landing-nav__link font-headline border-b-2 pb-1 text-sm font-bold tracking-tight';
     return this.activeSection() === id ? `${base} landing-nav__link--active` : base;
   }
 

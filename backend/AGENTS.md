@@ -15,6 +15,7 @@ Quick invariants (detail in that skill):
 - Flyway: `db/migration/V{n}__*.sql`; enums as `VARCHAR` + `ck_*` CHECK — no PG `CREATE TYPE`.
 - Errors: `ErrorCode` + module exception extending `ResourceNotFoundException` / `ConflictException` → `ApiErrorResponse`.
 - Controllers thin: `@Valid` → `*Command` → use case → DTO; `@RateLimit` profiles; new lists use `PagedResponse`.
+- S3 keys: every API write goes to **`app/{module}/…`** via **`shared.storage.ModuleStorageKeys`**; read through the persisted key (skill `pimienta-backend-s3-storage`).
 - String blanks: use **`shared.util.Strings`** (`blankToNull` / `nullToEmpty`) — never private copies.
 - Unauthenticated secured calls → **401**; POS contracts → `../mobile/pos/docs/integration/`.
 
@@ -40,5 +41,6 @@ Jakarta validation belongs on **HTTP DTOs**, not on rich domain invariants.
 | [pimienta-domain-model](.agents/skills/pimienta-domain-model/SKILL.md) | Spanish alias → same as repository-style |
 | [pimienta-backend-openapi](.agents/skills/pimienta-backend-openapi/SKILL.md) | Controllers / `Doc*` / springdoc |
 | [pimienta-backend-integration-tests](.agents/skills/pimienta-backend-integration-tests/SKILL.md) | MockMvc `*IntegrationTest` |
+| [pimienta-backend-s3-storage](.agents/skills/pimienta-backend-s3-storage/SKILL.md) | Any S3 upload/read/key — route to `app/{module}/` |
 
 POS contract and Android progress: [../mobile/pos/docs/integration/](../mobile/pos/docs/integration/README.md). Backend `docs/v2/pos_integration/` is historical only. Do not treat documentation as richer DDD than the skills above.

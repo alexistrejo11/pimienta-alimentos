@@ -126,7 +126,7 @@ export class NominaPageComponent implements OnInit {
   readonly tabButtonInactive =
     'rounded-lg px-4 py-2 text-sm font-semibold text-on-surface-variant transition hover:bg-surface-container';
   readonly tabButtonActive =
-    'rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-bold text-[var(--color-on-primary)] shadow-sm';
+    'rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary shadow-sm';
 
   ngOnInit(): void {
     const now = new Date();

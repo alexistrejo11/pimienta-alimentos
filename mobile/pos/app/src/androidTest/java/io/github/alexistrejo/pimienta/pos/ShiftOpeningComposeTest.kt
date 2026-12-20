@@ -11,8 +11,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.alexistrejo.pimienta.pos.data.local.PosDatabaseProvider
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
+import io.github.alexistrejo.pimienta.pos.domain.Shift
 import io.github.alexistrejo.pimienta.pos.data.seed.TrainingBootstrapImporter
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import io.github.alexistrejo.pimienta.pos.ui.theme.PosTheme
@@ -38,10 +38,10 @@ class ShiftOpeningComposeTest {
     // Standard PIN hash for PIN "1234" in training mode
     private val pinHash1234 = "3383b6e47c9df8a2ff5f39fc976ddf7ae2591fa84434bb58594eef7a45981354"
 
-    private val mgr1 = LocalUserEntity("user-mgr-1", "Gerente Carlos", "MANAGER", pinHash1234, true)
-    private val mgr2 = LocalUserEntity("user-mgr-2", "Gerente Ana", "MANAGER", pinHash1234, true)
-    private val admin1 = LocalUserEntity("user-admin-1", "Administrador Luis", "ADMIN", pinHash1234, true)
-    private val cashier1 = LocalUserEntity("user-cashier-1", "Cajero Pedro", "CASHIER", pinHash1234, true)
+    private val mgr1 = LocalUser("user-mgr-1", "Gerente Carlos", "MANAGER", pinHash1234, true)
+    private val mgr2 = LocalUser("user-mgr-2", "Gerente Ana", "MANAGER", pinHash1234, true)
+    private val admin1 = LocalUser("user-admin-1", "Administrador Luis", "ADMIN", pinHash1234, true)
+    private val cashier1 = LocalUser("user-cashier-1", "Cajero Pedro", "CASHIER", pinHash1234, true)
 
     @Before
     fun setUp() {
@@ -49,7 +49,7 @@ class ShiftOpeningComposeTest {
         provider = PosDatabaseProvider(context)
         provider.resetTrainingDatabase()
         TrainingBootstrapImporter(context).resetFromTemplate(provider.database(RuntimeMode.SANDBOX))
-        repository = PosRepository(provider, RuntimeMode.SANDBOX)
+        repository = PosRepository(provider, RuntimeMode.SANDBOX, io.github.alexistrejo.pimienta.pos.data.local.PosLocalPreferences(context))
     }
 
     @After
@@ -175,7 +175,7 @@ class ShiftOpeningComposeTest {
 
     @Test
     fun step2OpeningShiftInvokesOpenedCallbackWithSelectedAssignee() {
-        var openedShift: ShiftEntity? = null
+        var openedShift: Shift? = null
         val users = listOf(mgr1, cashier1)
 
         composeRule.setContent {

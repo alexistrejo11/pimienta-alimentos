@@ -36,27 +36,27 @@
 
   <div class="flex flex-wrap gap-3">
     @if (tab === 'history') {
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium">Desde</span>
+      <label class="ui-field">
+        <span class="ui-label">Desde</span>
         <input
           type="date"
-          class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+          class="ui-input"
           [(ngModel)]="dateFrom"
         />
       </label>
-      <label class="flex flex-col gap-1 text-sm">
-        <span class="font-medium">Hasta</span>
+      <label class="ui-field">
+        <span class="ui-label">Hasta</span>
         <input
           type="date"
-          class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+          class="ui-input"
           [(ngModel)]="dateTo"
         />
       </label>
     }
-    <label class="flex flex-col gap-1 text-sm">
-      <span class="font-medium">Operador</span>
+    <label class="ui-field">
+      <span class="ui-label">Operador</span>
       <select
-        class="rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+        class="ui-input"
         [(ngModel)]="selectedOperatorId"
       >
         <option [ngValue]="null">Todos</option>
@@ -67,7 +67,7 @@
     </label>
     <button
       type="button"
-      class="self-end rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary"
+      class="ui-btn ui-btn-primary self-end"
       (click)="cargar()"
     >
       Consultar
@@ -84,7 +84,7 @@
     <div class="grid gap-6 lg:grid-cols-[1fr_minmax(18rem,24rem)]">
       <div class="responsive-table responsive-table--wide rounded-xl border ui-panel">
         <table class="w-full text-sm">
-          <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+          <thead class="ui-table-head text-left">
             <tr>
               <th class="px-4 py-3 text-left">Terminal</th>
               <th class="px-4 py-3 text-left">Operador</th>

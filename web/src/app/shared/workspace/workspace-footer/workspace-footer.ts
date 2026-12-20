@@ -8,4 +8,6 @@ import { ThemeToggleComponent } from '../../ui/theme-toggle/theme-toggle';
   imports: [RouterLink, ThemeToggleComponent],
   templateUrl: './workspace-footer.html',
 })
-export class WorkspaceFooterComponent {}
+export class WorkspaceFooterComponent {
+  readonly year = new Date().getFullYear();
+}

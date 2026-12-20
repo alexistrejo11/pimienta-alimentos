@@ -12,21 +12,21 @@
     </p>
 
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <label class="flex min-w-0 flex-col gap-1 text-sm">
-        <span class="font-medium">Desde</span>
+      <label class="ui-field min-w-0">
+        <span class="ui-label">Desde</span>
         <input
           type="datetime-local"
           step="60"
-          class="min-h-11 w-full min-w-0 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+          class="ui-input w-full min-w-0"
           [(ngModel)]="dateTimeFrom"
         />
       </label>
-      <label class="flex min-w-0 flex-col gap-1 text-sm">
-        <span class="font-medium">Hasta</span>
+      <label class="ui-field min-w-0">
+        <span class="ui-label">Hasta</span>
         <input
           type="datetime-local"
           step="60"
-          class="min-h-11 w-full min-w-0 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+          class="ui-input w-full min-w-0"
           [(ngModel)]="dateTimeTo"
         />
       </label>
@@ -37,10 +37,10 @@
         [value]="filterProductId"
         (valueChange)="filterProductId = $event"
       />
-      <label class="flex min-w-0 flex-col gap-1 text-sm">
-        <span class="font-medium">Qué incluir</span>
+      <label class="ui-field min-w-0">
+        <span class="ui-label">Qué incluir</span>
         <select
-          class="min-h-11 w-full min-w-0 rounded-lg border border-outline-variant/30 bg-surface-container px-3 py-2"
+          class="ui-input w-full min-w-0"
           [(ngModel)]="includeKind"
         >
           <option value="all">Todas las ventas</option>
@@ -58,7 +58,7 @@
       </p>
       <button
         type="button"
-        class="min-h-11 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-on-primary sm:w-auto sm:min-w-[9rem]"
+        class="ui-btn ui-btn-primary w-full sm:w-auto sm:min-w-[9rem]"
         (click)="cargar()"
       >
         Consultar
@@ -92,7 +92,7 @@
 
     <div class="hidden responsive-table rounded-xl border ui-panel md:block">
       <table class="w-full text-sm">
-        <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+        <thead class="ui-table-head text-left">
           <tr>
             <th class="px-4 py-3 text-left">Folio</th>
             <th class="px-4 py-3 text-left">Fecha</th>
@@ -274,7 +274,7 @@
       } @else {
         <div class="responsive-table rounded-xl border ui-panel">
           <table class="w-full text-sm" aria-label="Resumen por producto">
-            <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+            <thead class="ui-table-head text-left">
               <tr>
                 <th class="px-4 py-3 text-left">Producto</th>
                 <th class="px-4 py-3 text-right">Cantidad</th>

@@ -14,8 +14,8 @@
     <!-- Cabecera -->
     <div class="flex items-center justify-between border-b border-outline-variant/20 px-6 py-4">
       <div class="flex items-center gap-2">
-        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-primary)]/10">
-          <span class="material-symbols-outlined text-[var(--color-primary)] text-base" aria-hidden="true">search</span>
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+          <span class="material-symbols-outlined text-primary text-base" aria-hidden="true">search</span>
         </span>
         <div>
           <h2 class="font-headline text-base font-bold text-on-surface">Búsqueda de asistencias</h2>
@@ -50,7 +50,7 @@
             id="bs-fecha"
             type="date"
             [(ngModel)]="fechaExacta"
-            class="rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-1.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+            class="ui-input py-1.5"
           />
         </div>
 
@@ -60,7 +60,7 @@
           <select
             id="bs-status"
             [(ngModel)]="statusFilter"
-            class="rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-1.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+            class="ui-input py-1.5"
           >
             <option value="">Todos</option>
             @for (s of allStatuses; track s) {
@@ -76,7 +76,7 @@
             id="bs-desde"
             type="date"
             [(ngModel)]="fechaDesde"
-            class="rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-1.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+            class="ui-input py-1.5"
           />
         </div>
 
@@ -87,7 +87,7 @@
             id="bs-hasta"
             type="date"
             [(ngModel)]="fechaHasta"
-            class="rounded-lg border border-outline-variant/20 bg-surface-container px-3 py-1.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/20"
+            class="ui-input py-1.5"
           />
         </div>
 
@@ -111,7 +111,7 @@
           type="button"
           (click)="buscar()"
           [disabled]="loading()"
-          class="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-5 py-2 text-sm font-bold text-white transition hover:bg-[var(--color-primary-container)] disabled:cursor-not-allowed disabled:opacity-60"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-5 py-2 text-sm font-bold text-white transition hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-60"
         >
           <span class="material-symbols-outlined text-sm" aria-hidden="true">search</span>
           {{ loading() ? 'Buscando…' : 'Buscar' }}
@@ -119,7 +119,7 @@
         <button
           type="button"
           (click)="limpiar()"
-          class="rounded-lg border border-outline-variant/20 px-4 py-2 text-sm font-semibold text-on-surface transition hover:bg-surface-container"
+          class="ui-btn ui-btn-secondary"
         >
           Limpiar
         </button>
@@ -137,7 +137,7 @@
       }
 
       @if (error()) {
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900/40 dark:bg-red-950/30 dark:text-red-300">
+        <div role="alert" class="ui-alert-danger p-4 text-sm">
           <p class="font-semibold">Error en la búsqueda</p>
           <p class="mt-1">{{ error()!.message }}</p>
         </div>
@@ -163,14 +163,14 @@
         </div>
         <div class="overflow-x-auto rounded-xl border border-outline-variant/20">
           <table class="w-full text-sm" aria-label="Resultados de búsqueda">
-            <thead class="border-b border-outline-variant/20 bg-surface-container-low">
+            <thead class="ui-table-head text-left">
               <tr>
-                <th class="px-3 py-2.5 text-left text-xs font-semibold text-on-surface-variant">ID Emp.</th>
-                <th class="px-3 py-2.5 text-left text-xs font-semibold text-on-surface-variant">Fecha</th>
-                <th class="px-3 py-2.5 text-left text-xs font-semibold text-on-surface-variant">Entrada</th>
-                <th class="px-3 py-2.5 text-left text-xs font-semibold text-on-surface-variant">Salida</th>
-                <th class="px-3 py-2.5 text-left text-xs font-semibold text-on-surface-variant">Tiempo</th>
-                <th class="px-3 py-2.5 text-left text-xs font-semibold text-on-surface-variant">Estado</th>
+                <th class="px-3 py-2.5 text-left text-xs">ID Emp.</th>
+                <th class="px-3 py-2.5 text-left text-xs">Fecha</th>
+                <th class="px-3 py-2.5 text-left text-xs">Entrada</th>
+                <th class="px-3 py-2.5 text-left text-xs">Salida</th>
+                <th class="px-3 py-2.5 text-left text-xs">Tiempo</th>
+                <th class="px-3 py-2.5 text-left text-xs">Estado</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-outline-variant/15">

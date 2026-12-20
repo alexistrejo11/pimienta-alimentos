@@ -1,32 +1,20 @@
 package io.github.alexistrejo.pimienta.pos.ui.manager
 import io.github.alexistrejo.pimienta.pos.ui.common.*
-import io.github.alexistrejo.pimienta.pos.ui.sale.*
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -35,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,53 +32,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashCountAttemptEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.CashWithdrawalEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.DeviceEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.LocalUserEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ProductEntity
-import io.github.alexistrejo.pimienta.pos.app.PosApplication
-import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
-import io.github.alexistrejo.pimienta.pos.data.sync.ProvisioningRepository
-import io.github.alexistrejo.pimienta.pos.hardware.PosScannerRegistry
-import io.github.alexistrejo.pimienta.pos.data.sync.planProductEdit
-import io.github.alexistrejo.pimienta.pos.data.printing.PrintWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.SyncWorker
-import io.github.alexistrejo.pimienta.pos.data.sync.runForegroundSync
-import io.github.alexistrejo.pimienta.pos.data.update.ApkInstallOutcome
-import io.github.alexistrejo.pimienta.pos.data.update.PosAppUpdater
-import io.github.alexistrejo.pimienta.pos.data.update.ReleaseCheckOutcome
-import io.github.alexistrejo.pimienta.pos.data.local.entity.SaleEntity
-import io.github.alexistrejo.pimienta.pos.data.local.entity.ShiftEntity
-import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.Money
-import io.github.alexistrejo.pimienta.pos.domain.PosRepository
-import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseBreakdown
-import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseCalculator
-import io.github.alexistrejo.pimienta.pos.domain.sortedCategoryNames
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import io.github.alexistrejo.pimienta.pos.domain.Sale
+import io.github.alexistrejo.pimienta.pos.presentation.ManagerHolder
+import io.github.alexistrejo.pimienta.pos.domain.Shift
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 // Displays real tickets from the current shift and queues reprints locally.
 @Composable
-internal fun HistoryPanel(shift: ShiftEntity, manager: LocalUserEntity, repository: PosRepository, refresh: () -> Unit, modifier: Modifier) {
-    var sales by remember(shift.id) { mutableStateOf<List<SaleEntity>>(emptyList()) }
+internal fun HistoryPanel(shift: Shift, manager: LocalUser, holder: ManagerHolder, modifier: Modifier) {
+    val ui by holder.state.collectAsState()
+    val sales = ui.sales
+    val message = ui.historyMessage
     var query by rememberSaveable { mutableStateOf("") }
     val (queryInteraction, forceQueryKeyboard) = rememberForceSoftKeyboardInteractionSource()
     var pageSize by rememberSaveable(query) { mutableIntStateOf(10) }
-    var message by rememberSaveable { mutableStateOf<String?>(null) }
     var cancelSaleId by rememberSaveable { mutableStateOf<String?>(null) }
     val cancelSale = remember(cancelSaleId, sales) { sales.firstOrNull { it.id == cancelSaleId } }
-    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(shift.id) { sales = withContext(Dispatchers.IO) { repository.salesForShift(shift.id) } }
+    LaunchedEffect(holder, shift.id) { holder.loadSales(shift.id) }
 
     val filtered = remember(sales, query) {
         sales.filter { query.isBlank() || it.folio.contains(query, ignoreCase = true) }
@@ -135,8 +97,7 @@ internal fun HistoryPanel(shift: ShiftEntity, manager: LocalUserEntity, reposito
                     items(visibleSales, key = { it.id }) { sale ->
                         SaleHistoryRow(
                             sale = sale,
-                            repository = repository,
-                            notice = { message = it; refresh() },
+                            onReprint = { holder.reprintSale(sale.id) },
                             onCancel = if (manager.isAdmin) {
                                 { cancelSaleId = sale.id }
                             } else {
@@ -164,16 +125,9 @@ internal fun HistoryPanel(shift: ShiftEntity, manager: LocalUserEntity, reposito
             CancellationDialog(
                 sale = sale,
                 authorizer = manager,
-                repository = repository,
+                cancel = { reason -> holder.cancelCashSale(shift.id, sale, manager, reason) },
                 onDismiss = { cancelSaleId = null },
-                onDone = { notice ->
-                    message = notice
-                    cancelSaleId = null
-                    scope.launch {
-                        sales = withContext(Dispatchers.IO) { repository.salesForShift(shift.id) }
-                        refresh()
-                    }
-                },
+                onDone = { cancelSaleId = null },
             )
         }
     }
@@ -182,13 +136,10 @@ internal fun HistoryPanel(shift: ShiftEntity, manager: LocalUserEntity, reposito
 // Renders one sale row; Cancelar efectivo only when an Admin opened Manager.
 @Composable
 private fun SaleHistoryRow(
-    sale: SaleEntity,
-    repository: PosRepository,
-    notice: (String) -> Unit,
+    sale: Sale,
+    onReprint: () -> Unit,
     onCancel: (() -> Unit)?,
 ) {
-    val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.extraSmall) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -199,13 +150,7 @@ private fun SaleHistoryRow(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosButton(
                     "Reimprimir",
-                    {
-                        scope.launch {
-                            withContext(Dispatchers.IO) { repository.requestReprint(sale.id) }
-                            PrintWorker.enqueue(context)
-                            notice("Reimpresión enviada a la impresora o a la cola local.")
-                        }
-                    },
+                    onReprint,
                     modifier = Modifier.weight(1f),
                 )
                 if (onCancel != null && sale.paymentMethod == "CASH" && sale.status != "CANCELLED") {
@@ -219,11 +164,11 @@ private fun SaleHistoryRow(
 // Admin already signed into Manager; only the mandatory reason is collected here.
 @Composable
 private fun CancellationDialog(
-    sale: SaleEntity,
-    authorizer: LocalUserEntity,
-    repository: PosRepository,
+    sale: Sale,
+    authorizer: LocalUser,
+    cancel: suspend (reason: String) -> Boolean,
     onDismiss: () -> Unit,
-    onDone: (String) -> Unit,
+    onDone: () -> Unit,
 ) {
     var reason by rememberSaveable { mutableStateOf("") }
     val (reasonInteraction, forceReasonKeyboard) = rememberForceSoftKeyboardInteractionSource()
@@ -231,7 +176,6 @@ private fun CancellationDialog(
     // Blocks a second confirmation while the first cancellation is still being saved.
     var working by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface) {
             Column(
@@ -269,12 +213,8 @@ private fun CancellationDialog(
                             } else {
                                 working = true
                                 scope.launch {
-                                    val ok = withContext(Dispatchers.IO) {
-                                        repository.cancelCashSale(sale, authorizer, reason)
-                                    }
-                                    if (ok) {
-                                        SyncWorker.enqueue(context)
-                                        onDone("Venta ${sale.folio} cancelada y auditada.")
+                                    if (cancel(reason)) {
+                                        onDone()
                                     } else {
                                         message = "No se pudo cancelar la venta."
                                         working = false
