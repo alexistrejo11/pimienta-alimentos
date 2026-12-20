@@ -90,10 +90,9 @@ services:
       PIMIENTA_BOOTSTRAP_ADMIN_PHONE: "+520000000001"
       JAVA_OPTS: ""
       AWS_REGION: us-east-1
-      AWS_S3_FOLDER: employees
-      AWS_S3_SOURCES_ROOT: pimienta/sources
-      AWS_S3_POS_APK_KEY: pimienta/releases/pos/android/latest.apk
-      AWS_S3_POS_APK_MANIFEST_KEY: pimienta/releases/pos/android/current.json
+      AWS_S3_APP_ROOT: app
+      AWS_S3_POS_APK_KEY: mobile/releases/pos/android/latest.apk
+      AWS_S3_POS_APK_MANIFEST_KEY: mobile/releases/pos/android/current.json
       AWS_S3_BUCKET_NAME: pimienta-employees
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
