@@ -28,7 +28,7 @@ import org.springframework.http.MediaType;
     summary = "Upload file (admin)",
     description =
         """
-        Upload any company file to S3 (`pimienta/sources/`). \
+        Upload any company file to S3 (`app/files/{category}/`, or `app/{module}/` for RESOURCE). \
         Send `multipart/form-data` with the binary `file` part plus query parameters. \
         `category` is required for all uploads; `module` is additionally required when \
         `category = RESOURCE`. Max file size: **50 MB**. **ROLE_ADMIN** only. \

@@ -8,11 +8,11 @@ import io.github.alexistrejo11.pimienta.module.files.core.port.input.FileAssetMa
 import io.github.alexistrejo11.pimienta.module.files.core.port.output.FileAssetRepository;
 import io.github.alexistrejo11.pimienta.module.files.core.port.output.FileStoragePort;
 import io.github.alexistrejo11.pimienta.shared.exception.BusinessValidationException;
+import io.github.alexistrejo11.pimienta.shared.storage.ModuleStorageKeys;
 import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,15 +23,15 @@ public class FileAssetManagementUseCasesImpl implements FileAssetManagementUseCa
 
   private final FileAssetRepository fileAssetRepository;
   private final FileStoragePort fileStoragePort;
-  private final String sourcesRoot;
+  private final ModuleStorageKeys storageKeys;
 
   public FileAssetManagementUseCasesImpl(
       FileAssetRepository fileAssetRepository,
       FileStoragePort fileStoragePort,
-      @Value("${aws.s3.sources-root:pimienta/sources}") String sourcesRoot) {
+      ModuleStorageKeys storageKeys) {
     this.fileAssetRepository = fileAssetRepository;
     this.fileStoragePort = fileStoragePort;
-    this.sourcesRoot = sourcesRoot;
+    this.storageKeys = storageKeys;
   }
 
   @Override
@@ -52,7 +52,7 @@ public class FileAssetManagementUseCasesImpl implements FileAssetManagementUseCa
         stripExtension(originalFilename));
 
     String s3Key = FileAssetKeyBuilder.buildKey(
-        sourcesRoot,
+        storageKeys,
         command.category(),
         command.module(),
         command.entityId(),

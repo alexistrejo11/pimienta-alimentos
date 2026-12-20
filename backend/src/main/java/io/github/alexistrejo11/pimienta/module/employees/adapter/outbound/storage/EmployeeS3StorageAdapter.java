@@ -21,38 +21,37 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 import io.github.alexistrejo11.pimienta.module.employees.core.port.output.EmployeeStorageService;
+import io.github.alexistrejo11.pimienta.shared.storage.ModuleStorageKeys;
 import io.github.alexistrejo11.pimienta.shared.storage.S3HttpUrlSupport;
 
 @Service
 public class EmployeeS3StorageAdapter implements EmployeeStorageService {
-  private static final String EMPLOYEE_PHOTOS_PREFIX = "employee-photos";
+  private static final String STORAGE_MODULE = "employees";
+  private static final String EMPLOYEE_PHOTOS_PREFIX = "photos";
   private static final String ATTENDANCE_EVIDENCE_PREFIX = "attendance-evidence";
 
   private final Logger log = LoggerFactory.getLogger(EmployeeS3StorageAdapter.class);
   private final S3Client s3Client;
   private final S3Presigner s3Presigner;
-  private final String folder;
+  private final ModuleStorageKeys storageKeys;
   private final String bucketName;
   private final ImageProcessor imageProcessor;
 
   public EmployeeS3StorageAdapter(
       @Value("${aws.s3.bucket}") String bucketName,
-      @Value("${aws.s3.folder}") String folder,
+      ModuleStorageKeys storageKeys,
       S3Client s3Client,
       S3Presigner s3Presigner,
       ImageProcessor imageProcessor) {
     this.bucketName = bucketName;
     this.s3Client = s3Client;
     this.s3Presigner = s3Presigner;
-    this.folder = folder == null ? "" : folder.strip().replaceAll("/+$", "");
+    this.storageKeys = storageKeys;
     this.imageProcessor = imageProcessor;
   }
 
-  private String objectKey(String relativePathWithoutLeadingSlash) {
-    if (folder.isBlank()) {
-      return relativePathWithoutLeadingSlash;
-    }
-    return folder + "/" + relativePathWithoutLeadingSlash;
+  private String objectKey(String prefix, String filename) {
+    return storageKeys.key(STORAGE_MODULE, prefix, filename);
   }
 
   @Override
@@ -67,7 +66,7 @@ public class EmployeeS3StorageAdapter implements EmployeeStorageService {
               + System.currentTimeMillis()
               + "_"
               + ThreadLocalRandom.current().nextInt(10_000);
-      String key = objectKey(EMPLOYEE_PHOTOS_PREFIX + "/" + stem + "." + ext);
+      String key = objectKey(EMPLOYEE_PHOTOS_PREFIX, stem + "." + ext);
       putBytes(key, file, processedImage);
       log.info("Employee photo uploaded: {}", key);
       return key;
@@ -96,7 +95,7 @@ public class EmployeeS3StorageAdapter implements EmployeeStorageService {
               + System.currentTimeMillis()
               + "_"
               + ThreadLocalRandom.current().nextInt(10_000);
-      String key = objectKey(ATTENDANCE_EVIDENCE_PREFIX + "/" + stem + "." + ext);
+      String key = objectKey(ATTENDANCE_EVIDENCE_PREFIX, stem + "." + ext);
       putBytes(key, file, processedImage);
       log.info("Attendance evidence uploaded: {}", key);
       return key;

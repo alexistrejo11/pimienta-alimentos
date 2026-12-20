@@ -15,6 +15,7 @@ import io.github.alexistrejo11.pimienta.module.account.user.infrastructure.adapt
 import io.github.alexistrejo11.pimienta.module.account.user.infrastructure.adapter.out.persistence.UserJpaRepository;
 import io.github.alexistrejo11.pimienta.config.web.ClientTimeZone;
 import io.github.alexistrejo11.pimienta.module.operatingexpense.integration.support.StubOperatingExpenseReceiptStorage;
+import io.github.alexistrejo11.pimienta.shared.storage.ModuleStorageKeys;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -30,7 +31,6 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -68,8 +68,8 @@ class OperatingExpenseIntegrationTest {
   static class StubStorageConfig {
     @Bean
     @Primary
-    StubOperatingExpenseReceiptStorage expenseReceiptStorage(@Value("${aws.s3.folder}") String folder) {
-      return new StubOperatingExpenseReceiptStorage(folder);
+    StubOperatingExpenseReceiptStorage expenseReceiptStorage(ModuleStorageKeys storageKeys) {
+      return new StubOperatingExpenseReceiptStorage(storageKeys);
     }
   }
 

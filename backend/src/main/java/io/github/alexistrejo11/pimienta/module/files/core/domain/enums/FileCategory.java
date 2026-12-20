@@ -4,11 +4,10 @@ package io.github.alexistrejo11.pimienta.module.files.core.domain.enums;
  * Drives the S3 sub-folder and access-control rules for a stored file.
  *
  * <pre>
- * pimienta/sources/
- *   templates/   ← reusable Excel / Word / PDF templates
- *   company/     ← corporate assets: logos, policies, branding
- *   extras/      ← catch-all for files with no natural home
- *   resources/   ← module-specific; sub-keyed by module + optional entity
+ * app/files/templates/   ← reusable Excel / Word / PDF templates
+ * app/files/company/     ← corporate assets: logos, policies, branding
+ * app/files/extras/      ← catch-all for files with no natural home
+ * app/{module}/          ← RESOURCE: module-specific; sub-keyed by optional entity
  * </pre>
  */
 public enum FileCategory {

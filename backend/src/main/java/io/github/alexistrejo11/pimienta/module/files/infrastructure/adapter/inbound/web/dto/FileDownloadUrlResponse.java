@@ -8,5 +8,5 @@ public record FileDownloadUrlResponse(
     @Schema(description = "Asset id.") UUID id,
     @Schema(
             description = "Pre-signed S3 download URL (valid 24 h).",
-            example = "https://bucket.s3.us-east-1.amazonaws.com/pimienta/sources/...")
+            example = "https://bucket.s3.us-east-1.amazonaws.com/app/files/...")
         String url) {}

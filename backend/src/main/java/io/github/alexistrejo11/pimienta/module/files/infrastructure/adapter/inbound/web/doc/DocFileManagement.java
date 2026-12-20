@@ -15,5 +15,5 @@ import java.lang.annotation.Target;
     description =
         """
         Administrator API for uploading, searching, deleting, and downloading company files stored \
-        in S3 (pimienta/sources/). Requires JWT with **ROLE_ADMIN**.""")
+        in S3 (app/files/ and app/{module}/). Requires JWT with **ROLE_ADMIN**.""")
 public @interface DocFileManagement {}
