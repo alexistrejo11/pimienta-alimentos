@@ -1,0 +1,1 @@
+{"events":[{"eventId":"00000000-0000-4000-8000-00000000e002","eventType":"SALE_CONFIRMED","schemaVersion":1,"deviceId":"device-default","siteId":"site-default","deviceSequence":18,"aggregateId":"00000000-0000-4000-8000-00000000b001","occurredAt":"2025-12-21T19:00:00.123Z","payload":{"aggregateId":"00000000-0000-4000-8000-00000000b001"}}]}
