@@ -22,6 +22,10 @@ interface OperationsDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertShift(shift: ShiftEntity)
 
+    // Same query as Mobile's activeShift(): the database allows a single open shift regardless of device.
+    @Query("SELECT * FROM shift WHERE status = 'OPEN' LIMIT 1")
+    suspend fun activeShift(): ShiftEntity?
+
     @Query("SELECT * FROM shift WHERE deviceId = :deviceId AND status = 'OPEN' LIMIT 1")
     suspend fun openShift(deviceId: String): ShiftEntity?
 

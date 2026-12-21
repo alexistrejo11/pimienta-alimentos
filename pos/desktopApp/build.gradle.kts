@@ -23,6 +23,21 @@ dependencies {
     // Skiko natives for the OS that runs or packages the build.
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
+
+    // Shared business rules and the Desktop Room JVM persistence used by the use cases.
+    implementation(project(":pos-domain"))
+    implementation(project(":desktop-data"))
+    // DesktopPosDatabase extends RoomDatabase, so Room types must be on this module's compile classpath.
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.junit)
+}
+
+// Desktop payloads are compared byte for byte with Mobile's M1 golden files (read-only, never copied).
+tasks.test {
+    inputs.dir("../app/src/test/resources/golden/outbox")
 }
 
 compose.desktop {
