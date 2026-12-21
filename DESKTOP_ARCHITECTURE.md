@@ -18,7 +18,7 @@ No se mide el éxito por el porcentaje de código compartido. Lo que importa es 
 
 ## 2. Módulos
 
-Todos viven en `mobile/pos/` (proyecto Gradle `pos`, `settings.gradle.kts`). Los nombres de paquete se conservan: `io.github.alexistrejo.pimienta.pos…`.
+Todos viven en `pos/` (proyecto Gradle `pos`, `settings.gradle.kts`). Los nombres de paquete se conservan: `io.github.alexistrejo.pimienta.pos…`.
 
 | Módulo | Responsabilidad | Targets | Estado real (2026-12-21) |
 |---|---|---|---|

@@ -50,7 +50,7 @@ tools, Waydroid, and nested Weston. Setup, package requirements, and the
 ./gradlew :app:test
 ```
 
-Daily Waydroid install on Linux Mint, from `mobile/pos`:
+Daily Waydroid install on Linux Mint, from `pos`:
 
 ```bash
 make init

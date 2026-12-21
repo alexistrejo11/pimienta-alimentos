@@ -44,7 +44,7 @@ La decisión de Fase 0 ya está tomada:
 1. Completar las casillas de cada fase en orden.
 2. No abrir la UI desktop hasta que el núcleo compartido compile y el demo headless de Fase 3 pase.
 3. Cada PR de Fase 1–2 debe dejar la tablet cobrando igual que hoy.
-4. Las reglas de producto siguen en `mobile/pos/docs/product/`. Este roadmap no inventa reglas de caja.
+4. Las reglas de producto siguen en `pos/docs/product/`. Este roadmap no inventa reglas de caja.
 
 ---
 
@@ -54,7 +54,7 @@ La decisión de Fase 0 ya está tomada:
 
 | Dato | Valor real |
 |------|------------|
-| Gradle | Al inicio, un solo módulo `:app` (`mobile/pos`). Al 2026-12-21: `:app`, `:pos-domain` y `:pos-hardware-api` (más `:pos-data-spike`, solo sin commit en la rama desechable `spike/room-kmp`) |
+| Gradle | Al inicio, un solo módulo `:app` (`pos`). Al 2026-12-21: `:app`, `:pos-domain` y `:pos-hardware-api` (más `:pos-data-spike`, solo sin commit en la rama desechable `spike/room-kmp`) |
 | Código main | ~14.7k LOC Kotlin |
 | Tests JVM | 42 archivos, ~3.8k LOC |
 | Tests instrumentados | 15 archivos |
@@ -363,7 +363,7 @@ Patrón: `StateFlow<UiState>` + `onEvent`. Puede ser holder propio; Jetpack View
 7. [x] Tests JVM de `ConfirmSale`, turno, outbox y PIN **sin** `androidTest`. *Reglas en `:pos-domain` (`SaleConfirmationRulesTest`, `ShiftOperationRulesTest`), `PinVerifierTest` y `OutboxPayloadBuilderTest` en `:app`.*
 8. [ ] Extraer módulos Gradle. *Movido a Fase 2.* Android app sigue siendo el único binario de producción en esta etapa.
 9. [ ] Borrar la fachada `PosRepository` cuando la UI ya hable con casos de uso / holders. *Movido a Fase 2. Desde el 2026-12-21 queda fuera del roadmap vigente: la fachada se conserva porque Desktop no la necesita borrada.*
-10. [ ] Actualizar `mobile/pos/AGENTS.md` y el blueprint: el POS deja de ser “Android only”. *Blueprint hecho; `AGENTS.md` movido a Fase 2.*
+10. [ ] Actualizar `pos/AGENTS.md` y el blueprint: el POS deja de ser “Android only”. *Blueprint hecho; `AGENTS.md` movido a Fase 2.*
 
 ### Criterio de salida del refactor Android
 
@@ -494,7 +494,7 @@ Fase 0 decisión
 
 **Alcance**
 
-- Plugins KMP + CMP en `mobile/pos`.
+- Plugins KMP + CMP en `pos`.
 - Módulos `:pos-domain`, `:pos-hardware-api`, `:pos-data`. *(Vigente: `:pos-sync-protocol` en lugar de `:pos-data`.)*
 - ~~Room multiplatform (ya hay Room 2.7.2) con driver Android en `:app`.~~ *Reemplazado: Room no se comparte.*
 - `:app` pasa a depender de esos módulos; sigue siendo el APK.
@@ -635,7 +635,7 @@ Fase 0 decisión
 - [ ] Capacitación en esa PC antes de producción.
 - [ ] Turno E2E en hardware real: fondo, ventas, sangría, conteo ciego, PIN manager, ticket, sync.
 - [ ] Verificar que una tablet y la PC de la misma sede no mezclan bases locales (cada dispositivo, su outbox).
-- [ ] Actualizar `mobile/pos/docs` (cliente, hardware, entorno) con el camino desktop.
+- [ ] Actualizar `pos/docs` (cliente, hardware, entorno) con el camino desktop.
 
 **Criterio de salida.** La sede PC cobra un turno real con el mismo Device API y las mismas invariantes que la tablet.
 
@@ -723,7 +723,7 @@ Instrucciones operativas completas en [DESKTOP_HANDOFF.md](DESKTOP_HANDOFF.md).
 
 ## 10. Registro de avance
 
-Este registro documenta lo ejecutado sobre el código en `mobile/pos/`. Para evitar confusión con las Fases 0–5 de la sección 6, aquí se usa la palabra **Trabajo**: los Trabajos 1–3 son bloques de trabajo ejecutados en sesiones previas y no corresponden 1 a 1 con las fases de la sección 6.
+Este registro documenta lo ejecutado sobre el código en `pos/`. Para evitar confusión con las Fases 0–5 de la sección 6, aquí se usa la palabra **Trabajo**: los Trabajos 1–3 son bloques de trabajo ejecutados en sesiones previas y no corresponden 1 a 1 con las fases de la sección 6.
 
 | Trabajo | Alcance | Relación con la sección 6 |
 |-----------------|---------|---------------------------|
@@ -810,7 +810,7 @@ Cierra el pendiente de Fase 1 "`AccessHolder` para la pantalla de apertura de tu
 
 ### M0 — Documentación (completada el 2026-12-21)
 
-- Documentos `DESKTOP_*.md` commiteados en `version2` (`1cf1e51`), con enlace desde `mobile/pos/AGENTS.md`, que además ya no dice que el POS es un único módulo no KMP.
+- Documentos `DESKTOP_*.md` commiteados en `version2` (`1cf1e51`), con enlace desde `pos/AGENTS.md`, que además ya no dice que el POS es un único módulo no KMP.
 
 ### M1 — Golden del protocolo (completada el 2026-12-21)
 

@@ -16,7 +16,7 @@ flowchart LR
   S3Ver --> Device[Authorized device installation]
 ```
 
-Pull requests and changes to `main` under `mobile/pos/` run JVM unit tests. A successful push to `main` decodes the release keystore from GitHub secrets, builds a signed APK, and publishes:
+Pull requests and changes to `main` under `pos/` run JVM unit tests. A successful push to `main` decodes the release keystore from GitHub secrets, builds a signed APK, and publishes:
 
 | S3 key | Role |
 |--------|------|
@@ -24,12 +24,12 @@ Pull requests and changes to `main` under `mobile/pos/` run JVM unit tests. A su
 | `mobile/releases/pos/android/latest.apk` | Overwritten alias for ops convenience |
 | `mobile/releases/pos/android/current.json` | Pointer (`s3Key` = versioned object) + `versionName`, `versionCode`, `uploadedAt` |
 
-`versionName` / `versionCode` live in `mobile/pos/app/build.gradle.kts`. Bump `versionCode` before merge; CI fails if that versioned key already exists. The backend does not hardcode the APK version — it serves whatever `current.json` says via `GET /api/v1/pos/releases/android/latest`.
+`versionName` / `versionCode` live in `pos/app/build.gradle.kts`. Bump `versionCode` before merge; CI fails if that versioned key already exists. The backend does not hardcode the APK version — it serves whatever `current.json` says via `GET /api/v1/pos/releases/android/latest`.
 
 ## Local Development
 
 ```sh
-cd mobile/pos
+cd pos
 ./gradlew :app:assembleDebug
 ./gradlew :app:test
 ```

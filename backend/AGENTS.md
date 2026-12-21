@@ -1,6 +1,6 @@
 # Backend (Spring API)
 
-Production operations API for Pimienta Alimentos: auth, employees, contracts, inventory, payroll, tasks, headquarters, files, notifications, organizations/opportunities (convocatorias). The POS Device API is implemented; its canonical cross-app contract and Android plan live in `../mobile/pos/docs/integration/`.
+Production operations API for Pimienta Alimentos: auth, employees, contracts, inventory, payroll, tasks, headquarters, files, notifications, organizations/opportunities (convocatorias). The POS Device API is implemented; its canonical cross-app contract and Android plan live in `../pos/docs/integration/`.
 
 - **Stack:** Java 25, Spring Boot 4, `/api/v1`, PostgreSQL + Flyway, Redis, JWT, S3.
 - **Package:** `io.github.alexistrejo11.pimienta.module.<boundedContext>`
@@ -17,7 +17,7 @@ Quick invariants (detail in that skill):
 - Controllers thin: `@Valid` → `*Command` → use case → DTO; `@RateLimit` profiles; new lists use `PagedResponse`.
 - S3 keys: every API write goes to **`app/{module}/…`** via **`shared.storage.ModuleStorageKeys`**; read through the persisted key (skill `pimienta-backend-s3-storage`).
 - String blanks: use **`shared.util.Strings`** (`blankToNull` / `nullToEmpty`) — never private copies.
-- Unauthenticated secured calls → **401**; POS contracts → `../mobile/pos/docs/integration/`.
+- Unauthenticated secured calls → **401**; POS contracts → `../pos/docs/integration/`.
 
 ## Architecture (hexagonal, thin domain)
 
@@ -43,4 +43,4 @@ Jakarta validation belongs on **HTTP DTOs**, not on rich domain invariants.
 | [pimienta-backend-integration-tests](.agents/skills/pimienta-backend-integration-tests/SKILL.md) | MockMvc `*IntegrationTest` |
 | [pimienta-backend-s3-storage](.agents/skills/pimienta-backend-s3-storage/SKILL.md) | Any S3 upload/read/key — route to `app/{module}/` |
 
-POS contract and Android progress: [../mobile/pos/docs/integration/](../mobile/pos/docs/integration/README.md). Backend `docs/v2/pos_integration/` is historical only. Do not treat documentation as richer DDD than the skills above.
+POS contract and Android progress: [../pos/docs/integration/](../pos/docs/integration/README.md). Backend `docs/v2/pos_integration/` is historical only. Do not treat documentation as richer DDD than the skills above.

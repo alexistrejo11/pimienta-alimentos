@@ -8,7 +8,7 @@ Operations software for **Pimienta Alimentos** (food company): public site, staf
 |-----|------|
 | [backend/AGENTS.md](backend/AGENTS.md) | Spring Boot API (`/api/v1`) |
 | [web/AGENTS.md](web/AGENTS.md) | Angular 21 marketing site + authenticated workspace |
-| [mobile/pos/AGENTS.md](mobile/pos/AGENTS.md) | Android Compose POS for cafeteria checkout |
+| [pos/AGENTS.md](pos/AGENTS.md) | Android Compose POS for cafeteria checkout |
 
 Work in the app folder that owns the change. Read that app’s `AGENTS.md` before coding.
 
@@ -18,7 +18,7 @@ App skills live **per app**:
 
 - [backend/.agents/skills/](backend/.agents/skills/)
 - [web/.agents/skills/](web/.agents/skills/)
-- [mobile/pos/.agents/skills/](mobile/pos/.agents/skills/)
+- [pos/.agents/skills/](pos/.agents/skills/)
 
 Repo-wide:
 

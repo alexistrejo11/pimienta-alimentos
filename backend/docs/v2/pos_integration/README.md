@@ -2,7 +2,7 @@
 
 > Superseded on 2026-09-08. The canonical cross-app contract and Android
 > implementation plan are now in
-> [mobile/pos/docs/integration](../../../../mobile/pos/docs/integration/README.md).
+> [pos/docs/integration](../../../../pos/docs/integration/README.md).
 > Keep this directory only as the implementation-era record; do not update it
 > or use it as a second source of truth.
 
@@ -14,7 +14,7 @@ Decisiones: [01-decisiones-abiertas.md](01-decisiones-abiertas.md) · Contratos 
 
 ## Cómo leer
 
-1. Producto: [`mobile/pos/docs/product/`](../../../../mobile/pos/docs/product/README.md)
+1. Producto: [`pos/docs/product/`](../../../../pos/docs/product/README.md)
 2. Auditoría: [00-auditoria-backend-y-pos.md](00-auditoria-backend-y-pos.md)
 3. Decisiones cerradas: [01-decisiones-abiertas.md](01-decisiones-abiertas.md)
 4. Diseño: [02](02-contexto-y-limites.md)–[06](06-admin-api-web.md)
@@ -22,7 +22,7 @@ Decisiones: [01-decisiones-abiertas.md](01-decisiones-abiertas.md) · Contratos 
 6. Orden de implementación: [07-plan-de-modulos.md](07-plan-de-modulos.md)
 7. Checklist vivo (marcar avance): [09-implementation-tracker.md](09-implementation-tracker.md)
 
-Si producto y arquitectura del móvil entran en conflicto, primero se aclara la regla de negocio y después se actualiza este contrato. **Este directorio es la fuente de verdad del servidor**; `mobile/pos/docs/architecture/04-sincronizacion-y-api.md` es un bosquejo previo.
+Si producto y arquitectura del móvil entran en conflicto, primero se aclara la regla de negocio y después se actualiza este contrato. **Este directorio es la fuente de verdad del servidor**; `pos/docs/architecture/04-sincronizacion-y-api.md` es un bosquejo previo.
 
 ## Estados
 

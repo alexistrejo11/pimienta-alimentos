@@ -3,13 +3,13 @@
 El POS se puede compilar y probar en Linux **sin Android Studio**. Studio es
 pesado y aquí el objetivo de desarrollo local es instalar y abrir la app en un
 dispositivo de prueba. En Linux esa prueba se hace con el Android SDK en línea
-de comandos, Gradle Wrapper, ADB y Waydroid. El `Makefile` de `mobile/pos`
+de comandos, Gradle Wrapper, ADB y Waydroid. El `Makefile` de `pos`
 automatiza el arranque del dispositivo y el equivalente al Play de Studio.
 
 Android Studio queda como opción para quien ya lo tenga. En Linux el flujo
 canónico es el de esta guía.
 
-Agentes: si el host es Linux, usa este flujo. Trabaja desde `mobile/pos`. No
+Agentes: si el host es Linux, usa este flujo. Trabaja desde `pos`. No
 pidas instalar Android Studio para compilar, instalar o abrir el POS.
 
 ## Por qué existe este flujo
@@ -58,7 +58,7 @@ de SDKMAN, del JDK del sistema u otra instalación local.
 
 ### SDK mínimo
 
-`mobile/pos/local.properties` no se versiona. Debe apuntar al SDK:
+`pos/local.properties` no se versiona. Debe apuntar al SDK:
 
 ```properties
 sdk.dir=/home/<usuario>/Android/Sdk
@@ -101,7 +101,7 @@ La primera conexión ADB puede pedir aceptar la huella RSA dentro de Android.
 
 ## Compilar sin dispositivo
 
-Desde `mobile/pos`:
+Desde `pos`:
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -114,7 +114,7 @@ El APK debug queda en `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Flujo diario en Linux
 
-Desde `mobile/pos`, en una terminal normal de Mint/X11:
+Desde `pos`, en una terminal normal de Mint/X11:
 
 ```bash
 make init    # prende Weston, sesión Waydroid, ADB y la UI
@@ -217,7 +217,7 @@ Logs de arranque: `/tmp/pimienta-weston.log`,
 
 ## Android Studio (opcional)
 
-Si alguien usa Studio: abrir `mobile/pos`, Gradle JDK compatible con AGP,
+Si alguien usa Studio: abrir `pos`, Gradle JDK compatible con AGP,
 wrapper del repo, y ejecutar `app`. El `Makefile` no depende de Studio.
 
 ## Nota sobre el backend

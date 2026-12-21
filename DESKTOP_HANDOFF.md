@@ -5,7 +5,7 @@
 
 ## 0. Lo esencial en 10 líneas
 
-1. Repositorio: `/home/alexis/homelab/projects/pimienta_alimentos/pimienta-alimentos`. El POS Android vive en `mobile/pos` (proyecto Gradle `pos`).
+1. Repositorio: `/home/alexis/homelab/projects/pimienta_alimentos/pimienta-alimentos`. El POS Android vive en `pos` (proyecto Gradle `pos`).
 2. **POS Mobile está en producción y cobra ventas reales. No se arriesga para habilitar Desktop.**
 3. Arquitectura aprobada: **híbrida B+C**. Se comparten dominio, protocolo y contratos de hardware; la persistencia va por plataforma. Mobile conserva Room Android, DAOs, transacciones y schema v21.
 4. Room KMP compartido está **descartado** (ver `DESKTOP_DECISIONS.md`, DEC-003 y DEC-004).
@@ -19,17 +19,17 @@
 ## 1. Orden de lectura
 
 1. **Este documento**, completo.
-2. `AGENTS.md` (raíz) y `mobile/pos/AGENTS.md`, con las convenciones del repo y del POS.
+2. `AGENTS.md` (raíz) y `pos/AGENTS.md`, con las convenciones del repo y del POS.
 3. `.agents/skills/pimienta-git-commits/SKILL.md`, antes de cualquier commit.
 4. `DESKTOP_ROADMAP.md`: etapas, autorización y criterios de M0 y M1.
 5. `DESKTOP_ARCHITECTURE.md`: módulos y dependencias permitidas y prohibidas.
 6. `DESKTOP_DECISIONS.md`: por qué se eligió B+C y las restricciones no negociables.
 7. `DESKTOP_ANALSYS.md`: roadmap histórico (Fases 0–5) y registro de avance (sección 10). Consulta por secciones; no hace falta leerlo entero para M0 y M1.
-8. Para M1: `mobile/pos/app/src/main/java/io/github/alexistrejo/pimienta/pos/data/sync/OutboxPayloadBuilder.kt`, `PosSyncPipeline.kt` (función `toEnvelope`, línea 287) y `mobile/pos/app/src/test/java/io/github/alexistrejo/pimienta/pos/data/sync/OutboxPayloadBuilderTest.kt`.
+8. Para M1: `pos/app/src/main/java/io/github/alexistrejo/pimienta/pos/data/sync/OutboxPayloadBuilder.kt`, `PosSyncPipeline.kt` (función `toEnvelope`, línea 287) y `pos/app/src/test/java/io/github/alexistrejo/pimienta/pos/data/sync/OutboxPayloadBuilderTest.kt`.
 
 ## 2. Contexto del proyecto
 
-- **Pimienta Alimentos:** software operativo de una empresa de alimentos. Monorepo con `backend/` (Spring Boot), `web/` (Angular) y `mobile/pos/` (POS Android Compose para cafeterías escolares).
+- **Pimienta Alimentos:** software operativo de una empresa de alimentos. Monorepo con `backend/` (Spring Boot), `web/` (Angular) y `pos/` (POS Android Compose para cafeterías escolares).
 - **POS Mobile:** las tablets abren turno, venden, cobran, imprimen tickets ESC/POS, sincronizan un outbox idempotente con la Device API y cierran turno (Corte Z). Tiene dos bases locales: `pimienta-pos-production.db` y `pimienta-pos-training.db`.
 - **Objetivo de Desktop:** un POS de caja para PC (Windows y Lubuntu) en una sede nueva, con las mismas reglas e invariantes que la tablet, el mismo protocolo hacia el backend y hardware de PC (impresora POS-5890A por USB/COM, lector Shawty en USB-COM). Stack: Kotlin + Compose Desktop.
 
@@ -40,8 +40,8 @@ Clasificación usada: **[V]** implementado y verificado · **[D]** implementado,
 | Elemento | Estado | Evidencia |
 |---|---|---|
 | Fase 1: refactor Android (Trabajos 1–5: `:pos-domain`, `:pos-hardware-api`, puertos, casos de uso, holders UDF) | [V], con instrumentados pendientes | `DESKTOP_ANALSYS.md` §10. Validado a mano por el usuario en tablet según ese documento |
-| `:pos-domain` (KMP Android + JVM, `jvmSharedMain`) | [V] | Existe en `mobile/pos/pos-domain/`, incluido en `settings.gradle.kts` |
-| `:pos-hardware-api` | [V] | Existe en `mobile/pos/pos-hardware-api/` |
+| `:pos-domain` (KMP Android + JVM, `jvmSharedMain`) | [V] | Existe en `pos/pos-domain/`, incluido en `settings.gradle.kts` |
+| `:pos-hardware-api` | [V] | Existe en `pos/pos-hardware-api/` |
 | Stage A: `AccessHolder` (apertura de turno fuera de `MainActivity`) | [V] en JVM; [D] el test instrumentado | Commits `2a7da4f` y `07eea5a`. `:app:testDebugUnitTest` dio 194 tests y 0 fallos (incluye `AccessHolderTest`, 9). El usuario lo probó a mano sin problemas. `ShiftOpeningComposeTest` sin ejecutar |
 | Stage B: protección del schema v21 | [V] en JVM; [D] el test instrumentado | Commits `985cf82` y `4fe5b57`. `:app:test`, `:app:assembleDebug` y `:app:compileDebugAndroidTestKotlin` en verde, con 202 tests. `PosV21FixtureInstrumentedTest` sin ejecutar |
 | Stage C: spike Room KMP | [V], en rama desechable y sin commit | Sección 6 |
@@ -55,7 +55,7 @@ Clasificación usada: **[V]** implementado y verificado · **[D]** implementado,
 
 ### Archivos de Stage A (commit `2a7da4f`, más `07eea5a`)
 
-Rutas bajo `mobile/pos/app/src/`:
+Rutas bajo `pos/app/src/`:
 - `main/java/io/github/alexistrejo/pimienta/pos/presentation/AccessHolder.kt` (nuevo): `AccessStage`, `shiftAuthorizers`, `allowedShiftAssignees`, `AccessUiState`, `AccessHolder` y el snapshot JSON (no guarda `busy`).
 - `main/.../presentation/ScreenPorts.kt`: puerto `ShiftOpeningOperations` y campo `ScreenPorts.shiftOpening`.
 - `main/.../app/AndroidScreenPorts.kt`: `shiftOpening = repository`.
@@ -66,18 +66,18 @@ Rutas bajo `mobile/pos/app/src/`:
 
 ### Archivos de Stage B (commits `985cf82` y `4fe5b57`)
 
-- `mobile/pos/app/src/main/java/io/github/alexistrejo/pimienta/pos/data/local/PosDatabase.kt`: solo `exportSchema = true`. La versión sigue en 21.
-- `mobile/pos/app/build.gradle.kts`:
+- `pos/app/src/main/java/io/github/alexistrejo/pimienta/pos/data/local/PosDatabase.kt`: solo `exportSchema = true`. La versión sigue en 21.
+- `pos/app/build.gradle.kts`:
   - `ksp { arg("room.schemaLocation", "$projectDir/schemas") }`;
   - entradas de tests `schemas` y `src/androidTest/assets/fixtures`;
   - `testImplementation(libs.sqlite.jdbc)`.
-- `mobile/pos/gradle/libs.versions.toml`: `sqliteJdbc = "3.49.1.0"`, solo para tests.
-- `mobile/pos/app/schemas/io.github.alexistrejo.pimienta.pos.data.local.PosDatabase/21.json`: `identityHash` = `1c12ae8839f6149404b63720eed89235` (hash legacy `89e06b6f52ac1e9c8fda2e33d5aec032`).
-- `mobile/pos/tools/db-fixtures/generate_v21_fixture.py`: generador determinista y anonimizado. Construye la base desde los `createSql` de `21.json` y se niega a correr si el hash difiere.
-- `mobile/pos/app/src/androidTest/assets/fixtures/pos-v21-fixture.db`: SHA-256 `3d1ff00115f3497dad3ae4562dba398872bf5161b95a0468f483d9e9dbc68249`. Contiene 2 turnos, 5 ventas, 10 eventos de outbox (4 pendientes) y 6 print jobs (3 pendientes). Los hashes de PIN son `fixture-not-a-real-pin-hash`.
-- `mobile/pos/app/src/test/java/io/github/alexistrejo/pimienta/pos/data/local/RoomSchemaBaselineTest.kt` (3 tests): hash en `21.json`, hash en el `PosDatabase_Impl` generado y que solo exista `21.json`.
-- `mobile/pos/app/src/test/java/io/github/alexistrejo/pimienta/pos/data/local/PosV21FixtureTest.kt` (5 tests, con sqlite-jdbc).
-- `mobile/pos/app/src/androidTest/java/io/github/alexistrejo/pimienta/pos/data/local/PosV21FixtureInstrumentedTest.kt`: **sin ejecutar**.
+- `pos/gradle/libs.versions.toml`: `sqliteJdbc = "3.49.1.0"`, solo para tests.
+- `pos/app/schemas/io.github.alexistrejo.pimienta.pos.data.local.PosDatabase/21.json`: `identityHash` = `1c12ae8839f6149404b63720eed89235` (hash legacy `89e06b6f52ac1e9c8fda2e33d5aec032`).
+- `pos/tools/db-fixtures/generate_v21_fixture.py`: generador determinista y anonimizado. Construye la base desde los `createSql` de `21.json` y se niega a correr si el hash difiere.
+- `pos/app/src/androidTest/assets/fixtures/pos-v21-fixture.db`: SHA-256 `3d1ff00115f3497dad3ae4562dba398872bf5161b95a0468f483d9e9dbc68249`. Contiene 2 turnos, 5 ventas, 10 eventos de outbox (4 pendientes) y 6 print jobs (3 pendientes). Los hashes de PIN son `fixture-not-a-real-pin-hash`.
+- `pos/app/src/test/java/io/github/alexistrejo/pimienta/pos/data/local/RoomSchemaBaselineTest.kt` (3 tests): hash en `21.json`, hash en el `PosDatabase_Impl` generado y que solo exista `21.json`.
+- `pos/app/src/test/java/io/github/alexistrejo/pimienta/pos/data/local/PosV21FixtureTest.kt` (5 tests, con sqlite-jdbc).
+- `pos/app/src/androidTest/java/io/github/alexistrejo/pimienta/pos/data/local/PosV21FixtureInstrumentedTest.kt`: **sin ejecutar**.
 
 Limitaciones conocidas de Stage B:
 - La fixture representa una instalación v21 nueva, no una base migrada.
@@ -95,11 +95,11 @@ Limitaciones conocidas de Stage B:
 - La `version2` local va por delante de `origin/version2` y **no se ha hecho push**. No hagas push sin pedido del usuario.
 - **`main`** apunta a `83686e6` (`version 2.5.0: add Sorbo Café sede page`). No se trabaja en `main`.
 - **Cambios ajenos sin commit en el working tree (no tocar ni commitear):** `.agents/skills/pimienta-git-commits/SKILL.md` (cambio previo del usuario) y `web/MENU_ESM_K.csv`, `web/plantilla.html`, `web/public/sorbo.jpeg`, `web/public/sorbo.png`.
-- `mobile/pos/pos-data-spike/build/` puede quedar en disco en `version2`; está ignorado por `.gitignore` y Gradle no lo incluye.
+- `pos/pos-data-spike/build/` puede quedar en disco en `version2`; está ignorado por `.gitignore` y Gradle no lo incluye.
 
 Además, en `/tmp/ksp-override.init.gradle.kts` hay un init script temporal del spike, que fuerza KSP 2.3.16. **No lo uses** para el trabajo normal.
 
-## 5. Versiones verificadas (de `mobile/pos/gradle/libs.versions.toml` y del entorno)
+## 5. Versiones verificadas (de `pos/gradle/libs.versions.toml` y del entorno)
 
 | Herramienta / dependencia | Versión |
 |---|---|
@@ -172,7 +172,7 @@ Ejecutado el 2026-12-21. Todo fue experimental y **no** se aplicó a producción
 
 ## 8. Comandos relevantes
 
-Todos desde `mobile/pos`:
+Todos desde `pos`:
 
 ```bash
 # Compuerta base (igual que CI)
@@ -212,9 +212,9 @@ Ver `DESKTOP_DECISIONS.md`, sección "Restricciones no negociables". Resumen:
 - no borrar ramas.
 
 Convenciones:
-- comentarios en Kotlin cortos y en inglés, que digan qué hace cada bloque (`mobile/pos/AGENTS.md`);
-- no inventar reglas de producto que contradigan `mobile/pos/docs/product/`;
-- skill de UI: `mobile/pos/.agents/skills/pimienta-pos-ui/SKILL.md`;
+- comentarios en Kotlin cortos y en inglés, que digan qué hace cada bloque (`pos/AGENTS.md`);
+- no inventar reglas de producto que contradigan `pos/docs/product/`;
+- skill de UI: `pos/.agents/skills/pimienta-pos-ui/SKILL.md`;
 - no cambiar la resolución de Waydroid;
 - commits: `type(scope): subject` en inglés, con scope `pos`, atómicos.
 

@@ -17,7 +17,7 @@ Documento **vivo** para trackear alcance y avance. El orden y la intención de c
 | **B4** | Eventos + inventario POS | **hecho** | `05`, D4, D10 | B3 verde |
 | **B5** | Deltas | **hecho** | `05`, contracts changes | B4 verde |
 | **B6** | Incidencias y reportes | **hecho** | `06` | B4+ (puede solaparse con B5) |
-| **B7** | Cliente móvil | fuera de este repo backend | `mobile/pos` Fase 4 | B3 mínimo; ideal B5 |
+| **B7** | Cliente móvil | fuera de este repo backend | `pos` Fase 4 | B3 mínimo; ideal B5 |
 
 Principio (de `07`): maestros → devices/operators → bootstrap → eventos/idempotencia → deltas → reportes. Cada corte: **compila + IT viejos verdes**.
 
@@ -150,7 +150,7 @@ Módulo `pos` hexagonal real. Reemplaza el `PosController` plano.
 
 ## B7 — Cliente móvil (no es código de este backend)
 
-Trackear en `mobile/pos` (Fase 4). Backend solo necesita B3+ estable.
+Trackear en `pos` (Fase 4). Backend solo necesita B3+ estable.
 
 - [ ] HTTP client + worker + outbox con payload
 - [ ] Keystore para refresh

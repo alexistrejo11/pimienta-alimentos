@@ -55,7 +55,7 @@ Maestros → dispositivos/operadores → bootstrap → eventos/idempotencia → 
 
 ## B7 — Cliente móvil
 
-Fase 4 en `mobile/pos`: HTTP, worker, outbox con payload, Keystore para refresh. Mapper desde seed decimal → contrato centavos.
+Fase 4 en `pos`: HTTP, worker, outbox con payload, Keystore para refresh. Mapper desde seed decimal → contrato centavos.
 
 ## Definition of done
 

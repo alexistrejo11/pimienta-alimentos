@@ -10,7 +10,7 @@
 #   mobile/releases/pos/android/current.json                                 (pointer + metadata)
 # Backend reads the same keys via AWS_S3_POS_APK_KEY / AWS_S3_POS_APK_MANIFEST_KEY; keep in sync.
 #
-# Version source of truth: mobile/pos/app/build.gradle.kts (bump versionCode before merge).
+# Version source of truth: pos/app/build.gradle.kts (bump versionCode before merge).
 # Publish fails if the versioned APK key already exists.
 #
 # Required GitHub secrets:
@@ -29,12 +29,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "mobile/pos/**"
+      - "pos/**"
       - ".github/workflows/pos-ci-cd.yml"
   pull_request:
     branches: [main]
     paths:
-      - "mobile/pos/**"
+      - "pos/**"
       - ".github/workflows/pos-ci-cd.yml"
 
 permissions:
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: mobile/pos
+        working-directory: pos
     steps:
       - uses: actions/checkout@v4
 
@@ -63,7 +63,7 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: gradle
-          cache-dependency-path: mobile/pos/**/*.gradle*
+          cache-dependency-path: pos/**/*.gradle*
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -86,7 +86,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: mobile/pos
+        working-directory: pos
     steps:
       - uses: actions/checkout@v4
 
@@ -96,7 +96,7 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: gradle
-          cache-dependency-path: mobile/pos/**/*.gradle*
+          cache-dependency-path: pos/**/*.gradle*
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -116,11 +116,11 @@ jobs:
             echo "Missing secret: POS_KEYSTORE_BASE64" >&2
             exit 1
           fi
-          echo "$POS_KEYSTORE_BASE64" | base64 -d > "${GITHUB_WORKSPACE}/mobile/pos/release.keystore"
+          echo "$POS_KEYSTORE_BASE64" | base64 -d > "${GITHUB_WORKSPACE}/pos/release.keystore"
 
       - name: Build signed release APK
         env:
-          POS_STORE_FILE: ${{ github.workspace }}/mobile/pos/release.keystore
+          POS_STORE_FILE: ${{ github.workspace }}/pos/release.keystore
           POS_STORE_PASSWORD: ${{ secrets.POS_STORE_PASSWORD }}
           POS_KEY_ALIAS: ${{ secrets.POS_KEY_ALIAS }}
           POS_KEY_PASSWORD: ${{ secrets.POS_KEY_PASSWORD }}
@@ -173,7 +173,7 @@ jobs:
 
           if aws s3api head-object --bucket "${AWS_S3_BUCKET_NAME}" --key "${VERSIONED_KEY}" >/dev/null 2>&1; then
             echo "Refusing to overwrite existing release ${VERSIONED_KEY}." >&2
-            echo "Bump versionCode (and versionName if needed) in mobile/pos/app/build.gradle.kts before merging." >&2
+            echo "Bump versionCode (and versionName if needed) in pos/app/build.gradle.kts before merging." >&2
             exit 1
           fi
 

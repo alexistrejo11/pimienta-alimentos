@@ -1,5 +1,5 @@
 # Daily Waydroid / ADB workflow for the Android POS.
-# Run from mobile/pos. This file never changes Waydroid resolution.
+# Run from pos. This file never changes Waydroid resolution.
 
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c

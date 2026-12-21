@@ -5,7 +5,7 @@ The DDL comes only from the committed Room export (app/schemas/.../21.json), so 
 the tables, columns, indices and room_master_table hash that a fresh v21 install creates.
 Every row is fictitious: no real people, sites, devices, prices or sales.
 
-Usage (from mobile/pos):  python3 tools/db-fixtures/generate_v21_fixture.py
+Usage (from pos):  python3 tools/db-fixtures/generate_v21_fixture.py
 Output:                   app/src/androidTest/assets/fixtures/pos-v21-fixture.db
 
 The script refuses to run if 21.json no longer carries the v21 baseline identity hash: the fixture

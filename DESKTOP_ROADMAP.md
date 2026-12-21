@@ -20,7 +20,7 @@ Que la arquitectura esté aprobada **no autoriza** implementar el roadmap. Cada 
 ## Reglas para todas las etapas
 
 - **Mobile compila, pasa sus pruebas y conserva su comportamiento** después de cada etapa.
-- **Compuerta base en Mobile.** Desde `mobile/pos`:
+- **Compuerta base en Mobile.** Desde `pos`:
   ```bash
   ./gradlew :pos-domain:jvmTest :pos-hardware-api:jvmTest :app:test --no-daemon
   ```
@@ -65,7 +65,7 @@ M0 ──► M1 ──────────────┐
 - **Alcance:**
   - revisar la coherencia de `DESKTOP_ANALSYS.md`, `DESKTOP_ARCHITECTURE.md`, `DESKTOP_ROADMAP.md`, `DESKTOP_DECISIONS.md` y `DESKTOP_HANDOFF.md`, creados o actualizados el 2026-12-21;
   - corregir incoherencias contra el repositorio real;
-  - opcional: agregar a `mobile/pos/AGENTS.md` un enlace a estos documentos, sin cambiar el resto de sus reglas.
+  - opcional: agregar a `pos/AGENTS.md` un enlace a estos documentos, sin cambiar el resto de sus reglas.
 - **Fuera de alcance:** código, Gradle, configuración, commits no pedidos.
 - **Entregables:** documentos coherentes y la lista de cambios hechos.
 - **Pruebas:** no aplica. Verificar que cada ruta, archivo, commit y comando citado exista (con `git log`, `ls`, `rg`).
@@ -80,8 +80,8 @@ M0 ──► M1 ──────────────┐
 - **Estado:** Completada (`OutboxPayloadGoldenTest`, 17 golden). **Solo tests y fixtures. Cero cambios de producción.**
 - **Objetivo:** congelar el JSON exacto que Mobile produce hoy para cada evento del outbox y para el envelope. Es la red de seguridad de M3 y la referencia de Desktop.
 - **Alcance:**
-  - un test JVM nuevo en `mobile/pos/app/src/test/java/io/github/alexistrejo/pimienta/pos/data/sync/`, por ejemplo `OutboxPayloadGoldenTest.kt`;
-  - archivos golden en `mobile/pos/app/src/test/resources/golden/outbox/`. Ese directorio no existe todavía; `app/src/test/resources` tampoco existe hoy;
+  - un test JVM nuevo en `pos/app/src/test/java/io/github/alexistrejo/pimienta/pos/data/sync/`, por ejemplo `OutboxPayloadGoldenTest.kt`;
+  - archivos golden en `pos/app/src/test/resources/golden/outbox/`. Ese directorio no existe todavía; `app/src/test/resources` tampoco existe hoy;
   - cubrir los 8 métodos públicos de `OutboxPayloadBuilder` (`data/sync/OutboxPayloadBuilder.kt`), que corresponden a estos tipos de evento:
     - `shiftOpened` → `SHIFT_OPENED`
     - `saleConfirmed` → `SALE_CONFIRMED`
@@ -102,7 +102,7 @@ M0 ──► M1 ──────────────┐
 - **Entregables:** el test, los archivos golden y una nota en el reporte con los casos cubiertos.
 - **Pruebas:**
   ```bash
-  cd mobile/pos
+  cd pos
   ./gradlew :app:testDebugUnitTest --tests '*OutboxPayloadGolden*' --no-daemon
   ./gradlew :pos-domain:jvmTest :pos-hardware-api:jvmTest :app:test --no-daemon
   ```
@@ -158,9 +158,9 @@ M0 ──► M1 ──────────────┐
 ## X0 — Bootstrap de `:desktopApp`
 
 - **Estado:** Completada (2026-12-21). Independiente de M2a–M3 y X1–X6.
-- **Alcance hecho:** módulo `mobile/pos/desktopApp` (Kotlin JVM + Compose Multiplatform 1.9.3, Material 3, bytecode Java 17). Una ventana "Pimienta POS Desktop" con título, subtítulo y un botón contador. Sin persistencia, casos de uso, hardware ni dependencias hacia `:app` o los módulos KMP.
+- **Alcance hecho:** módulo `pos/desktopApp` (Kotlin JVM + Compose Multiplatform 1.9.3, Material 3, bytecode Java 17). Una ventana "Pimienta POS Desktop" con título, subtítulo y un botón contador. Sin persistencia, casos de uso, hardware ni dependencias hacia `:app` o los módulos KMP.
 - **Gradle:** `composeMultiplatform = "1.9.3"` y los plugins `kotlin-jvm` y `compose-multiplatform` en el catálogo, declarados con `apply false` en la raíz; `include(":desktopApp")`. Formatos nativos: `Deb` (Linux), `Msi` y `Exe` (Windows).
-- **Comandos** (desde `mobile/pos`; en Windows, `gradlew.bat` en lugar de `./gradlew`):
+- **Comandos** (desde `pos`; en Windows, `gradlew.bat` en lugar de `./gradlew`):
   - ejecutar: `./gradlew :desktopApp:run`;
   - imagen de aplicación portable del SO actual: `./gradlew :desktopApp:createDistributable` (sale en `desktopApp/build/compose/binaries/main/app/PimientaPOS/`);
   - instalador del SO actual: `./gradlew :desktopApp:packageDistributionForCurrentOS`;
