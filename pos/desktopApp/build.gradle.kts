@@ -24,8 +24,9 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
 
-    // Shared business rules and the Desktop Room JVM persistence used by the use cases.
+    // Shared business rules, PIN verification and the Desktop Room JVM persistence used by the use cases.
     implementation(project(":pos-domain"))
+    implementation(project(":pos-sync-protocol"))
     implementation(project(":desktop-data"))
     // DesktopPosDatabase extends RoomDatabase, so Room types must be on this module's compile classpath.
     implementation(libs.androidx.room.runtime)

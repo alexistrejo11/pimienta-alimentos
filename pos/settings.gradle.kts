@@ -26,6 +26,7 @@ rootProject.name = "pos"
 include(":app")
 include(":pos-domain")
 include(":pos-hardware-api")
+include(":pos-sync-protocol")
 include(":desktop-data")
 include(":desktopApp")
  
