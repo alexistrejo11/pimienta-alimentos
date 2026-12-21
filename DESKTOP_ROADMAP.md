@@ -12,8 +12,8 @@
 | **X1** — `:desktop-data` (persistencia JVM) | **Completada** | Room JVM 2.7.2 + `BundledSQLiteDriver`, schema v1 con hash fijado, 17/17 tests JVM (Linux) |
 | **X2** — Casos de uso Desktop: turno y venta | **Completada** | `DesktopOpenShift` y `DesktopConfirmSale` con paridad revisada contra Mobile, 34 tests JVM (Linux) |
 | **X3a** — Casos de uso Desktop sin PIN | **Completada** | Cancelación en efectivo, merma/reposición, conteo ciego (enviar/rechazar), reimpresión; paridad revisada contra Mobile; 54 tests JVM en `:desktopApp` (Linux) |
-| **X3b** — Casos de uso Desktop con PIN | **Siguiente** | `AuthenticateUser`, sangría, Corte Z; bloqueada por la decisión sobre `PinVerifier` |
-| **M2a / M2b / M3** — Extraer `:pos-sync-protocol` | Pendiente | Diferido hasta que se necesite para sync Desktop (X4) |
+| **X3b** — Casos de uso Desktop con PIN | **Completada** | PIN, sangría y Corte Z; paridad revisada contra Mobile; 70 tests JVM en `:desktopApp`, 14 golden de payload (Linux) |
+| **M2a / M2b / M3** — Extraer `:pos-sync-protocol` | Parcial | `PinVerifier` extraído (usado por X3b); resto diferido hasta que se necesite para sync Desktop (X4) |
 | **X4** — Sync de Desktop | Pendiente | Bloqueada por confirmación del backend sobre enrolamiento Desktop |
 | **X5** — Impresión de Desktop | Pendiente | POS-5890A USB/COM + cajón usando `:pos-hardware-api` |
 | **X6** — Demo headless y UI Compose Desktop | Pendiente | Después: punto de decisión sobre compartir holders/UI |
@@ -68,13 +68,16 @@
 - **Payloads:** `sale_cancelled`, `waste_recorded`, `restock_recorded` y `cash_count_submitted` idénticos byte por byte a los golden de M1 (12 golden validados en Desktop).
 - **Diferencia técnica de plataforma:** la cancelación lee la política `stockless` dentro de la transacción (Mobile la lee justo antes); mismo resultado observable.
 
-### X3b — Casos de uso de Desktop con PIN
-- `DesktopAuthenticateUser`, `DesktopRecordCashWithdrawal` (sangría, payload `cash_withdrawal_recorded`) y `DesktopApproveShiftClose` (Corte Z con desglose de `ShiftCloseCalculator`, payload `shift_closed`).
-- **Bloqueo:** decidir cómo obtiene Desktop `PinVerifier` (hoy en `:app`).
+### X3b — Casos de uso de Desktop con PIN (completada)
+- **Implementado** en `pos/desktopApp/.../usecase/`: `DesktopAuthenticateUser`, `DesktopRecordCashWithdrawal` y `DesktopApproveShiftClose`, réplicas de `AuthenticateUser.kt`, `RecordCashWithdrawal.kt` y `ApproveShiftClose` (`ShiftCloseUseCases.kt`), con `PinVerifier` desde `:pos-sync-protocol` y las reglas de `:pos-domain` (`CashWithdrawalRules`, `ShiftCloseRules`, `ShiftCloseCalculator`). `shiftCloseBreakdown` en `DesktopLocalStore` pasa los mismos 17 argumentos, de las mismas consultas, que `PosLocalStore`.
+- **Paridad con Mobile (revisada):** usuario inexistente o inactivo rechazado; atajo de PIN de entrenamiento solo en SANDBOX y sobre la base de capacitación (el modo y la base salen del mismo `DesktopDatabaseProvider`, como `store.mode`/`store.database` en Mobile). Sangría: mismo orden de rechazo (`null`), doble toque contra la última sangría dentro de la transacción, folio con `nextEventSequence` previo, sin dispositivo no registra; sangría, `CASH_WITHDRAWAL_RECORDED` y print job `CASH_WITHDRAWAL` en la misma transacción. Corte Z: rol y PIN antes de escribir con los mismos mensajes, turno activo y mezclas consistentes o `SEAL_FAILED_MESSAGE`; cierre, conteo `APPROVED`, turno `CLOSED`, `SHIFT_CLOSED` (solo con dispositivo) y print job `SHIFT_CLOSE` (si `printTicket`) atómicos.
+- **Payloads:** `cash_withdrawal_recorded` y `shift_closed` idénticos byte por byte a los golden de M1; Desktop cubre los 14 payloads de evento.
+- **Diferencia técnica de plataforma:** `DesktopApproveShiftClose` es `suspend`; la cancelación del llamador se propaga como `CancellationException` y nunca se reporta como fallo de negocio (si el sello ya se confirmó, el resultado es `success(true)` aunque el llamador cancelado no lo reciba).
+- **Pruebas JVM (16 en X3b):** PIN en ambos modos (entrenamiento, Argon2id, inactivo, inexistente) y aislamiento SANDBOX/producción; sangría con doble toque concurrente y rollback por `print_job`; Corte Z con efectivo esperado y diferencia, `printTicket = false`, rechazos sin escrituras, rollback por `print_job` y cancelación antes y después del commit.
 
 ### M2a / M2b / M3 — `:pos-sync-protocol` (cuando se prepare sync Desktop)
 - **M2a:** políticas puras (`DeviceSequenceClock`, `DeviceSessionPolicy`, `PosSyncErrorPolicy`, `PosApiUserMessages`, `ProductEdit`).
-- **M2b:** `ApiModels`, `DeviceApi`, `DeviceApiFactory`, `TraceIdInterceptor`, `PinVerifier` + verificación de `:app:assembleRelease` con R8.
+- **M2b:** `ApiModels`, `DeviceApi`, `DeviceApiFactory`, `TraceIdInterceptor` + verificación de `:app:assembleRelease` con R8 (`PinVerifier` ya extraído).
 - **M3:** codificador de payloads compartido con tipos neutrales, validado byte por byte contra los golden de M1.
 
 ### X4 — Sync de Desktop

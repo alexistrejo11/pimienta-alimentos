@@ -23,8 +23,8 @@
 | Movimiento de `mobile/pos` → `pos` | **Completado** | `baba2ef` |
 | **X1 (`:desktop-data` — persistencia JVM)** | **Completado** (solo probado en JVM Linux) | `pos/desktop-data/` (Room JVM 2.7.2 + `BundledSQLiteDriver`, schema v1 con hash fijado, 17/17 tests JVM). Patrón para casos de uso: sección 6 de `DESKTOP_ARCHITECTURE.md` |
 | **X2 (casos de uso Desktop: turno y venta)** | **Completado** (solo probado en JVM Linux; sin UI, auth, impresión ni sync) | `pos/desktopApp/.../usecase/` (`DesktopOpenShift`, `DesktopConfirmSale`), 34 tests JVM; paridad revisada contra `OpenShift.kt` y `ConfirmSale.kt` de Mobile (ver X2 en `DESKTOP_ROADMAP.md`) |
-| **X3 (resto de operaciones Desktop)** | **X3a completada** (cancelación, merma/reposición, conteo ciego, reimpresión; paridad revisada contra Mobile, 54 tests JVM en `:desktopApp`). **X3b siguiente** (PIN, sangría, Corte Z), desbloqueada tras mover `PinVerifier` a `:pos-sync-protocol` | Ver `DESKTOP_ROADMAP.md` |
-| M2a, M2b, M3 (`:pos-sync-protocol`) | **Parcial** (`PinVerifier` extraído para X3b; resto diferido hasta necesitar sync Desktop) | `pos/pos-sync-protocol/`, ver `DESKTOP_ROADMAP.md` |
+| **X3 (resto de operaciones Desktop)** | **Completado** (solo probado en JVM Linux; sin UI, impresión física ni sync). X3a: cancelación, merma/reposición, conteo ciego, reimpresión. X3b: PIN (`DesktopAuthenticateUser`), sangría, Corte Z. Paridad revisada contra Mobile; 70 tests JVM en `:desktopApp` (14 golden de payload) | Ver `DESKTOP_ROADMAP.md` |
+| M2a, M2b, M3 (`:pos-sync-protocol`) | **Parcial** (`PinVerifier` extraído y usado por X3b; resto diferido hasta necesitar sync Desktop) | `pos/pos-sync-protocol/`, ver `DESKTOP_ROADMAP.md` |
 | X4–X6 (sync, impresión, UI Desktop) | **Pendiente** | Ver `DESKTOP_ROADMAP.md` |
 
 ## 3. Entorno, versiones y comandos clave
@@ -36,8 +36,9 @@
   ```
 - **Compuerta de Desktop** (desde `pos/`):
   ```bash
-  ./gradlew :desktop-data:test :desktopApp:test --no-daemon
+  ./gradlew :desktop-data:test :desktopApp:test :pos-sync-protocol:jvmTest --no-daemon
   ```
+- **Composición (al cablear X6):** `DesktopAuthenticateUser` recibe `DesktopDatabaseProvider` + `RuntimeMode` y lee usuarios de la base de ese modo. Los casos de uso que reciben un runner y un `DesktopAuthenticateUser` (sangría, Corte Z) deben construirse con el **mismo** modo, igual que en Mobile todo sale de un único `PosLocalStore`.
 - **Ejecutar Desktop** (desde `pos/`):
   ```bash
   ./gradlew :desktopApp:run --no-daemon
