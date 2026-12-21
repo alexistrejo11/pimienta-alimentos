@@ -42,7 +42,8 @@ import io.github.alexistrejo.pimienta.pos.data.local.entity.PosPolicyEntity
          CatalogCategoryEntity::class, PosPolicyEntity::class
     ],
     version = 21,
-    exportSchema = false
+    // Writes app/schemas/<db>/<version>.json; the committed file is the schema integrity baseline.
+    exportSchema = true
 )
 abstract class PosDatabase : RoomDatabase() {
     abstract fun siteDao(): SiteDao

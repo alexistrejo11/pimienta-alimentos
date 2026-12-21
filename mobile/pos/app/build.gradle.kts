@@ -68,6 +68,11 @@ android {
     }
 }
 
+// Room exports one JSON schema per database version into app/schemas (committed, never edited by hand).
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     // Shared sale, money, and shift-close rules compiled for Android from :pos-domain.
     implementation(project(":pos-domain"))
