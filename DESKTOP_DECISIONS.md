@@ -135,6 +135,12 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 - **Mejoras futuras:** si se identifica una mejora, se documenta como propuesta y se evalúa para ambos proyectos.
 - **Diferencias permitidas:** solo las estrictamente técnicas exigidas por la plataforma (por ejemplo, DAOs `suspend`, `NonCancellable` o recuperación de resultado tras cancelación con `operationId`/`findConfirmed()`), siempre que no alteren las reglas de negocio.
 
+## DEC-013 — Extracción parcial de `:pos-sync-protocol` solo con `PinVerifier`
+
+- **Estado:** Aprobada e implementada (2026-12-21).
+- **Decisión:** para desbloquear X3b sin duplicar lógica de seguridad ni acoplar Desktop a `:app`, se crea `:pos-sync-protocol` (KMP Android + JVM, con `bouncycastle-provider`) conteniendo únicamente `PinVerifier` en su paquete original (`io.github.alexistrejo.pimienta.pos.data.sync`). El resto de M2a, M2b y M3 sigue sin autorizar.
+- **Verificación:** `:pos-sync-protocol:jvmTest` (4/4), `:app:testDebugUnitTest` (219/219), `:app:assembleRelease` con R8 en verde, `:desktop-data:test` (17/17) y `:desktopApp:test` (54/54).
+
 ---
 
 ## Restricciones no negociables para proteger Mobile
