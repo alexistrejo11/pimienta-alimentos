@@ -1,0 +1,134 @@
+# Arquitectura objetivo — POS Mobile + POS Desktop
+
+> **Estado del documento:** arquitectura **aprobada** por el usuario el 2026-12-21 (híbrida B+C).
+> Casi todo lo que describe está **planeado, no implementado**. El estado real de cada módulo está en la tabla de la sección 2 y en [DESKTOP_HANDOFF.md](DESKTOP_HANDOFF.md).
+> Las razones de cada decisión están en [DESKTOP_DECISIONS.md](DESKTOP_DECISIONS.md). Las etapas, en [DESKTOP_ROADMAP.md](DESKTOP_ROADMAP.md).
+
+## 1. Principio rector
+
+**POS Mobile es el producto en producción y cobra ventas reales. Desktop es la plataforma nueva.**
+No se degrada, complica ni pone en riesgo Mobile para conseguir compatibilidad multiplataforma.
+
+La arquitectura es un **núcleo compartido con infraestructura por plataforma**:
+
+- **Se comparte** lo que es igual en ambas plataformas: modelos, `Money`, cálculos, reglas, políticas, validaciones y el **protocolo de sincronización** (DTOs, API, payloads del outbox y políticas de error y sesión).
+- **No se comparte** la infraestructura cuando las necesidades difieren: persistencia (Room), transacciones, migraciones, workers y schedulers, secretos, hardware, updater y orquestación de los casos de uso.
+
+No se mide el éxito por el porcentaje de código compartido. Lo que importa es que una regla de negocio o un detalle del protocolo existan **una sola vez**, y que la persistencia de Mobile no cambie.
+
+## 2. Módulos
+
+Todos viven en `mobile/pos/` (proyecto Gradle `pos`, `settings.gradle.kts`). Los nombres de paquete se conservan: `io.github.alexistrejo.pimienta.pos…`.
+
+| Módulo | Responsabilidad | Targets | Estado real (2026-12-21) |
+|---|---|---|---|
+| `:pos-domain` | Modelos y DTOs de dominio, `Money`, cálculos (`SaleCalculator`, `ShiftCloseCalculator`), reglas (`SaleConfirmationRules`, `ShiftOperationRules.kt`), políticas (`SaleTicketPolicy`, `TrainingModePolicy`…), `Folios`, puertos (`LocalSettings`, `RuntimeModeStore`, `DeviceConfigStore`, `DeviceTokenStore`, `TaskScheduler`) | KMP: Android + JVM, código en `jvmSharedMain` | **Existe** y lo usa `:app` |
+| `:pos-hardware-api` | Contratos de hardware (`BarcodeScanner`, `TicketPrinter`, `CashDrawer`, `PrintTransport`), `EscPosEncoder`, `PrinterProfiles` | KMP: Android + JVM | **Existe** y lo usa `:app` |
+| `:pos-sync-protocol` | DTOs de la Device API (`ApiModels`), `DeviceApi`/`DeviceApiFactory`/`TraceIdInterceptor`, codificador de payloads del outbox con tipos neutrales, políticas puras de sync y sesión (`DeviceSequenceClock`, `DeviceSessionPolicy`, `PosSyncErrorPolicy`, `PosApiUserMessages`, `ProductEdit`), `PinVerifier`, fixtures golden del protocolo | KMP: Android + JVM (mismo patrón que `:pos-domain`), **sin KSP ni Room** | **Propuesto. No existe** (etapas M2a, M2b y M3) |
+| `:app` | APK Android: UI Compose, holders de `presentation/`, Room Android (`PosDatabase` v21, DAOs bloqueantes, entidades, `Migrations.kt` V1→V21), `runInTransaction`, `clearAllTables`, casos de uso (`domain/usecase/`), `PosQueries`, `PosSyncPipeline`, `ProvisioningRepository`, `PrintJobProcessor`, WorkManager, USB/BT/HID, Keystore, updater de APK | Android | **Existe. En producción** |
+| `:desktop-data` | Persistencia propia de Desktop: Room JVM 2.7.2 + `BundledSQLiteDriver`, DAOs suspend, entidades y schema **independientes** (v1 propio y exportado), runner transaccional, reset de capacitación | JVM | **Propuesto. No existe** (X1) |
+| `:desktopApp` | Aplicación Desktop: `main()`, casos de uso de Desktop, loop de sync, loop de impresión, adaptadores de hardware de PC, token store y prefs de archivo, UI Compose Desktop | JVM Desktop | **Propuesto. No existe** (X2–X6) |
+
+`:pos-data-spike` existe **solo** como cambio sin commit en la rama desechable `spike/room-kmp`. **No forma parte de la arquitectura** y no debe mergearse (ver el handoff).
+
+Módulos de planes anteriores que **ya no son objetivo**: `:pos-data` (Room KMP compartido entre Android y JVM) queda descartado. `:pos-ui-shared` queda **diferido** al punto de decisión posterior a X6.
+
+## 3. Grafo de dependencias
+
+```text
+                 :app (Android)                         :desktopApp (JVM)
+                   │   │   │                               │   │   │   │
+                   │   │   └──────────┐       ┌────────────┘   │   │   └──► :desktop-data
+                   │   │              ▼       ▼                │   │            │
+                   │   │        :pos-sync-protocol             │   │            │
+                   │   │              │                        │   │            │
+                   │   └──────────────┼─────────┐  ┌───────────┘   │            │
+                   │                  ▼         ▼  ▼               │            │
+                   │              :pos-domain  :pos-hardware-api ◄─┘            │
+                   │                  ▲             │                           │
+                   └──────────────────┴─────────────┴───────────────────────────┘
+```
+
+### Dependencias permitidas
+
+| Módulo | Puede depender de |
+|---|---|
+| `:pos-domain` | Kotlin stdlib, `kotlinx-serialization-json` |
+| `:pos-hardware-api` | `:pos-domain`, `kotlinx-coroutines` |
+| `:pos-sync-protocol` | `:pos-domain`, `kotlinx-serialization`, Retrofit, OkHttp y su converter (desde M2b), BouncyCastle (por `PinVerifier`, desde M2b) |
+| `:app` | Todos los módulos compartidos, Android, Room Android, WorkManager y lo que ya usa hoy |
+| `:desktop-data` | `:pos-domain`, Room runtime 2.7.2, `androidx.sqlite:sqlite-bundled`, `kotlinx-coroutines`. Opcionalmente `:pos-sync-protocol` si un tipo neutral lo exige |
+| `:desktopApp` | `:pos-domain`, `:pos-sync-protocol`, `:pos-hardware-api`, `:desktop-data`, Compose Desktop, librerías de puertos serie y USB |
+
+### Dependencias prohibidas
+
+- Ningún módulo depende de `:app`. Ningún módulo de Desktop depende de Android ni de `:app`, y `:app` no depende de ningún módulo de Desktop.
+- `:pos-domain`, `:pos-sync-protocol` y `:pos-hardware-api` **no** dependen de Room, de entidades Room, de `android.*`/`androidx.*`, de Compose ni de WorkManager.
+- No hay entidades, DAOs ni `RoomDatabase` compartidos entre `:app` y `:desktop-data`.
+- `:pos-sync-protocol` no conoce tablas ni entidades. Recibe tipos neutrales y devuelve JSON o DTOs.
+- La UI de cualquier plataforma no abre Room, no llama a la Device API y no instancia workers. Habla con holders y puertos.
+
+## 4. Límites entre capas
+
+| Capa | Dónde | Qué contiene | Qué NO contiene |
+|---|---|---|---|
+| Dominio | `:pos-domain` | Reglas puras, cálculos, validaciones, modelos, puertos de plataforma | I/O, persistencia, HTTP, UI |
+| Protocolo | `:pos-sync-protocol` | Forma exacta de lo que viaja al backend: DTOs, endpoints, JSON de payloads, políticas de error, sesión y secuencia | Cuándo o cómo se persiste; colas; loops; workers |
+| Persistencia | `:app` (Room Android) / `:desktop-data` (Room JVM) | Entidades, DAOs, transacciones, migraciones, reset | Reglas de negocio nuevas; formato de payloads |
+| Orquestación | `:app` `domain/usecase/` + `PosSyncPipeline` / `:desktopApp` | Leer estado, aplicar reglas compartidas, escribir en la transacción local, encolar outbox, avanzar folio y secuencia | Reglas que deban valer en ambas plataformas: esas se suben a `:pos-domain` |
+| Hardware | `:pos-hardware-api` (contratos) + adaptadores por plataforma | Contratos, encoder ESC/POS, perfiles | Transportes concretos (USB Android, COM de PC) |
+| Presentación | `:app` (`ui/`, `presentation/`) / `:desktopApp` | Holders UDF (`StateFlow` + eventos), pantallas | Acceso directo a Room o a la API |
+
+## 5. Qué se comparte y qué es específico de cada plataforma
+
+| Área | Compartido | Mobile (`:app`) | Desktop |
+|---|---|---|---|
+| Reglas, `Money`, cálculos y políticas | `:pos-domain` | — | — |
+| Protocolo de sync | `:pos-sync-protocol` (planeado) | Adaptador `OutboxPayloadBuilder` con su firma actual, que delega en el codificador compartido (M3) | Llama directamente al codificador compartido |
+| Persistencia | Nada | Room Android v21, DAOs bloqueantes, `runInTransaction`, `clearAllTables`, migraciones con `SupportSQLiteDatabase` | Room JVM, schema propio v1, DAOs suspend, `useWriterConnection { immediateTransaction { } }` |
+| Casos de uso | Las reglas que usan (`:pos-domain`) | `domain/usecase/` actuales, sin cambios | Casos de uso propios en `:desktopApp` |
+| Loop de sync | Políticas, DTOs, API y payloads | `PosSyncPipeline` y `ProvisioningRepository` actuales, sin cambios | Pipeline propio |
+| Impresión | `EscPosEncoder`, perfiles, contratos | `PrintJobProcessor`, USB y Bluetooth | Procesador propio, USB/COM |
+| Scheduler | Puerto `TaskScheduler` | WorkManager | Loops de corrutinas |
+| Secretos y prefs | Puertos `DeviceTokenStore`, `LocalSettings`, `DeviceConfigStore` | Keystore, SharedPreferences | Almacén de SO o archivo cifrado |
+| UI y holders | Diferido (decisión después de X6) | Compose Android + `presentation/` | Compose Desktop |
+
+## 6. Reglas de persistencia de Desktop (`:desktop-data`)
+
+Están basadas en el spike de Room KMP (rama `spike/room-kmp`, ver el handoff). Son **requisitos para X1**, no código existente.
+
+1. Room 2.7.2 en un módulo **solo JVM**, con `androidx.sqlite:sqlite-bundled` (el spike usó 2.5.1) y `setQueryCoroutineContext(Dispatchers.IO)`.
+2. DAOs: métodos `suspend`, o `Flow` para lecturas reactivas. Room KMP prohíbe DAOs bloqueantes fuera de Android.
+3. Transacciones: un runner único `suspend fun <T> write(block: suspend () -> T): T` que:
+   - usa `useWriterConnection { it.immediateTransaction { … } }`. Nunca `deferredTransaction`, porque pierde las carreras de "comprobar y después escribir";
+   - corre bajo `withContext(NonCancellable)`;
+   - rechaza el anidamiento con `inTransaction()`. En Room KMP una transacción anidada es un `SAVEPOINT`, y eso difiere de la semántica de Android;
+   - no lanza corrutinas hijas en otro dispatcher dentro del bloque.
+4. Folio y `nextEventSequence` se leen y avanzan **dentro** de la misma transacción que inserta la venta o el evento.
+5. Reset de capacitación: `DELETE FROM` de cada tabla dentro de una sola `immediateTransaction`, sobre la instancia viva. Una prueba compara la lista de tablas contra el schema exportado. No se borra el archivo con la base abierta.
+6. Schema independiente: `exportSchema = true`, JSON versionado y una prueba de hash, con el mismo patrón que `RoomSchemaBaselineTest` de Mobile. Replica la semántica de las tablas v21 que Desktop necesite, pero se versiona por separado.
+7. KSP: el spike compiló Room en un módulo **solo JVM** con el KSP actual del proyecto (`2.2.10-2.0.2`). No hace falta subir KSP para Desktop. KSP 2.3.16 solo sería necesario si algún día existiera un módulo Room con targets Android **y** JVM, y eso está descartado.
+
+## 7. Protección contra la deriva entre plataformas
+
+La orquestación se duplica a propósito. Para que eso no rompa el protocolo:
+
+1. **Fixtures golden del protocolo (M1).** Son JSON exactos de cada payload y del envelope, generados con el código actual de Mobile.
+   - Las valida Mobile en M1 y M3.
+   - Desktop las valida en X2–X4, con los mismos escenarios.
+2. **Codificador único (M3).** Las dos plataformas producen los payloads con el mismo código de `:pos-sync-protocol`.
+3. **Invariantes escritos y probados en cada plataforma:**
+   - venta, líneas, pago, descuento, movimientos, outbox, secuencia, print job y folio en **una** transacción;
+   - "comprobar y después escribir" con lock de escritura desde el `BEGIN` (abrir turno, doble toque de sangría, cancelación);
+   - si algo falla, no queda nada escrito, incluidos secuencia y folio. Se verifica con un trigger temporal `RAISE(ABORT)` sobre la última tabla escrita;
+   - `eventId` es la clave de idempotencia;
+   - capacitación no sincroniza a producción.
+4. **Las reglas nuevas van a `:pos-domain`**, nunca a una sola plataforma, si deben valer en ambas.
+
+## 8. Principios contra el acoplamiento accidental
+
+- Un tipo de Room (`*Entity`, `*Dao`, `PosDatabase`) no puede aparecer en la firma pública de un módulo compartido.
+- Un módulo compartido no importa `android.*`, `androidx.*` ni `R`. Hoy se verifica con `rg`; conviene agregar una prueba o un lint cuando exista `:pos-sync-protocol`.
+- Mover un archivo a un módulo compartido no cambia su paquete ni su comportamiento. Si hace falta cambiar comportamiento, va en un PR distinto.
+- Si una abstracción solo sirve a Desktop, vive en Desktop.
+- Cambiar el protocolo, el outbox o el schema v21 de Mobile es una decisión explícita del usuario, nunca un efecto secundario de esta arquitectura.
