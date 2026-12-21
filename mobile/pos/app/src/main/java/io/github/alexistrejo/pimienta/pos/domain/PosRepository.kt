@@ -22,6 +22,7 @@ import io.github.alexistrejo.pimienta.pos.presentation.ManagerOperations
 import io.github.alexistrejo.pimienta.pos.presentation.SaleOperations
 import io.github.alexistrejo.pimienta.pos.presentation.SetupOperations
 import io.github.alexistrejo.pimienta.pos.presentation.ShiftCloseOperations
+import io.github.alexistrejo.pimienta.pos.presentation.ShiftOpeningOperations
 import kotlinx.coroutines.flow.Flow
 
 // Temporary facade behind the screen-holder ports. It only exposes domain DTOs; every write is a
@@ -30,7 +31,7 @@ class PosRepository(
     provider: PosDatabaseProvider,
     private val mode: RuntimeMode = provider.modes.mode(),
     private val localSettings: LocalSettings,
-) : SaleOperations, ShiftCloseOperations, ManagerOperations, DevicesOperations, SetupOperations {
+) : SaleOperations, ShiftOpeningOperations, ShiftCloseOperations, ManagerOperations, DevicesOperations, SetupOperations {
     private val store = PosLocalStore(provider, mode)
     private val queries = PosQueries(store)
     private val authenticateUser = AuthenticateUser(store)
@@ -113,7 +114,7 @@ class PosRepository(
         saleCategory: String,
     ): Result<Product> = updateTrainingProductUseCase(product, name, salePriceCentavos, controlledStock, barcode, saleCategory)
 
-    fun openShift(userId: String, openingCashCentavos: Long): Shift? = openShiftUseCase(userId, openingCashCentavos)
+    override fun openShift(userId: String, openingCashCentavos: Long): Shift? = openShiftUseCase(userId, openingCashCentavos)
 
     override fun recordWithdrawal(shift: Shift, amountCentavos: Long, authorizedById: String, pin: String): CashWithdrawal? =
         recordCashWithdrawal(shift, amountCentavos, authorizedById, pin)

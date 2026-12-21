@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 internal fun PosApplication.screenPorts(repository: PosRepository): ScreenPorts = ScreenPorts(
     mode = repository.mode(),
     sale = repository,
+    shiftOpening = repository,
     shiftClose = repository,
     manager = repository,
     devices = repository,

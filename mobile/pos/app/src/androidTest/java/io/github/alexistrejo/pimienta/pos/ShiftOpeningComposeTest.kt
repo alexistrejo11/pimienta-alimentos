@@ -9,12 +9,15 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.alexistrejo.pimienta.pos.app.PosApplication
+import io.github.alexistrejo.pimienta.pos.app.screenPorts
 import io.github.alexistrejo.pimienta.pos.data.local.PosDatabaseProvider
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.Shift
 import io.github.alexistrejo.pimienta.pos.data.seed.TrainingBootstrapImporter
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
+import io.github.alexistrejo.pimienta.pos.presentation.ScreenPorts
 import io.github.alexistrejo.pimienta.pos.ui.theme.PosTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,6 +37,7 @@ class ShiftOpeningComposeTest {
     private lateinit var context: Context
     private lateinit var provider: PosDatabaseProvider
     private lateinit var repository: PosRepository
+    private lateinit var ports: ScreenPorts
 
     // Standard PIN hash for PIN "1234" in training mode
     private val pinHash1234 = "3383b6e47c9df8a2ff5f39fc976ddf7ae2591fa84434bb58594eef7a45981354"
@@ -50,6 +54,7 @@ class ShiftOpeningComposeTest {
         provider.resetTrainingDatabase()
         TrainingBootstrapImporter(context).resetFromTemplate(provider.database(RuntimeMode.SANDBOX))
         repository = PosRepository(provider, RuntimeMode.SANDBOX, io.github.alexistrejo.pimienta.pos.data.local.PosLocalPreferences(context))
+        ports = (context as PosApplication).screenPorts(repository)
     }
 
     @After
@@ -66,7 +71,7 @@ class ShiftOpeningComposeTest {
             PosTheme(darkTheme = true) {
                 Access(
                     users = users,
-                    repository = repository,
+                    ports = ports,
                     notice = null,
                     mode = RuntimeMode.SANDBOX,
                     opened = {},
@@ -89,7 +94,7 @@ class ShiftOpeningComposeTest {
             PosTheme(darkTheme = true) {
                 Access(
                     users = users,
-                    repository = repository,
+                    ports = ports,
                     notice = null,
                     mode = RuntimeMode.SANDBOX,
                     opened = {},
@@ -116,7 +121,7 @@ class ShiftOpeningComposeTest {
             PosTheme(darkTheme = true) {
                 Access(
                     users = users,
-                    repository = repository,
+                    ports = ports,
                     notice = null,
                     mode = RuntimeMode.SANDBOX,
                     opened = {},
@@ -150,7 +155,7 @@ class ShiftOpeningComposeTest {
             PosTheme(darkTheme = true) {
                 Access(
                     users = users,
-                    repository = repository,
+                    ports = ports,
                     notice = null,
                     mode = RuntimeMode.SANDBOX,
                     opened = {},
@@ -182,7 +187,7 @@ class ShiftOpeningComposeTest {
             PosTheme(darkTheme = true) {
                 Access(
                     users = users,
-                    repository = repository,
+                    ports = ports,
                     notice = null,
                     mode = RuntimeMode.SANDBOX,
                     opened = { shift -> openedShift = shift },

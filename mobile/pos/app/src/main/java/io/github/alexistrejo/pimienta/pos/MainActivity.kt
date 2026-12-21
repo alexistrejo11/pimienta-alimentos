@@ -60,13 +60,15 @@ import io.github.alexistrejo.pimienta.pos.app.SessionCoordinator
 import io.github.alexistrejo.pimienta.pos.app.SessionDestination
 import io.github.alexistrejo.pimienta.pos.app.screenPorts
 import io.github.alexistrejo.pimienta.pos.domain.LocalUser
-import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.PosRepository
 import io.github.alexistrejo.pimienta.pos.domain.Shift
+import io.github.alexistrejo.pimienta.pos.presentation.AccessHolder
+import io.github.alexistrejo.pimienta.pos.presentation.AccessStage
+import io.github.alexistrejo.pimienta.pos.presentation.ScreenPorts
+import io.github.alexistrejo.pimienta.pos.presentation.allowedShiftAssignees
+import io.github.alexistrejo.pimienta.pos.presentation.shiftAuthorizers
 import io.github.alexistrejo.pimienta.pos.ui.theme.PosTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import androidx.compose.runtime.saveable.Saver
 import androidx.core.content.edit
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
@@ -331,7 +333,7 @@ private fun PosApp(scanner: BarcodeScanner, dark: Boolean, onTheme: (Boolean) ->
                     )
                     SessionDestination.Access -> Access(
                         users = state.users,
-                        repository = repository,
+                        ports = ports,
                         notice = state.notice,
                         mode = state.mode,
                         opened = coordinator::onShiftOpened,
@@ -391,24 +393,6 @@ private fun Loading(
     }
 }
 
-// Determines which users can be assigned a shift based on the authenticated authorizer's role.
-internal fun allowedShiftAssignees(authorizer: LocalUser, users: List<LocalUser>): List<LocalUser> {
-    val activeUsers = users.filter { it.active }
-    return if (authorizer.isAdmin) {
-        // Admin can assign the shift to any active profile.
-        activeUsers
-    } else {
-        // Managers can only assign shifts to themselves or cashiers (not other managers or admins).
-        activeUsers.filter { it.id == authorizer.id || !it.isManagerOrAdmin }
-    }
-}
-
-// Represents the stages of the multi-step shift opening flow.
-internal enum class AccessStage {
-    AUTHENTICATE_AUTHORIZER,
-    SELECT_ASSIGNEE_AND_CASH,
-}
-
 // Displays a visual two-step progress indicator at the top of the shift opening workflow.
 @Composable
 private fun ShiftOpeningStepHeader(currentStage: AccessStage) {
@@ -464,29 +448,28 @@ private fun ShiftOpeningStepHeader(currentStage: AccessStage) {
 @Composable
 internal fun Access(
     users: List<LocalUser>,
-    repository: PosRepository,
+    ports: ScreenPorts,
     notice: String?,
     mode: RuntimeMode,
     opened: (Shift) -> Unit,
     message: (String) -> Unit,
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // Filters active managers and admins eligible to authorize shift opening.
-    val authorizers = remember(users) { users.filter { it.active && it.isManagerOrAdmin } }
-    var stage by rememberSaveable { mutableStateOf(AccessStage.AUTHENTICATE_AUTHORIZER) }
-    var selectedAuthorizerId by rememberSaveable { mutableStateOf((authorizers.firstOrNull())?.id) }
-    val selectedAuthorizer = remember(selectedAuthorizerId, authorizers) { authorizers.firstOrNull { it.id == selectedAuthorizerId } ?: authorizers.firstOrNull() }
-    var authenticatedAuthorizerId by rememberSaveable { mutableStateOf<String?>(null) }
-    val authenticatedAuthorizer = remember(authenticatedAuthorizerId, users) { users.firstOrNull { it.id == authenticatedAuthorizerId } }
-    var pin by rememberSaveable { mutableStateOf("") }
-
-    var selectedAssigneeId by rememberSaveable { mutableStateOf<String?>(null) }
-    val selectedAssignee = remember(selectedAssigneeId, users) { users.firstOrNull { it.id == selectedAssigneeId } }
-    var opening by rememberSaveable { mutableStateOf("") }
-    var busy by rememberSaveable { mutableStateOf(false) }
-    var localError by rememberSaveable { mutableStateOf<String?>(null) }
+    val authorizers = remember(users) { shiftAuthorizers(users) }
+    // The holder owns the wizard draft; its snapshot survives rotation and process death.
+    val createHolder = { saved: String? ->
+        AccessHolder(ports.shiftOpening, ports.scheduler, scope, ports.io, saved, authorizers.firstOrNull()?.id)
+    }
+    val holder = rememberSaveable(ports, saver = Saver<AccessHolder, String>(save = { it.snapshot() }, restore = { createHolder(it) })) {
+        createHolder(null)
+    }
+    val ui by holder.state.collectAsState()
+    val stage = ui.stage
+    val busy = ui.busy
+    val selectedAuthorizer = remember(ui.selectedAuthorizerId, authorizers) { authorizers.firstOrNull { it.id == ui.selectedAuthorizerId } ?: authorizers.firstOrNull() }
+    val authenticatedAuthorizer = remember(ui.authenticatedAuthorizerId, users) { users.firstOrNull { it.id == ui.authenticatedAuthorizerId } }
+    val selectedAssignee = remember(ui.selectedAssigneeId, users) { users.firstOrNull { it.id == ui.selectedAssigneeId } }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(contentAlignment = Alignment.Center) {
@@ -511,12 +494,7 @@ internal fun Access(
                             Text("Abrir turno", style = MaterialTheme.typography.headlineSmall)
                             PosButton(
                                 label = "← Cambiar autorizador",
-                                click = {
-                                    stage = AccessStage.AUTHENTICATE_AUTHORIZER
-                                    authenticatedAuthorizerId = null
-                                    pin = ""
-                                    localError = null
-                                },
+                                click = holder::changeAuthorizer,
                                 primary = false,
                             )
                         }
@@ -568,7 +546,7 @@ internal fun Access(
                                 items(authorizers, key = { it.id }) { profile ->
                                     PosButton(
                                         profile.displayTitle(mode == RuntimeMode.SANDBOX),
-                                        { selectedAuthorizerId = profile.id },
+                                        { holder.selectAuthorizer(profile.id) },
                                         selected = selectedAuthorizer?.id == profile.id,
                                     )
                                 }
@@ -578,39 +556,16 @@ internal fun Access(
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("2. Ingresa tu PIN de autorización:", style = MaterialTheme.typography.titleSmall)
-                        Numpad(pin, { pin = it }, masked = true)
+                        Numpad(ui.pin, holder::setPin, masked = true)
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val activeErr1 = localError ?: notice?.takeIf { !it.startsWith("✓") }
+                        val activeErr1 = ui.error ?: notice?.takeIf { !it.startsWith("✓") }
                         activeErr1?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
                         PosButton(
                             label = if (busy) "Verificando PIN…" else "Continuar a asignar cajero y fondo →",
-                            click = {
-                                val authorizer = selectedAuthorizer
-                                if (authorizer == null) {
-                                    localError = "Selecciona un perfil de Gerente o Administrador."
-                                    return@PosButton
-                                }
-                                scope.launch {
-                                    busy = true
-                                    localError = null
-                                    val valid = withContext(Dispatchers.IO) {
-                                        repository.authenticate(authorizer.id, pin)
-                                    }
-                                    busy = false
-                                    if (!valid) {
-                                        localError = "El PIN no corresponde al perfil seleccionado."
-                                    } else {
-                                        authenticatedAuthorizerId = authorizer.id
-                                        val allowed = allowedShiftAssignees(authorizer, users)
-                                        selectedAssigneeId = (allowed.firstOrNull { it.id == authorizer.id } ?: allowed.firstOrNull())?.id
-                                        stage = AccessStage.SELECT_ASSIGNEE_AND_CASH
-                                        localError = null
-                                    }
-                                }
-                            },
+                            click = { holder.verifyAuthorizer(selectedAuthorizer, users) },
                             enabled = !busy && selectedAuthorizer != null,
                             primary = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -671,7 +626,7 @@ internal fun Access(
                             items(allowedAssignees, key = { it.id }) { profile ->
                                 PosButton(
                                     profile.displayTitle(mode == RuntimeMode.SANDBOX),
-                                    { selectedAssigneeId = profile.id },
+                                    { holder.selectAssignee(profile.id) },
                                     selected = selectedAssignee?.id == profile.id,
                                 )
                             }
@@ -685,45 +640,16 @@ internal fun Access(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Numpad(opening, { opening = it }, decimal = true)
+                        Numpad(ui.opening, holder::setOpening, decimal = true)
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val activeErr2 = localError ?: notice?.takeIf { !it.startsWith("✓") }
+                        val activeErr2 = ui.error ?: notice?.takeIf { !it.startsWith("✓") }
                         activeErr2?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
                         PosButton(
                             label = if (busy) "Abriendo turno…" else "Confirmar y abrir turno",
-                            click = {
-                                if (busy) return@PosButton
-                                val cash = Money.fromInput(opening) ?: -1
-                                val assignee = selectedAssignee
-                                if (cash < 0) {
-                                    localError = "Ingresa un fondo inicial válido."
-                                    return@PosButton
-                                }
-                                if (assignee == null) {
-                                    localError = "Selecciona la persona a la que se asignará el turno."
-                                    return@PosButton
-                                }
-                                busy = true
-                                scope.launch {
-                                    localError = null
-                                    val result = withContext(Dispatchers.IO) {
-                                        repository.openShift(assignee.id, cash)?.let { Result.success(it) }
-                                            ?: Result.failure(IllegalStateException("No se pudo abrir el turno local."))
-                                    }
-                                    busy = false
-                                    result.onSuccess { shift ->
-                                        context.taskScheduler().enqueueSync()
-                                        opened(shift)
-                                    }.onFailure { ex ->
-                                        val err = ex.message ?: "No se pudo abrir el turno."
-                                        localError = err
-                                        message(err)
-                                    }
-                                }
-                            },
+                            click = { holder.openShift(selectedAssignee, opened, message) },
                             enabled = !busy && selectedAssignee != null,
                             primary = true,
                             modifier = Modifier.fillMaxWidth(),

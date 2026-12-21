@@ -1,6 +1,6 @@
 package io.github.alexistrejo.pimienta.pos.domain
 
-import io.github.alexistrejo.pimienta.pos.allowedShiftAssignees
+import io.github.alexistrejo.pimienta.pos.presentation.allowedShiftAssignees
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -60,6 +60,11 @@ interface SaleOperations : PinOperations {
     fun recordWithdrawal(shift: Shift, amountCentavos: Long, authorizedById: String, pin: String): CashWithdrawal?
 }
 
+// Authorizer PIN check and local shift opening for the Abrir turno screen.
+interface ShiftOpeningOperations : PinOperations {
+    fun openShift(userId: String, openingCashCentavos: Long): Shift?
+}
+
 // Local reads and writes for the blind count and shift sealing.
 interface ShiftCloseOperations : PinOperations {
     fun shiftCloseBreakdown(shift: Shift): ShiftCloseBreakdown
@@ -155,6 +160,7 @@ fun interface DeviceDiagnostics {
 internal class ScreenPorts(
     val mode: RuntimeMode,
     val sale: SaleOperations,
+    val shiftOpening: ShiftOpeningOperations,
     val shiftClose: ShiftCloseOperations,
     val manager: ManagerOperations,
     val devices: DevicesOperations,
