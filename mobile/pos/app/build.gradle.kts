@@ -73,6 +73,12 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Schema guard tests read app/schemas and the v21 fixture, so they rerun whenever those files change.
+tasks.withType<Test>().configureEach {
+    inputs.dir("schemas").withPropertyName("roomSchemas").optional()
+    inputs.dir("src/androidTest/assets/fixtures").withPropertyName("dbFixtures").optional()
+}
+
 dependencies {
     // Shared sale, money, and shift-close rules compiled for Android from :pos-domain.
     implementation(project(":pos-domain"))
@@ -98,6 +104,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.mockwebserver)
+    testImplementation(libs.sqlite.jdbc)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
