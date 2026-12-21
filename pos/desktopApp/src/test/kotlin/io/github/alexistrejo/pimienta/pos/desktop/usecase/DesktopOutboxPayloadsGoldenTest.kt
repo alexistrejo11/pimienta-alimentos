@@ -1,7 +1,10 @@
 package io.github.alexistrejo.pimienta.pos.desktop.usecase
 
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CashCountAttemptEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.InventoryMovementEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.PaymentEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ProductEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleCancellationEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleDiscountEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleLineEntity
@@ -133,8 +136,15 @@ class DesktopOutboxPayloadsGoldenTest {
         )
     }
 
-    private fun sale(gross: Long, discount: Long, total: Long, method: String, tendered: Long, change: Long) =
-        SaleEntity(saleId, "T1-0001", shiftId, "operator-7", gross, discount, total, method, tendered, change, confirmedAt)
+    private fun sale(
+        gross: Long,
+        discount: Long,
+        total: Long,
+        method: String,
+        tendered: Long,
+        change: Long,
+        status: String = "CONFIRMED",
+    ) = SaleEntity(saleId, "T1-0001", shiftId, "operator-7", gross, discount, total, method, tendered, change, confirmedAt, status)
 
     private fun line(
         id: String,
@@ -157,6 +167,43 @@ class DesktopOutboxPayloadsGoldenTest {
     private fun payment(method: String, amount: Long) = PaymentEntity("payment-01", saleId, method, amount)
 
     private fun products(vararg items: ProductEntity) = items.associateBy { it.id }
+
+    @Test
+    fun saleCancelled() = assertGolden(
+        "sale_cancelled",
+        DesktopOutboxPayloads.saleCancelled(
+            sale(gross = 3_000, discount = 0, total = 3_000, method = "CASH", tendered = 5_000, change = 2_000, status = "CANCELLED"),
+            SaleCancellationEntity("cancel-01", saleId, shiftId, "Cobro duplicado", "7", "MANAGER", confirmedAt + 60_000),
+        ),
+    )
+
+    @Test
+    fun wasteRecorded() = assertGolden(
+        "waste_recorded",
+        DesktopOutboxPayloads.wasteRecorded(
+            InventoryMovementEntity("mov-waste-01", "", agua.id, -3, confirmedAt, movementType = "WASTE"),
+            agua,
+            "Envase dañado",
+        ),
+    )
+
+    @Test
+    fun restockRecorded() = assertGolden(
+        "restock_recorded",
+        DesktopOutboxPayloads.restockRecorded(
+            InventoryMovementEntity("mov-restock-01", "", agua.id, 12, confirmedAt, movementType = "RESTOCK"),
+            agua,
+            "Entrega de almacén",
+        ),
+    )
+
+    @Test
+    fun cashCountSubmitted() = assertGolden(
+        "cash_count_submitted",
+        DesktopOutboxPayloads.cashCountSubmitted(
+            CashCountAttemptEntity("count-01", shiftId, "operator-7", 61_500, "total=61500", "SUBMITTED", null, confirmedAt),
+        ),
+    )
 
     // Mobile goldens hold the JSON plus one trailing newline; compare without any normalization.
     private fun assertGolden(name: String, actual: String) {

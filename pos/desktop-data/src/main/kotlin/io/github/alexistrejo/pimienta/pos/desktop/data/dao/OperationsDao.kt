@@ -71,7 +71,7 @@ interface OperationsDao {
     @Query("SELECT * FROM sale WHERE shiftId = :shiftId ORDER BY confirmedAtEpochMillis DESC")
     fun observeSalesByShift(shiftId: String): Flow<List<SaleEntity>>
 
-    @Query("SELECT * FROM sale_line WHERE saleId = :saleId")
+    @Query("SELECT * FROM sale_line WHERE saleId = :saleId ORDER BY id")
     suspend fun listSaleLines(saleId: String): List<SaleLineEntity>
 
     @Query("SELECT * FROM payment WHERE saleId = :saleId")
@@ -95,9 +95,52 @@ interface OperationsDao {
     @Query("SELECT * FROM cash_count_attempt WHERE shiftId = :shiftId ORDER BY createdAtEpochMillis DESC")
     suspend fun listCashCountAttempts(shiftId: String): List<CashCountAttemptEntity>
 
+    @Query("UPDATE cash_count_attempt SET status = :status, note = :note WHERE id = :id")
+    suspend fun updateCashCountStatus(id: String, status: String, note: String?)
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertShiftClose(shiftClose: ShiftCloseEntity)
 
     @Query("SELECT * FROM shift_close WHERE shiftId = :shiftId LIMIT 1")
     suspend fun findShiftClose(shiftId: String): ShiftCloseEntity?
+
+    // Corte Z aggregates — identical SQL filters to Mobile's OperationsDao.
+    @Query("SELECT COALESCE(SUM(grossCentavos), 0) FROM sale WHERE shiftId = :shiftId AND status != 'CANCELLED'")
+    suspend fun grossForShift(shiftId: String): Long
+
+    @Query("SELECT COALESCE(SUM(discountCentavos), 0) FROM sale WHERE shiftId = :shiftId AND status != 'CANCELLED'")
+    suspend fun discountsForShift(shiftId: String): Long
+
+    @Query("SELECT COALESCE(SUM(totalCentavos), 0) FROM sale WHERE shiftId = :shiftId AND status != 'CANCELLED'")
+    suspend fun netForShift(shiftId: String): Long
+
+    @Query("SELECT COUNT(*) FROM sale WHERE shiftId = :shiftId AND status != 'CANCELLED'")
+    suspend fun ticketCountForShift(shiftId: String): Int
+
+    @Query("SELECT COUNT(*) FROM sale WHERE shiftId = :shiftId AND status = 'CANCELLED'")
+    suspend fun cancelledCountForShift(shiftId: String): Int
+
+    @Query("SELECT COALESCE(SUM(grossCentavos), 0) FROM sale WHERE shiftId = :shiftId AND paymentMethod = 'CORTESIA' AND status != 'CANCELLED'")
+    suspend fun courtesyForShift(shiftId: String): Long
+
+    @Query("SELECT COALESCE(SUM(amountCentavos), 0) FROM cash_withdrawal WHERE shiftId = :shiftId")
+    suspend fun withdrawalsForShift(shiftId: String): Long
+
+    @Query("SELECT COUNT(*) FROM cash_withdrawal WHERE shiftId = :shiftId")
+    suspend fun withdrawalCountForShift(shiftId: String): Int
+
+    @Query("SELECT COALESCE(SUM(totalCentavos), 0) FROM sale WHERE shiftId = :shiftId AND paymentMethod = 'CASH' AND status != 'CANCELLED'")
+    suspend fun cashSalesForShift(shiftId: String): Long
+
+    @Query("SELECT COALESCE(SUM(totalCentavos), 0) FROM sale WHERE shiftId = :shiftId AND paymentMethod = 'EXTERNAL_CARD_MP' AND status != 'CANCELLED'")
+    suspend fun cardSalesForShift(shiftId: String): Long
+
+    @Query("SELECT COALESCE(SUM(totalCentavos), 0) FROM sale WHERE shiftId = :shiftId AND paymentMethod = 'CASH' AND status = 'CANCELLED'")
+    suspend fun cancelledCashForShift(shiftId: String): Long
+
+    @Query("SELECT COALESCE(SUM(subtotalCentavos), 0) FROM sale_line WHERE lineType = :lineType AND saleId IN (SELECT id FROM sale WHERE shiftId = :shiftId AND status != 'CANCELLED')")
+    suspend fun lineAmountForShift(shiftId: String, lineType: String): Long
+
+    @Query("SELECT COALESCE(SUM(quantity), 0) FROM sale_line WHERE lineType = :lineType AND saleId IN (SELECT id FROM sale WHERE shiftId = :shiftId AND status != 'CANCELLED')")
+    suspend fun lineQuantityForShift(shiftId: String, lineType: String): Int
 }

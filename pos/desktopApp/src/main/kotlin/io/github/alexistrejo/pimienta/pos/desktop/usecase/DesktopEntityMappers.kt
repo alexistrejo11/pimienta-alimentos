@@ -1,8 +1,10 @@
 package io.github.alexistrejo.pimienta.pos.desktop.usecase
 
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CashCountAttemptEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ProductEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ShiftEntity
+import io.github.alexistrejo.pimienta.pos.domain.CashCountAttempt
 import io.github.alexistrejo.pimienta.pos.domain.Product
 import io.github.alexistrejo.pimienta.pos.domain.Sale
 import io.github.alexistrejo.pimienta.pos.domain.Shift
@@ -49,4 +51,15 @@ internal fun SaleEntity.toDomain(): Sale = Sale(
     changeCentavos = changeCentavos,
     confirmedAtEpochMillis = confirmedAtEpochMillis,
     status = status,
+)
+
+internal fun CashCountAttemptEntity.toDomain(): CashCountAttempt = CashCountAttempt(
+    id = id,
+    shiftId = shiftId,
+    cashierId = cashierId,
+    totalCentavos = totalCentavos,
+    denominations = denominations,
+    status = status,
+    note = note,
+    createdAtEpochMillis = createdAtEpochMillis,
 )

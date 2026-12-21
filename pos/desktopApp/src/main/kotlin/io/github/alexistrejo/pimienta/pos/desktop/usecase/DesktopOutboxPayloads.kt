@@ -1,7 +1,10 @@
 package io.github.alexistrejo.pimienta.pos.desktop.usecase
 
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CashCountAttemptEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.InventoryMovementEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.PaymentEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ProductEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleCancellationEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleDiscountEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleLineEntity
@@ -45,6 +48,38 @@ internal object DesktopOutboxPayloads {
             put("lines", JsonArray(lines.map { linePayload(it, products[it.productId]) }))
             put("payments", JsonArray(listOf(paymentPayload(sale, payment))))
             put("discount", discount?.let { discountPayload(it) } ?: JsonNull)
+        }
+    )
+
+    fun saleCancelled(sale: SaleEntity, cancellation: SaleCancellationEntity): String = encode(
+        buildJsonObject {
+            put("saleId", sale.id)
+            put("reason", cancellation.reason)
+            put("authorizedByUserId", cancellation.authorizedByUserId)
+            put("authorizedByRole", cancellation.authorizedByRole)
+        }
+    )
+
+    fun wasteRecorded(movement: InventoryMovementEntity, product: ProductEntity, reason: String): String =
+        inventoryMovementPayload(movement, product, reason)
+
+    fun restockRecorded(movement: InventoryMovementEntity, product: ProductEntity, reason: String): String =
+        inventoryMovementPayload(movement, product, reason)
+
+    fun cashCountSubmitted(attempt: CashCountAttemptEntity): String = encode(
+        buildJsonObject {
+            put("attemptId", attempt.id)
+            put("totalCentavos", attempt.totalCentavos)
+            put("denominations", attempt.denominations)
+        }
+    )
+
+    private fun inventoryMovementPayload(movement: InventoryMovementEntity, product: ProductEntity, reason: String): String = encode(
+        buildJsonObject {
+            put("movementId", movement.id)
+            put("productId", product.id)
+            put("quantity", kotlin.math.abs(movement.quantityDelta))
+            put("reason", reason)
         }
     )
 

@@ -41,6 +41,11 @@ internal suspend fun DesktopPosDatabase.enqueueOutbox(
     userAndDeviceDao().updateNextEventSequence(device.id, device.nextEventSequence + 1)
 }
 
-// New pending print request for a sale or a drawer kick; the X5 processor delivers it after commit.
-internal fun pendingPrintJob(id: String, documentId: String, documentType: String, createdAt: Long): PrintJobEntity =
-    PrintJobEntity(id, documentId, "PENDING", false, createdAt, documentType)
+// New pending print request for a sale, withdrawal, Corte Z, drawer kick or reprint; X5 delivers it after commit.
+internal fun pendingPrintJob(
+    id: String,
+    documentId: String,
+    documentType: String,
+    createdAt: Long,
+    duplicate: Boolean = false,
+): PrintJobEntity = PrintJobEntity(id, documentId, "PENDING", duplicate, createdAt, documentType)

@@ -75,8 +75,9 @@ class DesktopConfirmSaleTest {
             assertEquals("24", it.db.catalogDao().findProductById("prod-agua")?.stock)
 
             val products = listOf(it.agua, it.sandwich).associateBy { product -> product.id }
+            val linesInCartOrder = listOf("prod-agua", "prod-sandwich").map { id -> storedLines.single { line -> line.productId == id } }
             val expectedPayload = DesktopOutboxPayloads.saleConfirmed(
-                operations.findSaleById(operationId)!!, storedLines, operations.listPayments(operationId).single(), null, products,
+                operations.findSaleById(operationId)!!, linesInCartOrder, operations.listPayments(operationId).single(), null, products,
             )
             assertEquals(expectedPayload, saleEvent.payloadJson)
             assertEquals("SALE", it.db.syncAndPrintDao().listPrintJobsByStatus("PENDING").single().documentType)
