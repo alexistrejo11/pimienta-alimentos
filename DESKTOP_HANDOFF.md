@@ -23,7 +23,7 @@
 | Movimiento de `mobile/pos` → `pos` | **Completado** | `baba2ef` |
 | **X1 (`:desktop-data` — persistencia JVM)** | **Completado** (solo probado en JVM Linux) | `pos/desktop-data/` (Room JVM 2.7.2 + `BundledSQLiteDriver`, schema v1 con hash fijado, 17/17 tests JVM). Patrón para casos de uso: sección 6 de `DESKTOP_ARCHITECTURE.md` |
 | **X2 (casos de uso Desktop: turno y venta)** | **Completado** (solo probado en JVM Linux; sin UI, auth, impresión ni sync) | `pos/desktopApp/.../usecase/` (`DesktopOpenShift`, `DesktopConfirmSale`), 34 tests JVM; paridad revisada contra `OpenShift.kt` y `ConfirmSale.kt` de Mobile (ver X2 en `DESKTOP_ROADMAP.md`) |
-| **X3 (resto de operaciones Desktop)** | **Siguiente etapa** | Ver `DESKTOP_ROADMAP.md` |
+| **X3 (resto de operaciones Desktop)** | **X3a completada** (cancelación, merma/reposición, conteo ciego, reimpresión; paridad revisada contra Mobile, 54 tests JVM en `:desktopApp`). **X3b siguiente** (PIN, sangría, Corte Z), bloqueada por la decisión sobre `PinVerifier` | Ver `DESKTOP_ROADMAP.md` |
 | M2a, M2b, M3 (`:pos-sync-protocol`) | **Pendiente** (diferido hasta necesitar sync Desktop) | Ver `DESKTOP_ROADMAP.md` |
 | X4–X6 (sync, impresión, UI Desktop) | **Pendiente** | Ver `DESKTOP_ROADMAP.md` |
 
@@ -48,4 +48,5 @@
 ## 4. Bloqueos y pendientes externos
 
 - **Enrolamiento Desktop en backend:** confirmar si el backend permite enrolar Desktop como dispositivo independiente de la sede (`publicId` y secuencia propios). Bloquea **X4**.
+- **`PinVerifier` para Desktop:** vive en `:app` (Argon2/BouncyCastle) y Desktop no puede depender de `:app`. Decidir entre moverlo a un módulo compartido sin cambiar paquete o copiarlo en Desktop con los vectores de `PinVerifierTest`. Bloquea **X3b**.
 - **Tests instrumentados de Mobile:** `ShiftOpeningComposeTest` y `PosV21FixtureInstrumentedTest` siguen pendientes de ejecutarse en Waydroid (`make play`) o tablet antes del próximo release de Mobile.

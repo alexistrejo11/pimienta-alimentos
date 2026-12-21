@@ -11,7 +11,8 @@
 | **X0** — Bootstrap de `:desktopApp` (Hello World) | **Completada** | `d85b730`, `56841f0` (Linux verificado; MSI/EXE configurado) |
 | **X1** — `:desktop-data` (persistencia JVM) | **Completada** | Room JVM 2.7.2 + `BundledSQLiteDriver`, schema v1 con hash fijado, 17/17 tests JVM (Linux) |
 | **X2** — Casos de uso Desktop: turno y venta | **Completada** | `DesktopOpenShift` y `DesktopConfirmSale` con paridad revisada contra Mobile, 34 tests JVM (Linux) |
-| **X3** — Casos de uso Desktop: resto de operaciones | **Siguiente** | Sangría, cancelación, merma/reposición, conteo ciego, Corte Z |
+| **X3a** — Casos de uso Desktop sin PIN | **Completada** | Cancelación en efectivo, merma/reposición, conteo ciego (enviar/rechazar), reimpresión; paridad revisada contra Mobile; 54 tests JVM en `:desktopApp` (Linux) |
+| **X3b** — Casos de uso Desktop con PIN | **Siguiente** | `AuthenticateUser`, sangría, Corte Z; bloqueada por la decisión sobre `PinVerifier` |
 | **M2a / M2b / M3** — Extraer `:pos-sync-protocol` | Pendiente | Diferido hasta que se necesite para sync Desktop (X4) |
 | **X4** — Sync de Desktop | Pendiente | Bloqueada por confirmación del backend sobre enrolamiento Desktop |
 | **X5** — Impresión de Desktop | Pendiente | POS-5890A USB/COM + cajón usando `:pos-hardware-api` |
@@ -60,8 +61,16 @@
 - **Pruebas JVM (34):** golden de payloads; apertura, recuperación del turno abierto (también con otro `deviceId` o sin dispositivo) y carrera de apertura; efectivo, tarjeta, cortesía, descuento, monto abierto, `stockless`, stock insuficiente; rechazos sin escrituras; rollback por `RAISE(ABORT)` en `inventory_movement`, `outbox_event` y `print_job`; ventas concurrentes; reintentos con el mismo `operationId`; recuperación tras cancelación.
 - **Pendiente para etapas posteriores:** lectura del stock calculado en el catálogo (X6, Mobile ya lo tiene); verificación de PIN de manager (X3, Mobile ya la tiene); límite de stock negativo y override de manager al agregar al carrito (tampoco existen en Mobile; implementarlos en ambos si se aprueban).
 
-### X3 — Casos de uso de Desktop: resto de operaciones
-- Sangría, cancelación en efectivo, merma y reposición, conteo ciego, rechazo/aprobación de cierre (Corte Z) y verificación de PIN de manager.
+### X3a — Casos de uso de Desktop sin PIN (completada)
+- **Implementado** en `pos/desktopApp/.../usecase/`: `DesktopCancelCashSale`, `DesktopRecordInventoryMovement`, `DesktopSubmitCashCount`/`DesktopRejectCashCount` y `DesktopRequestTicketReprint`, réplicas de `CancelCashSale.kt`, `RecordInventoryMovement.kt`, `SubmitCashCount`/`RejectCashCount` (`ShiftCloseUseCases.kt`) y `RequestTicketReprint.kt`, con las reglas de `:pos-domain` (`SaleCancellationRules`, `InventoryMovementRules`/`InventoryMovementKind`, `ShiftCloseRules`).
+- **Paridad con Mobile (revisada):** mismas condiciones, orden de validación, escrituras, identificadores y resultados (`Boolean`/`null`). Se replican también los comportamientos peculiares de Mobile: `SubmitCashCount` guarda el intento sin evento si no hay dispositivo; `RejectCashCount` no usa transacción, no revisa turno ni encola evento; la cancelación vuelve a leer la venta y rechaza si ya está `CANCELLED`, y devuelve stock controlado con `SALE_CANCELLATION` salvo `stockless`; el movimiento de merma/reposición usa su propio id como `saleId`.
+- **DAO de Desktop:** consultas añadidas sin cambiar schema v1 ni hash: `updateCashCountStatus`, `listSaleLines ORDER BY id` (igual que `linesForSale`) y los 13 agregados del Corte Z con SQL idéntico al de Mobile (preparados para X3b).
+- **Payloads:** `sale_cancelled`, `waste_recorded`, `restock_recorded` y `cash_count_submitted` idénticos byte por byte a los golden de M1 (12 golden validados en Desktop).
+- **Diferencia técnica de plataforma:** la cancelación lee la política `stockless` dentro de la transacción (Mobile la lee justo antes); mismo resultado observable.
+
+### X3b — Casos de uso de Desktop con PIN
+- `DesktopAuthenticateUser`, `DesktopRecordCashWithdrawal` (sangría, payload `cash_withdrawal_recorded`) y `DesktopApproveShiftClose` (Corte Z con desglose de `ShiftCloseCalculator`, payload `shift_closed`).
+- **Bloqueo:** decidir cómo obtiene Desktop `PinVerifier` (hoy en `:app`).
 
 ### M2a / M2b / M3 — `:pos-sync-protocol` (cuando se prepare sync Desktop)
 - **M2a:** políticas puras (`DeviceSequenceClock`, `DeviceSessionPolicy`, `PosSyncErrorPolicy`, `PosApiUserMessages`, `ProductEdit`).
