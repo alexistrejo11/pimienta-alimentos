@@ -212,6 +212,6 @@ class ShiftOpeningComposeTest {
 
         assertNotNull(openedShift)
         assertEquals(cashier1.id, openedShift?.cashierId)
-        assertEquals(500L, openedShift?.openingCashCentavos)
+        assertEquals(50_000L, openedShift?.openingCashCentavos)
     }
 }
