@@ -141,6 +141,13 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 - **Decisión:** para desbloquear X3b sin duplicar lógica de seguridad ni acoplar Desktop a `:app`, se crea `:pos-sync-protocol` (KMP Android + JVM, con `bouncycastle-provider`) conteniendo únicamente `PinVerifier` en su paquete original (`io.github.alexistrejo.pimienta.pos.data.sync`). El resto de M2a, M2b y M3 sigue sin autorizar.
 - **Verificación:** `:pos-sync-protocol:jvmTest` (4/4), `:app:testDebugUnitTest` (219/219), `:app:assembleRelease` con R8 en verde, `:desktop-data:test` (17/17) y `:desktopApp:test` (54/54).
 
+## DEC-014 — Enrolamiento de Desktop, almacenamiento de tokens y orden de M2/M3 antes de X4
+
+- **Estado:** Aprobada (2026-12-21).
+- **Enrolamiento:** el backend acepta Desktop como dispositivo independiente de la sede. `DeviceEnrollRequest` no distingue plataforma, `pos_devices` guarda `last_device_sequence` por dispositivo y `visible_code` (`T{n}`) por sede. Verificado en `DeviceAuthUseCasesImpl.enroll`, `V13__pos_devices.sql` y `PosDevice.java`.
+- **Tokens en Desktop:** se usa el almacén seguro del sistema operativo (DPAPI en Windows y libsecret en Linux). Mobile sigue con Android Keystore; no se cambia.
+- **Orden:** M2a y M2b antes de X4. M3 se pospone: X4 usa `DesktopOutboxPayloads`, ya validado por los golden de M1, y no se modifica el outbox de Mobile.
+
 ---
 
 ## Restricciones no negociables para proteger Mobile
@@ -158,8 +165,8 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 
 | Tema | Estado | Qué hace falta |
 |---|---|---|
-| El backend permite enrolar Desktop como dispositivo independiente de la sede, con su propio `publicId` y su propia secuencia | **Pendiente de confirmación externa. Bloquea X4** | Confirmación del usuario o del backend, sin cambiar el protocolo |
-| Código visible y folios de Desktop únicos frente a las tablets de la misma sede | Supuesto: los asigna el backend al enrolar (`visibleCode`) | Confirmar junto con el punto anterior |
+| El backend permite enrolar Desktop como dispositivo independiente de la sede, con su propio `publicId` y su propia secuencia | **Verificado en código (2026-12-21).** `DeviceEnrollRequest` no distingue plataforma; `DeviceAuthUseCasesImpl.enroll` acepta cualquier `devicePublicId` nuevo; `pos_devices` (V13) guarda `last_device_sequence` por dispositivo. No bloquea X4 | Confirmar en un enrolamiento real de prueba antes del despliegue |
+| Código visible y folios de Desktop únicos frente a las tablets de la misma sede | **Verificado en código.** `nextVisibleCode` asigna `T{n+1}` por sede, y el índice único `(headquarter_id, visible_code)` aplica a dispositivos no revocados | Ninguna para X4 |
 | Pruebas instrumentadas de Stage A y Stage B (`ShiftOpeningComposeTest`, `PosV21FixtureInstrumentedTest`) y los demás `androidTest` | **Pendientes de dispositivo** | Waydroid (`make play`) o tablet, y luego `./gradlew :app:connectedDebugAndroidTest` |
 | Reglas de R8/ProGuard al mover clases de Retrofit y serialization a otro módulo (M2b) | No verificado | `assembleRelease` y smoke test del APK release en M2b |
 | Envelope (`OutboxEventEntity.toEnvelope` en `PosSyncPipeline.kt:287`): compartirlo en M3 o después | Abierto | Decidir al planear M3; M1 ya captura su golden |
