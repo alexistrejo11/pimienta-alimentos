@@ -9,6 +9,7 @@
 |---|---|
 | **M0** — Documentación | **Completada** (`1cf1e51`) |
 | **M1** — Fixtures golden del protocolo actual (solo tests y fixtures) | **Completada** (`b587d50`), pendiente de revisión |
+| **X0** — Bootstrap de `:desktopApp` (ventana Hello World) | **Completada** |
 | M2a — Extraer políticas puras a `:pos-sync-protocol` | **No autorizada** |
 | M2b — Extraer API y dependencias | **No autorizada** |
 | M3 — Codificador de payloads compartido | **No autorizada** |
@@ -153,6 +154,19 @@ M0 ──► M1 ──────────────┐
 - **Punto de detención:** presentar resultados y esperar revisión.
 
 ---
+
+## X0 — Bootstrap de `:desktopApp`
+
+- **Estado:** Completada (2026-12-21). Independiente de M2a–M3 y X1–X6.
+- **Alcance hecho:** módulo `mobile/pos/desktopApp` (Kotlin JVM + Compose Multiplatform 1.9.3, Material 3, bytecode Java 17). Una ventana "Pimienta POS Desktop" con título, subtítulo y un botón contador. Sin persistencia, casos de uso, hardware ni dependencias hacia `:app` o los módulos KMP.
+- **Gradle:** `composeMultiplatform = "1.9.3"` y los plugins `kotlin-jvm` y `compose-multiplatform` en el catálogo, declarados con `apply false` en la raíz; `include(":desktopApp")`. Formatos nativos: `Deb` (Linux), `Msi` y `Exe` (Windows).
+- **Comandos** (desde `mobile/pos`; en Windows, `gradlew.bat` en lugar de `./gradlew`):
+  - ejecutar: `./gradlew :desktopApp:run`;
+  - imagen de aplicación portable del SO actual: `./gradlew :desktopApp:createDistributable` (sale en `desktopApp/build/compose/binaries/main/app/PimientaPOS/`);
+  - instalador del SO actual: `./gradlew :desktopApp:packageDistributionForCurrentOS`;
+  - solo Linux: `./gradlew :desktopApp:packageDeb`; solo Windows: `gradlew.bat :desktopApp:packageMsi` o `:desktopApp:packageExe`.
+- **Empaquetado cruzado:** no existe. jpackage solo genera instaladores para el SO en que corre, así que el MSI/EXE se construye en Windows y el `.deb` en Linux. El JDK que ejecuta Gradle (17 o superior, con `jpackage`) es el runtime que se incluye en el paquete.
+- **Validación:** en Linux (X11) abrió la ventana desde `createDistributable`, sin avisos en consola; `packageDeb` generó `pimienta-pos-desktop_1.0.0_amd64.deb`; compuerta base de Mobile sin cambios (`:app` 219, `:pos-domain` 98, `:pos-hardware-api` 7). Windows no se probó desde este entorno.
 
 ## X1 — `:desktop-data`: persistencia de Desktop
 

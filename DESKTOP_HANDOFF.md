@@ -50,7 +50,8 @@ Clasificación usada: **[V]** implementado y verificado · **[D]** implementado,
 | M1 (golden del protocolo) | [V], pendiente de revisión | Commit `b587d50`: `OutboxPayloadGoldenTest` (17) y `app/src/test/resources/golden/outbox/` |
 | M2a, M2b, M3, X1–X6 | [P], **no autorizadas** | `DESKTOP_ROADMAP.md` |
 | Enrolamiento de Desktop como dispositivo independiente | [E] | Bloquea X4 |
-| `:pos-sync-protocol`, `:desktop-data`, `:desktopApp` | [P], **no existen** | — |
+| `:desktopApp` (bootstrap X0) | [V] en Linux; Windows sin probar | Ventana Hello World; comandos en `DESKTOP_ROADMAP.md`, X0 |
+| `:pos-sync-protocol`, `:desktop-data` | [P], **no existen** | — |
 
 ### Archivos de Stage A (commit `2a7da4f`, más `07eea5a`)
 

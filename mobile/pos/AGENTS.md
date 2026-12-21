@@ -1,6 +1,6 @@
 # Mobile POS (Android)
 
-Production **Kotlin + Jetpack Compose** point-of-sale for school cafeterias. Tablets use it to open shifts, sell, and charge. Gradle modules `:app` (Android app), `:pos-domain` and `:pos-hardware-api` (KMP Android + JVM, pure Kotlin), package `io.github.alexistrejo.pimienta.pos`.
+Production **Kotlin + Jetpack Compose** point-of-sale for school cafeterias. Tablets use it to open shifts, sell, and charge. Gradle modules `:app` (Android app), `:pos-domain` and `:pos-hardware-api` (KMP Android + JVM, pure Kotlin), plus `:desktopApp` (Compose Desktop bootstrap, JVM only), package `io.github.alexistrejo.pimienta.pos`.
 
 - `:app` is native Android; only the pure modules are KMP. Room stays Android-only in `:app`.
 - Desktop POS plan (hybrid B+C architecture, roadmap, decisions): [DESKTOP_HANDOFF.md](../../DESKTOP_HANDOFF.md), [DESKTOP_ROADMAP.md](../../DESKTOP_ROADMAP.md).
