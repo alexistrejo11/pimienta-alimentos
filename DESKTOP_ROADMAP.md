@@ -1,14 +1,14 @@
 # Roadmap — POS Desktop (arquitectura híbrida B+C)
 
-> **Ninguna etapa de este roadmap está implementada todavía.** Las etapas previas ya terminadas (Fase 1, Trabajos 1–5, Etapas A, B y C) están en `DESKTOP_ANALSYS.md`, sección 10, y en `DESKTOP_HANDOFF.md`.
+> **M0 y M1 están completadas (2026-12-21); el resto no está implementado.** Las etapas previas ya terminadas (Fase 1, Trabajos 1–5, Etapas A, B y C) están en `DESKTOP_ANALSYS.md`, sección 10, y en `DESKTOP_HANDOFF.md`.
 > Arquitectura: [DESKTOP_ARCHITECTURE.md](DESKTOP_ARCHITECTURE.md). Decisiones: [DESKTOP_DECISIONS.md](DESKTOP_DECISIONS.md).
 
 ## Estado de autorización (2026-12-21)
 
 | Etapa | Estado |
 |---|---|
-| **M0** — Documentación | **Autorizada** |
-| **M1** — Fixtures golden del protocolo actual (solo tests y fixtures) | **Autorizada** |
+| **M0** — Documentación | **Completada** (`1cf1e51`) |
+| **M1** — Fixtures golden del protocolo actual (solo tests y fixtures) | **Completada** (`b587d50`), pendiente de revisión |
 | M2a — Extraer políticas puras a `:pos-sync-protocol` | **No autorizada** |
 | M2b — Extraer API y dependencias | **No autorizada** |
 | M3 — Codificador de payloads compartido | **No autorizada** |
@@ -59,7 +59,7 @@ M0 ──► M1 ──────────────┐
 
 ## M0 — Documentación de la arquitectura
 
-- **Estado:** Autorizada.
+- **Estado:** Completada.
 - **Objetivo:** que el repositorio documente la arquitectura aprobada y que un agente nuevo pueda continuar sin historial.
 - **Alcance:**
   - revisar la coherencia de `DESKTOP_ANALSYS.md`, `DESKTOP_ARCHITECTURE.md`, `DESKTOP_ROADMAP.md`, `DESKTOP_DECISIONS.md` y `DESKTOP_HANDOFF.md`, creados o actualizados el 2026-12-21;
@@ -76,7 +76,7 @@ M0 ──► M1 ──────────────┐
 
 ## M1 — Fixtures golden del protocolo actual
 
-- **Estado:** Autorizada. **Solo tests y fixtures. Cero cambios de producción.**
+- **Estado:** Completada (`OutboxPayloadGoldenTest`, 17 golden). **Solo tests y fixtures. Cero cambios de producción.**
 - **Objetivo:** congelar el JSON exacto que Mobile produce hoy para cada evento del outbox y para el envelope. Es la red de seguridad de M3 y la referencia de Desktop.
 - **Alcance:**
   - un test JVM nuevo en `mobile/pos/app/src/test/java/io/github/alexistrejo/pimienta/pos/data/sync/`, por ejemplo `OutboxPayloadGoldenTest.kt`;
@@ -217,4 +217,4 @@ M0 ──► M1 ──────────────┐
 ## Pendientes fuera de las etapas
 
 - Pruebas instrumentadas de Mobile pendientes, sobre todo `ShiftOpeningComposeTest` y `PosV21FixtureInstrumentedTest`. Se corren cuando el usuario tenga Waydroid o tablet, y antes de cualquier release de Mobile.
-- Decidir qué hacer con la rama `spike/room-kmp` y sus cambios sin commit. Ver el handoff.
+- La rama `spike/room-kmp` conserva el spike commiteado (`7a94c54`) como referencia para X1.

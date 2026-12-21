@@ -9,12 +9,12 @@
 2. **POS Mobile está en producción y cobra ventas reales. No se arriesga para habilitar Desktop.**
 3. Arquitectura aprobada: **híbrida B+C**. Se comparten dominio, protocolo y contratos de hardware; la persistencia va por plataforma. Mobile conserva Room Android, DAOs, transacciones y schema v21.
 4. Room KMP compartido está **descartado** (ver `DESKTOP_DECISIONS.md`, DEC-003 y DEC-004).
-5. **Autorizado ahora:** M0 (documentación) y M1 (fixtures golden del protocolo; solo tests y fixtures).
-6. **No autorizado:** M2a, M2b, M3 y X1–X6. Al terminar M1, **detente** y presenta resultados.
+5. **M0 y M1 completadas** (2026-12-21): docs en `1cf1e51`, golden del protocolo en `b587d50`. M1 espera revisión del usuario.
+6. **No autorizado:** M2a, M2b, M3 y X1–X6. Pide aprobación antes de empezar cualquiera.
 7. Bloqueo externo: confirmar que el backend permite enrolar Desktop como dispositivo independiente de la sede. Bloquea X4.
 8. Rama de trabajo: `version2`. El spike Room KMP quedó commiteado en `spike/room-kmp` (`7a94c54`), solo como referencia. No borres ramas ni descartes cambios sin preguntar (sección 4).
 9. Gradle necesita red y suficiente memoria; ver las limitaciones del entorno en la sección 10.
-10. Commits atómicos, solo si el usuario los pide, según `.agents/skills/pimienta-git-commits/SKILL.md`.
+10. Commits atómicos según `.agents/skills/pimienta-git-commits/SKILL.md`.
 
 ## 1. Orden de lectura
 
@@ -46,7 +46,8 @@ Clasificación usada: **[V]** implementado y verificado · **[D]** implementado,
 | Stage B: protección del schema v21 | [V] en JVM; [D] el test instrumentado | Commits `985cf82` y `4fe5b57`. `:app:test`, `:app:assembleDebug` y `:app:compileDebugAndroidTestKotlin` en verde, con 202 tests. `PosV21FixtureInstrumentedTest` sin ejecutar |
 | Stage C: spike Room KMP | [V], en rama desechable y sin commit | Sección 6 |
 | Arquitectura híbrida B+C | [A] | `DESKTOP_DECISIONS.md`, DEC-002 |
-| M0, M1 | [A], **autorizadas** | `DESKTOP_ROADMAP.md` |
+| M0 (documentación) | [V] | Commit `1cf1e51` |
+| M1 (golden del protocolo) | [V], pendiente de revisión | Commit `b587d50`: `OutboxPayloadGoldenTest` (17) y `app/src/test/resources/golden/outbox/` |
 | M2a, M2b, M3, X1–X6 | [P], **no autorizadas** | `DESKTOP_ROADMAP.md` |
 | Enrolamiento de Desktop como dispositivo independiente | [E] | Bloquea X4 |
 | `:pos-sync-protocol`, `:desktop-data`, `:desktopApp` | [P], **no existen** | — |
@@ -161,10 +162,12 @@ Ejecutado el 2026-12-21. Todo fue experimental y **no** se aplicó a producción
 | `:pos-hardware-api:jvmTest` | 7 tests | Igual que el anterior |
 | Spike: `SpikeRoomJvmTest` | 16 de 16 | 2026-12-21 |
 | Spike: `:app` con KSP 2.3.16 (`RoomSchemaBaselineTest`, `PosV21FixtureTest`) | 3 de 3 y 5 de 5 | 2026-12-21 |
+| M1: `OutboxPayloadGoldenTest` | 17 de 17; un golden alterado falla | 2026-12-21 |
+| Compuerta base tras M1 (`:pos-domain:jvmTest :pos-hardware-api:jvmTest :app:test`) | `:app` 219, `:pos-domain` 98, `:pos-hardware-api` 7; 0 fallos | 2026-12-21 |
 | **Instrumentados** (`:app:connectedDebugAndroidTest`, incluidos `ShiftOpeningComposeTest` y `PosV21FixtureInstrumentedTest`) | **No ejecutados** | Sin dispositivo ni Waydroid |
 | `:app:assembleRelease` local | **No verificado** en estas etapas | CI lo construye en su job de release |
 
-El directorio `app/build/` puede contener código generado con KSP 2.3.16 por el experimento. Ejecuta `./gradlew :app:clean` antes de la primera corrida de M1.
+`app/build/` se limpió con `:app:clean` en M1; ya no contiene código del spike.
 
 ## 8. Comandos relevantes
 
@@ -177,7 +180,7 @@ Todos desde `mobile/pos`:
 # Guardas del schema v21
 ./gradlew :app:testDebugUnitTest --tests '*RoomSchemaBaselineTest' --tests '*PosV21FixtureTest' --no-daemon
 
-# Test de M1 (cuando exista)
+# Golden del protocolo (M1)
 ./gradlew :app:testDebugUnitTest --tests '*OutboxPayloadGolden*' --no-daemon
 
 # Compilación
@@ -237,8 +240,8 @@ Convenciones:
 
 ## 12. Preguntas pendientes para el usuario
 
-1. ¿Cómo apartar los cambios del spike antes de M1: stash, commit en `spike/room-kmp` u otra forma? ¿Se conserva la rama?
-2. ¿Se commitean los documentos `DESKTOP_*.md` en `version2` como parte de M0?
+1. ~~Apartar el spike~~: commiteado en `spike/room-kmp` (`7a94c54`); la rama se conserva.
+2. ~~Commitear los documentos~~: commiteados en `version2` (`1cf1e51`).
 3. Confirmación del backend: ¿Desktop puede enrolarse como dispositivo independiente de la sede, con su propio `publicId` y su propia secuencia? Bloquea X4.
 4. ¿Cuándo habrá Waydroid o tablet para correr los instrumentados pendientes?
 

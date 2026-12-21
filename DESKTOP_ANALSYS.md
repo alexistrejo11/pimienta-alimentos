@@ -804,9 +804,20 @@ Cierra el pendiente de Fase 1 "`AccessHolder` para la pantalla de apertura de tu
 
 ### Etapa C — Spike de Room KMP (completada el 2026-12-21, rama desechable)
 
-- La rama `spike/room-kmp` tiene cambios **sin commit**: el módulo `:pos-data-spike` y entradas en el catálogo y en settings. No se mergea.
+- El spike quedó commiteado solo en la rama `spike/room-kmp` (`7a94c54`): el módulo `:pos-data-spike` y entradas en el catálogo y en settings. No se mergea.
 - Resultado: Room KMP impone DAOs suspend, no tiene `runInTransaction` ni `clearAllTables()` en JVM, usa savepoints en transacciones anidadas, y un módulo con Android + JVM requiere KSP 2.3.x. Con base en esto se decidió la **arquitectura híbrida B+C** (`DESKTOP_DECISIONS.md`).
 - Detalle de pruebas (16 de 16 en JVM) y experimentos de KSP en `DESKTOP_HANDOFF.md` §6.
+
+### M0 — Documentación (completada el 2026-12-21)
+
+- Documentos `DESKTOP_*.md` commiteados en `version2` (`1cf1e51`), con enlace desde `mobile/pos/AGENTS.md`, que además ya no dice que el POS es un único módulo no KMP.
+
+### M1 — Golden del protocolo (completada el 2026-12-21)
+
+- `app/src/test/.../data/sync/OutboxPayloadGoldenTest.kt` y 17 archivos en `app/src/test/resources/golden/outbox/`. Commit `b587d50`. Sin cambios en `src/main`.
+- Casos: los 8 tipos de evento; `SALE_CONFIRMED` en efectivo con cambio (líneas con y sin costo, barcode del producto y escaneado, producto no disponible, unidad `KG`, producto ausente del mapa), tarjeta externa, descuento con modo, descuento legacy sin modo, `OPEN_AMOUNT`, `PENDING_CATALOG` autorizada y cortesía; envelope con metadatos guardados, fila legacy (defaults y payload de respaldo) y lote de dos eventos, serializados como `EventsRequest` con `DeviceApiFactory.json()`.
+- Hechos congelados que conviene conocer: el descuento no envía `authorizedByRole`; el envelope omite `shiftId` nulo (`explicitNulls = false`), mientras que los payloads sí emiten `null` explícitos.
+- Validación: 17 de 17; un golden alterado en un carácter falla y se revirtió; compuerta base en verde (`:app` 219, `:pos-domain` 98, `:pos-hardware-api` 7, 0 fallos).
 
 ### Blockers documentados
 
