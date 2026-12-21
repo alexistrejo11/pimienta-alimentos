@@ -480,4 +480,9 @@ export const routes: Routes = [
         (m) => m.CalidadHigienicaPage,
       ),
   },
+  {
+    path: 'sedes/sorbo-cafe',
+    loadComponent: () =>
+      import('./pages/sedes/sorbo-cafe/sorbo-cafe-page').then((m) => m.SorboCafePage),
+  },
 ];
