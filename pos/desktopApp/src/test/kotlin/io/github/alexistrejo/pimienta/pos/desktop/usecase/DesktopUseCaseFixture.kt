@@ -4,6 +4,10 @@ import androidx.room.execSQL
 import androidx.room.useReaderConnection
 import androidx.room.useWriterConnection
 import io.github.alexistrejo.pimienta.pos.data.local.LocalSettings
+import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
+import io.github.alexistrejo.pimienta.pos.data.local.RuntimeModeStore
+import io.github.alexistrejo.pimienta.pos.desktop.data.DesktopDataPaths
+import io.github.alexistrejo.pimienta.pos.desktop.data.DesktopDatabaseProvider
 import io.github.alexistrejo.pimienta.pos.desktop.data.DesktopPosDatabase
 import io.github.alexistrejo.pimienta.pos.desktop.data.DesktopTransactionRunner
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.DeviceEntity
@@ -29,11 +33,20 @@ internal class FakeLocalSettings(var kitchenFilter: Boolean = false) : LocalSett
     override fun setManagerMoneyHidden(hidden: Boolean) = Unit
 }
 
-// File-backed Desktop database seeded with one enrolled device, its site, policy and a small catalog.
-internal class DesktopUseCaseFixture(dir: Path) : AutoCloseable {
-    val dbPath: Path = dir.resolve("pos.db")
-    val db: DesktopPosDatabase = DesktopPosDatabase.open(dbPath)
-    val runner = DesktopTransactionRunner(db)
+internal class FixedRuntimeModeStore(private var current: RuntimeMode) : RuntimeModeStore {
+    override fun mode() = current
+    override fun setMode(mode: RuntimeMode) {
+        current = mode
+    }
+}
+
+// File-backed Desktop database (resolved through the provider for `mode`) seeded with one enrolled device,
+// its site, policy and a small catalog.
+internal class DesktopUseCaseFixture(dir: Path, val mode: RuntimeMode = RuntimeMode.SANDBOX) : AutoCloseable {
+    val provider = DesktopDatabaseProvider(FixedRuntimeModeStore(mode), dataDir = dir)
+    val dbPath: Path = DesktopDataPaths.databasePath(mode, dir)
+    val db: DesktopPosDatabase = provider.database(mode)
+    val runner: DesktopTransactionRunner = provider.transactionRunner(mode)
     val settings = FakeLocalSettings()
 
     val agua = ProductEntity(
@@ -113,5 +126,5 @@ internal class DesktopUseCaseFixture(dir: Path) : AutoCloseable {
         }
     }
 
-    override fun close() = db.close()
+    override fun close() = provider.close()
 }

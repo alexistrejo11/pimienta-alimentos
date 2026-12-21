@@ -34,6 +34,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
+    // Encodes real Argon2id PIN hashes in tests; production code only verifies them via :pos-sync-protocol.
+    testImplementation(libs.bouncycastle.provider)
 }
 
 // Desktop payloads are compared byte for byte with Mobile's M1 golden files (read-only, never copied).
