@@ -1,6 +1,7 @@
 package io.github.alexistrejo.pimienta.pos.desktop.usecase
 
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CashCountAttemptEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CashWithdrawalEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.InventoryMovementEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.PaymentEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ProductEntity
@@ -8,6 +9,7 @@ import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleCancellationEn
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleDiscountEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleLineEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ShiftCloseEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ShiftEntity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -71,6 +73,26 @@ internal object DesktopOutboxPayloads {
             put("attemptId", attempt.id)
             put("totalCentavos", attempt.totalCentavos)
             put("denominations", attempt.denominations)
+        }
+    )
+
+    fun cashWithdrawalRecorded(withdrawal: CashWithdrawalEntity): String = encode(
+        buildJsonObject {
+            put("withdrawalId", withdrawal.id)
+            put("folio", withdrawal.folio)
+            put("amountCentavos", withdrawal.amountCentavos)
+            put("reason", withdrawal.reason)
+            put("authorizedByUserId", withdrawal.authorizedByUserId)
+            put("authorizedByRole", withdrawal.authorizedByRole)
+        }
+    )
+
+    fun shiftClosed(close: ShiftCloseEntity): String = encode(
+        buildJsonObject {
+            put("cashExpectedCentavos", close.expectedCashCentavos)
+            put("countedCashCentavos", close.countedCashCentavos)
+            put("differenceCentavos", close.differenceCentavos)
+            put("approvedByUserId", close.approvedByUserId)
         }
     )
 

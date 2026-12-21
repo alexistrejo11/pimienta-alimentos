@@ -1,6 +1,7 @@
 package io.github.alexistrejo.pimienta.pos.desktop.usecase
 
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CashCountAttemptEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CashWithdrawalEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.InventoryMovementEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.PaymentEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ProductEntity
@@ -8,6 +9,7 @@ import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleCancellationEn
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleDiscountEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleLineEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ShiftCloseEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ShiftEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -202,6 +204,22 @@ class DesktopOutboxPayloadsGoldenTest {
         "cash_count_submitted",
         DesktopOutboxPayloads.cashCountSubmitted(
             CashCountAttemptEntity("count-01", shiftId, "operator-7", 61_500, "total=61500", "SUBMITTED", null, confirmedAt),
+        ),
+    )
+
+    @Test
+    fun cashWithdrawalRecorded() = assertGolden(
+        "cash_withdrawal_recorded",
+        DesktopOutboxPayloads.cashWithdrawalRecorded(
+            CashWithdrawalEntity("withdrawal-01", "R1-0001", shiftId, "operator-7", 100_000, "Sangría de caja", "7", "MANAGER", confirmedAt),
+        ),
+    )
+
+    @Test
+    fun shiftClosed() = assertGolden(
+        "shift_closed",
+        DesktopOutboxPayloads.shiftClosed(
+            ShiftCloseEntity("close-01", shiftId, 62_000, 61_500, -500, "7", confirmedAt + 120_000),
         ),
     )
 

@@ -1,10 +1,14 @@
 package io.github.alexistrejo.pimienta.pos.desktop.usecase
 
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CashCountAttemptEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CashWithdrawalEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.LocalUserEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ProductEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ShiftEntity
 import io.github.alexistrejo.pimienta.pos.domain.CashCountAttempt
+import io.github.alexistrejo.pimienta.pos.domain.CashWithdrawal
+import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.Product
 import io.github.alexistrejo.pimienta.pos.domain.Sale
 import io.github.alexistrejo.pimienta.pos.domain.Shift
@@ -61,5 +65,25 @@ internal fun CashCountAttemptEntity.toDomain(): CashCountAttempt = CashCountAtte
     denominations = denominations,
     status = status,
     note = note,
+    createdAtEpochMillis = createdAtEpochMillis,
+)
+
+internal fun LocalUserEntity.toDomain(): LocalUser = LocalUser(
+    id = id,
+    displayName = displayName,
+    role = role,
+    pinHash = pinHash,
+    active = active,
+)
+
+internal fun CashWithdrawalEntity.toDomain(): CashWithdrawal = CashWithdrawal(
+    id = id,
+    folio = folio,
+    shiftId = shiftId,
+    cashierId = cashierId,
+    amountCentavos = amountCentavos,
+    reason = reason,
+    authorizedByUserId = authorizedByUserId,
+    authorizedByRole = authorizedByRole,
     createdAtEpochMillis = createdAtEpochMillis,
 )
