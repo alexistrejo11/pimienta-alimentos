@@ -1,0 +1,56 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.multiplatform)
+}
+
+// Compose Desktop needs Java 17+ bytecode; the build JDK may be newer.
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    // Skiko natives for the OS that runs or packages the build.
+    implementation(compose.desktop.currentOs)
+    implementation(compose.material3)
+}
+
+compose.desktop {
+    application {
+        mainClass = "io.github.alexistrejo.pimienta.pos.desktop.MainKt"
+        // Skiko loads native libraries; newer JDKs warn unless native access is granted.
+        jvmArgs += listOf("--enable-native-access=ALL-UNNAMED")
+
+        // Native installers; jpackage only builds formats for the OS it runs on.
+        nativeDistributions {
+            targetFormats(TargetFormat.Deb, TargetFormat.Msi, TargetFormat.Exe)
+            packageName = "PimientaPOS"
+            packageVersion = "1.0.0"
+            description = "Pimienta POS Desktop"
+            vendor = "Pimienta Alimentos"
+
+            linux {
+                packageName = "pimienta-pos-desktop"
+                menuGroup = "Office"
+                shortcut = true
+            }
+            windows {
+                menuGroup = "Pimienta Alimentos"
+                shortcut = true
+                dirChooser = true
+                // Stable id so future MSI versions upgrade in place instead of installing side by side.
+                upgradeUuid = "6f1c2a3e-9b4d-4c7a-8e21-5d3f0b9a7c14"
+            }
+        }
+    }
+}
