@@ -26,10 +26,10 @@ Todos viven en `pos/` (proyecto Gradle `pos`, `settings.gradle.kts`). Los nombre
 | `:pos-hardware-api` | Contratos de hardware (`BarcodeScanner`, `TicketPrinter`, `CashDrawer`, `PrintTransport`), `EscPosEncoder`, `PrinterProfiles` | KMP: Android + JVM | **Existe** y lo usa `:app` |
 | `:pos-sync-protocol` | DTOs de la Device API (`ApiModels`), `DeviceApi`/`DeviceApiFactory`/`TraceIdInterceptor`, codificador de payloads del outbox con tipos neutrales, políticas puras de sync y sesión (`DeviceSequenceClock`, `DeviceSessionPolicy`, `PosSyncErrorPolicy`, `PosApiUserMessages`, `ProductEdit`), `PinVerifier`, fixtures golden del protocolo | KMP: Android + JVM (mismo patrón que `:pos-domain`), **sin KSP ni Room** | **Propuesto. No existe** (etapas M2a, M2b y M3) |
 | `:app` | APK Android: UI Compose, holders de `presentation/`, Room Android (`PosDatabase` v21, DAOs bloqueantes, entidades, `Migrations.kt` V1→V21), `runInTransaction`, `clearAllTables`, casos de uso (`domain/usecase/`), `PosQueries`, `PosSyncPipeline`, `ProvisioningRepository`, `PrintJobProcessor`, WorkManager, USB/BT/HID, Keystore, updater de APK | Android | **Existe. En producción** |
-| `:desktop-data` | Persistencia propia de Desktop: Room JVM 2.7.2 + `BundledSQLiteDriver`, DAOs suspend, entidades y schema **independientes** (v1 propio y exportado), runner transaccional, reset de capacitación | JVM | **Propuesto. No existe** (X1) |
-| `:desktopApp` | Aplicación Desktop: `main()`, casos de uso de Desktop, loop de sync, loop de impresión, adaptadores de hardware de PC, token store y prefs de archivo, UI Compose Desktop | JVM Desktop | **Existe solo como bootstrap** (X0: ventana Hello World). El resto llega en X2–X6 |
+| `:desktop-data` | Persistencia propia de Desktop: Room JVM 2.7.2 + `BundledSQLiteDriver`, DAOs suspend, entidades y schema **independientes** (v1 propio y exportado), runner transaccional, reset de capacitación | JVM | **Existe** (X1 completada) |
+| `:desktopApp` | Aplicación Desktop: `main()`, casos de uso de Desktop, loop de sync, loop de impresión, adaptadores de hardware de PC, token store y prefs de archivo, UI Compose Desktop | JVM Desktop | **Existe como bootstrap** (X0 completada). El resto llega en X2–X6 |
 
-`:pos-data-spike` existe **solo** como cambio sin commit en la rama desechable `spike/room-kmp`. **No forma parte de la arquitectura** y no debe mergearse (ver el handoff).
+`:pos-data-spike` existe **solo** en la rama de referencia `spike/room-kmp` (commit `7a94c54`). **No forma parte de la arquitectura** y no debe mergearse.
 
 Módulos de planes anteriores que **ya no son objetivo**: `:pos-data` (Room KMP compartido entre Android y JVM) queda descartado. `:pos-ui-shared` queda **diferido** al punto de decisión posterior a X6.
 
@@ -95,19 +95,37 @@ Módulos de planes anteriores que **ya no son objetivo**: `:pos-data` (Room KMP 
 
 ## 6. Reglas de persistencia de Desktop (`:desktop-data`)
 
-Están basadas en el spike de Room KMP (rama `spike/room-kmp`, ver el handoff). Son **requisitos para X1**, no código existente.
+Implementadas en X1 (`pos/desktop-data/`), a partir de lo aprendido en el spike de Room KMP (rama `spike/room-kmp`).
 
-1. Room 2.7.2 en un módulo **solo JVM**, con `androidx.sqlite:sqlite-bundled` (el spike usó 2.5.1) y `setQueryCoroutineContext(Dispatchers.IO)`.
+1. Room 2.7.2 en un módulo **solo JVM**, con `androidx.sqlite:sqlite-bundled` 2.5.1 y `setQueryCoroutineContext(Dispatchers.IO)` (`DesktopPosDatabase.open`). WAL, un escritor y hasta 4 lectores; esperar la conexión de escritura falla con `SQLiteException` a los 30 s.
 2. DAOs: métodos `suspend`, o `Flow` para lecturas reactivas. Room KMP prohíbe DAOs bloqueantes fuera de Android.
-3. Transacciones: un runner único `suspend fun <T> write(block: suspend () -> T): T` que:
+3. Transacciones: `DesktopTransactionRunner.write(block: suspend DesktopPosDatabase.() -> T): T`, que:
    - usa `useWriterConnection { it.immediateTransaction { … } }`. Nunca `deferredTransaction`, porque pierde las carreras de "comprobar y después escribir";
    - corre bajo `withContext(NonCancellable)`;
    - rechaza el anidamiento con `inTransaction()`. En Room KMP una transacción anidada es un `SAVEPOINT`, y eso difiere de la semántica de Android;
-   - no lanza corrutinas hijas en otro dispatcher dentro del bloque.
+   - entrega como receptor del bloque la misma base que protege (`runner.database`), para que los DAOs usados pertenezcan a esa transacción.
 4. Folio y `nextEventSequence` se leen y avanzan **dentro** de la misma transacción que inserta la venta o el evento.
-5. Reset de capacitación: `DELETE FROM` de cada tabla dentro de una sola `immediateTransaction`, sobre la instancia viva. Una prueba compara la lista de tablas contra el schema exportado. No se borra el archivo con la base abierta.
-6. Schema independiente: `exportSchema = true`, JSON versionado y una prueba de hash, con el mismo patrón que `RoomSchemaBaselineTest` de Mobile. Replica la semántica de las tablas v21 que Desktop necesite, pero se versiona por separado.
-7. KSP: el spike compiló Room en un módulo **solo JVM** con el KSP actual del proyecto (`2.2.10-2.0.2`). No hace falta subir KSP para Desktop. KSP 2.3.16 solo sería necesario si algún día existiera un módulo Room con targets Android **y** JVM, y eso está descartado.
+5. Reset de capacitación: solo existe como `DesktopDatabaseProvider.resetTrainingDatabase()`. Hace `DELETE FROM` de cada tabla de `DesktopPosDatabase.ALL_TABLES` dentro de una sola `immediateTransaction`, sobre la instancia viva, y refresca las invalidaciones. El borrado es privado del provider y no se puede invocar sobre producción. No se borra el archivo con la base abierta.
+6. Schema independiente v1: `exportSchema = true` y `DesktopSchemaBaselineTest`, con el mismo patrón que `RoomSchemaBaselineTest` de Mobile: hash de identidad fijado como constante (en el JSON exportado y en `DesktopPosDatabase_Impl`), solo `1.json` exportado y `ALL_TABLES` igual a las 21 tablas del schema. Replica la semántica de las tablas v21, pero se versiona por separado.
+7. Rutas (`DesktopDataPaths`): `%APPDATA%\PimientaPOS` en Windows (si falta, `user.home\AppData\Roaming\PimientaPOS`); en Linux `$XDG_DATA_HOME/pimienta-pos` o, si no está definida, `~/.local/share/pimienta-pos`. Archivos `pimienta-pos-production.db` y `pimienta-pos-training.db`; `DesktopDatabaseProvider` mantiene una instancia viva por modo.
+8. KSP: Room compila en un módulo **solo JVM** con el KSP actual del proyecto (`2.2.10-2.0.2`). No hace falta subir KSP para Desktop. KSP 2.3.16 solo sería necesario si algún día existiera un módulo Room con targets Android **y** JVM, y eso está descartado.
+
+### Patrón obligatorio para los casos de uso (X2 en adelante)
+
+```kotlin
+// El modo se resuelve una sola vez, al obtener el runner.
+val runner = provider.transactionRunner()
+runner.write {
+    val shift = operationsDao().openShift(deviceId)   // DAOs del receptor = misma base
+    operationsDao().insertSale(sale)
+    syncAndPrintDao().insertOutboxEvent(event)
+}
+```
+
+- Los casos de uso reciben un `DesktopTransactionRunner` (o lo piden una vez al provider) y leen y escriben solo a través de `runner.database` o del receptor de `write`. No llaman a `provider.database()` dentro del bloque.
+- Dentro de `write` no se atrapan excepciones para continuar: cada escritura de DAO es un `SAVEPOINT` y atraparla deja un commit parcial. Se dejan propagar.
+- Dentro de `write` no hay E/S (impresora, red, UI) ni corrutinas lanzadas en otro scope; la impresión lee el print job después del commit.
+- Los IDs (`saleId`, `eventId`) se generan antes de `write`. Si quien llama recibe `CancellationException`, el commit pudo completarse: se vuelve a leer el estado, nunca se repite a ciegas.
 
 ## 7. Protección contra la deriva entre plataformas
 

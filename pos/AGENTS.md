@@ -1,8 +1,8 @@
 # Mobile POS (Android)
 
-Production **Kotlin + Jetpack Compose** point-of-sale for school cafeterias. Tablets use it to open shifts, sell, and charge. Gradle modules `:app` (Android app), `:pos-domain` and `:pos-hardware-api` (KMP Android + JVM, pure Kotlin), plus `:desktopApp` (Compose Desktop bootstrap, JVM only), package `io.github.alexistrejo.pimienta.pos`.
+Production **Kotlin + Jetpack Compose** point-of-sale for school cafeterias. Tablets use it to open shifts, sell, and charge. Gradle modules `:app` (Android app), `:pos-domain` and `:pos-hardware-api` (KMP Android + JVM, pure Kotlin), plus `:desktop-data` (Desktop Room JVM persistence) and `:desktopApp` (Compose Desktop bootstrap), both JVM only, package `io.github.alexistrejo.pimienta.pos`.
 
-- `:app` is native Android; only the pure modules are KMP. Room stays Android-only in `:app`.
+- `:app` is native Android; only the pure modules are KMP. Mobile's Room (Android, schema v21) stays in `:app`. Desktop has its own independent Room JVM database in `:desktop-data` (schema v1); no entities, DAOs or `RoomDatabase` are shared between them.
 - Desktop POS plan (hybrid B+C architecture, roadmap, decisions): [DESKTOP_HANDOFF.md](../DESKTOP_HANDOFF.md), [DESKTOP_ROADMAP.md](../DESKTOP_ROADMAP.md).
 - Persistence is Room; Device API clients already exist. Do not add DI or a new networking stack unless the task asks for them.
 - Device API OkHttp clients (enroll, sync, telemetry, release check) send `X-Trace-Id`. APK downloads do not.

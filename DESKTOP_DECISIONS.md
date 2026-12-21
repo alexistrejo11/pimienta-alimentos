@@ -7,7 +7,7 @@ Arquitectura resultante: [DESKTOP_ARCHITECTURE.md](DESKTOP_ARCHITECTURE.md). Eta
 
 ## DEC-001 — Stack KMP + Compose Multiplatform Desktop
 
-- **Estado:** Aprobada (Fase 0, ver la sección 2 de `DESKTOP_ANALSYS.md`).
+- **Estado:** Aprobada.
 - **Decisión:** Desktop se construye en Kotlin y comparte módulos con Android. La UI es Compose Desktop. No se usan Electron, .NET ni JavaFX. Retrofit y OkHttp se quedan en JVM.
 - **Matiz posterior (DEC-002):** "compartir" se limita a dominio, protocolo y contratos de hardware. La persistencia no se comparte.
 
@@ -51,7 +51,7 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 ## DEC-003 — No compartir Room entre Android y JVM (se descarta Room KMP compartido)
 
 - **Estado:** Aprobada (2026-12-21). Reemplaza el plan anterior de crear `:pos-data` con Room KMP.
-- **Evidencia del spike** (rama `spike/room-kmp`, 2026-12-21; detalle en `DESKTOP_HANDOFF.md`):
+- **Evidencia del spike** (rama `spike/room-kmp`, commit `7a94c54`, 2026-12-21):
   1. Room 2.7.2 **rechaza DAOs bloqueantes** en source sets que apuntan a plataformas no Android. Error de KSP: `Only suspend functions are allowed in DAOs declared in source sets targeting non-Android platforms.` Mobile tiene 106 métodos de DAO, 100 de ellos bloqueantes.
   2. `RoomDatabase.runInTransaction` y `clearAllTables()` **no existen** en el target JVM. Mobile usa `runInTransaction` en 15 sitios y `clearAllTables()` en el reset de capacitación (`PosDatabaseProvider.resetTrainingDatabase`, en `data/local/RuntimeMode.kt`).
   3. En Room KMP una transacción anidada es un `SAVEPOINT`: si falla la interior, solo se revierte la parte interior. En Android una falla interior revierte todo. Es una diferencia semántica real.
@@ -87,9 +87,10 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 
 ## DEC-007 — Persistencia de Desktop: Room JVM + BundledSQLiteDriver
 
-- **Estado:** Aprobada como dirección (2026-12-21). La implementación (X1) **no está autorizada**.
+- **Estado:** Aprobada e implementada en X1 (`pos/desktop-data/`, 2026-12-21).
 - **Decisión:** Room 2.7.2 en un módulo solo JVM, `sqlite-bundled`, DAOs suspend y el runner transaccional descrito en la sección 6 de `DESKTOP_ARCHITECTURE.md`.
-- **Evidencia (spike):** 16 de 16 pruebas JVM en verde sobre base en archivo:
+- **Evidencia de X1:** 17 pruebas JVM en verde (`./gradlew :desktop-data:test`) sobre base en archivo: reapertura, runner y DAOs ligados a la misma base, reset de capacitación sobre las 21 tablas sin tocar producción, venta atómica, rollback por excepción y por `RAISE(ABORT)`, rechazo de anidamiento, "comprobar e insertar" concurrente, `NonCancellable`, colector `Flow` activo que recibe la escritura y el reset, hash v1 fijado y rutas.
+- **Evidencia previa (spike):** 16 de 16 pruebas JVM en verde sobre base en archivo:
   - commit y rollback conjuntos;
   - lectura de las propias escrituras dentro de la transacción;
   - propagación de la excepción original;
@@ -103,7 +104,7 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 ## DEC-008 — Reset de capacitación en Desktop con DELETE transaccional
 
 - **Estado:** Aprobada como dirección (2026-12-21).
-- **Decisión:** borrar las filas de todas las tablas en una `immediateTransaction` sobre la instancia viva, con una prueba que compare la lista de tablas contra el schema exportado.
+- **Decisión:** borrar las filas de todas las tablas en una `immediateTransaction` sobre la instancia viva, con una prueba que compare la lista de tablas contra el schema exportado. Implementada en X1: el borrado solo es accesible mediante `DesktopDatabaseProvider.resetTrainingDatabase()`.
 - **Descartado:** borrar y recrear el archivo. Rompe los `Flow` suscritos a la instancia en caché y es riesgoso con conexiones abiertas.
 - Mobile conserva `clearAllTables()`.
 
@@ -150,5 +151,5 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 | Reglas de R8/ProGuard al mover clases de Retrofit y serialization a otro módulo (M2b) | No verificado | `assembleRelease` y smoke test del APK release en M2b |
 | Envelope (`OutboxEventEntity.toEnvelope` en `PosSyncPipeline.kt:287`): compartirlo en M3 o después | Abierto | Decidir al planear M3; M1 ya captura su golden |
 | Ubicación final de `PinVerifier` (`:pos-sync-protocol` frente a `:pos-domain`) | Propuesta: `:pos-sync-protocol` (M2b) | Confirmar en M2b |
-| Librería nativa de `sqlite-bundled` en el hardware real de sede (Windows x64 / Lubuntu, arquitectura exacta) | No verificado | Probar en X1 o en la Fase 3 sobre la PC real |
+| Librería nativa de `sqlite-bundled` en el hardware real de sede (Windows x64 / Lubuntu, arquitectura exacta) | No verificado (X1 solo se probó en JVM Linux) | Probar en la PC real de la sede antes del primer empaquetado de Desktop |
 | Compartir holders y presentación con Desktop | Diferido | Punto de decisión después de X6 |
