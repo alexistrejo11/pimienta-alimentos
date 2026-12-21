@@ -128,6 +128,13 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 - **Motivo:** ambos alteraban la persistencia de Mobile (DEC-003, DEC-004).
 - **Lo que se conserva de esos análisis:** las reglas transaccionales y el patrón de pruebas con `RAISE(ABORT)`, ahora aplicados a Desktop.
 
+## DEC-012 — POS Desktop es un port de Mobile (réplica funcional)
+
+- **Estado:** Aprobada (2026-12-21).
+- **Decisión:** POS Desktop es un port de POS Mobile a Desktop y reproduce su comportamiento funcional. No se introducen optimizaciones, reglas de negocio nuevas ni cambios de comportamiento exclusivos de Desktop por preferencias arquitectónicas.
+- **Mejoras futuras:** si se identifica una mejora, se documenta como propuesta y se evalúa para ambos proyectos.
+- **Diferencias permitidas:** solo las estrictamente técnicas exigidas por la plataforma (por ejemplo, DAOs `suspend`, `NonCancellable` o recuperación de resultado tras cancelación con `operationId`/`findConfirmed()`), siempre que no alteren las reglas de negocio.
+
 ---
 
 ## Restricciones no negociables para proteger Mobile

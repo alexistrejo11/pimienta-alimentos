@@ -5,7 +5,7 @@
 
 ## 1. Resumen ejecutivo
 
-- **Proyecto:** POS Desktop (Windows y Linux) con paridad funcional progresiva respecto al POS Mobile Android (`pos/`).
+- **Proyecto:** POS Desktop (Windows y Linux), port de POS Mobile Android (`pos/`) a Desktop. Su comportamiento es una **réplica funcional de Mobile**: no se introducen nuevas reglas de negocio ni cambios de comportamiento exclusivos de Desktop; las diferencias técnicas de plataforma solo se conservan si no alteran la semántica funcional.
 - **Regla máxima:** POS Mobile está en producción cobrando ventas reales. **No se modifican** Room Android v21, sus DAOs, transacciones, migraciones ni el pipeline de sincronización.
 - **Arquitectura aprobada (híbrida B+C):** se comparten dominio (`:pos-domain`), contratos de hardware (`:pos-hardware-api`) y, cuando toque sync, el protocolo (`:pos-sync-protocol`). La persistencia, orquestación y UI van por plataforma (`:app` en Android; `:desktop-data` y `:desktopApp` en JVM Desktop).
 - **Dirección actual:** avanzar por paridad funcional progresiva (Turnos, Ventas, Retiros, Cancelaciones, Inventario, Cierre de turno, Sync, Impresión). No hace falta completar M2a/M2b/M3 antes de X1–X3; la extracción del protocolo compartido espera hasta que se necesite para la sincronización Desktop.
@@ -22,9 +22,10 @@
 | X0 (bootstrap `:desktopApp` Compose Desktop) | **Completado** (Linux verificado; Windows sin probar) | `d85b730`, `56841f0` |
 | Movimiento de `mobile/pos` → `pos` | **Completado** | `baba2ef` |
 | **X1 (`:desktop-data` — persistencia JVM)** | **Completado** (solo probado en JVM Linux) | `pos/desktop-data/` (Room JVM 2.7.2 + `BundledSQLiteDriver`, schema v1 con hash fijado, 17/17 tests JVM). Patrón para casos de uso: sección 6 de `DESKTOP_ARCHITECTURE.md` |
-| **X2 (casos de uso Desktop: turno y venta)** | **Siguiente etapa** | Ver `DESKTOP_ROADMAP.md` |
+| **X2 (casos de uso Desktop: turno y venta)** | **Completado** (solo probado en JVM Linux; sin UI, auth, impresión ni sync) | `pos/desktopApp/.../usecase/` (`DesktopOpenShift`, `DesktopConfirmSale`), 34 tests JVM; paridad revisada contra `OpenShift.kt` y `ConfirmSale.kt` de Mobile (ver X2 en `DESKTOP_ROADMAP.md`) |
+| **X3 (resto de operaciones Desktop)** | **Siguiente etapa** | Ver `DESKTOP_ROADMAP.md` |
 | M2a, M2b, M3 (`:pos-sync-protocol`) | **Pendiente** (diferido hasta necesitar sync Desktop) | Ver `DESKTOP_ROADMAP.md` |
-| X3–X6 (resto de operaciones, sync, impresión, UI Desktop) | **Pendiente** | Ver `DESKTOP_ROADMAP.md` |
+| X4–X6 (sync, impresión, UI Desktop) | **Pendiente** | Ver `DESKTOP_ROADMAP.md` |
 
 ## 3. Entorno, versiones y comandos clave
 
@@ -35,7 +36,7 @@
   ```
 - **Compuerta de Desktop** (desde `pos/`):
   ```bash
-  ./gradlew :desktop-data:test :desktopApp:compileKotlin --no-daemon
+  ./gradlew :desktop-data:test :desktopApp:test --no-daemon
   ```
 - **Ejecutar Desktop** (desde `pos/`):
   ```bash

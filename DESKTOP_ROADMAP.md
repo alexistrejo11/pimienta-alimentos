@@ -10,8 +10,8 @@
 | **M1** — Fixtures golden del protocolo (17 golden) | **Completada** | `b587d50` (`OutboxPayloadGoldenTest`) |
 | **X0** — Bootstrap de `:desktopApp` (Hello World) | **Completada** | `d85b730`, `56841f0` (Linux verificado; MSI/EXE configurado) |
 | **X1** — `:desktop-data` (persistencia JVM) | **Completada** | Room JVM 2.7.2 + `BundledSQLiteDriver`, schema v1 con hash fijado, 17/17 tests JVM (Linux) |
-| **X2** — Casos de uso Desktop: turno y venta | **Siguiente** | Paridad funcional progresiva usando `:pos-domain` y `:desktop-data` |
-| **X3** — Casos de uso Desktop: resto de operaciones | Pendiente | Sangría, cancelación, merma/reposición, conteo ciego, Corte Z |
+| **X2** — Casos de uso Desktop: turno y venta | **Completada** | `DesktopOpenShift` y `DesktopConfirmSale` con paridad revisada contra Mobile, 34 tests JVM (Linux) |
+| **X3** — Casos de uso Desktop: resto de operaciones | **Siguiente** | Sangría, cancelación, merma/reposición, conteo ciego, Corte Z |
 | **M2a / M2b / M3** — Extraer `:pos-sync-protocol` | Pendiente | Diferido hasta que se necesite para sync Desktop (X4) |
 | **X4** — Sync de Desktop | Pendiente | Bloqueada por confirmación del backend sobre enrolamiento Desktop |
 | **X5** — Impresión de Desktop | Pendiente | POS-5890A USB/COM + cajón usando `:pos-hardware-api` |
@@ -53,10 +53,12 @@
 - **Pruebas JVM (17):** reapertura en archivo; runner y DAOs ligados a la misma base aunque cambie el modo; reset que vacía las 21 tablas de capacitación y deja intactas las 21 de producción; venta atómica; rollback por excepción (misma instancia propagada) y por `RAISE(ABORT)` en la última tabla; rechazo de anidamiento; "comprobar e insertar" con 8 corrutinas; `NonCancellable`; colector `Flow` activo que recibe una escritura y un reset; hash de identidad v1 fijado en `1.json` y en `DesktopPosDatabase_Impl`; `ALL_TABLES` igual al schema; rutas (solo construcción, ejecutadas en Linux).
 - **Sin verificar:** Windows real y la librería nativa de `sqlite-bundled` en la PC de la sede.
 
-### X2 — Casos de uso de Desktop: turno y venta
-- Abrir turno y confirmar venta reutilizando `:pos-domain`; folio y secuencia en la misma transacción; encolado de print job y outbox.
-- Seguir el patrón de casos de uso de la sección 6 de `DESKTOP_ARCHITECTURE.md` (runner único por caso de uso, DAOs del receptor de `write`, sin atrapar excepciones ni hacer E/S dentro de la transacción).
-- Pruebas de atomicidad (incluyendo fallo forzado en la última escritura) y carrera de apertura de turno.
+### X2 — Casos de uso de Desktop: turno y venta (completada)
+- **Implementado** en `pos/desktopApp/.../usecase/`: `DesktopOpenShift` y `DesktopConfirmSale` replican `OpenShift.kt` y `ConfirmSale.kt` de Mobile con las reglas de `:pos-domain` (`SaleConfirmationRules`, `SaleCalculator`, `Folios`, `SaleTicketPolicy`) y siguen el patrón de la sección 6 de `DESKTOP_ARCHITECTURE.md`. Codificador local de `SHIFT_OPENED`/`SALE_CONFIRMED` (`DesktopOutboxPayloads`) idéntico byte por byte a los golden de M1.
+- **Paridad con Mobile (revisada):** turno activo con `activeShift()` (cualquier turno `OPEN`, consulta añadida a `OperationsDao` sin cambiar schema v1); validaciones de carrito, descuento y pago antes de comprobar el turno; inventario solo con `inventory_movement` (sin editar `product.stock`, venta permitida bajo cero); folio, pago, outbox, secuencia y print job `SALE`/`DRAWER_KICK` en la misma transacción. El fondo de caja se valida en la UI, como en `AccessHolder`.
+- **Diferencias técnicas de plataforma:** transacción `suspend` con `NonCancellable`; `operationId` (UUID canónico del llamador, usado como `sale.id`) y `findConfirmed()` para reintentar o recuperar una venta tras una cancelación sin duplicarla; mensaje "en esta caja" en lugar de "en esta tablet".
+- **Pruebas JVM (34):** golden de payloads; apertura, recuperación del turno abierto (también con otro `deviceId` o sin dispositivo) y carrera de apertura; efectivo, tarjeta, cortesía, descuento, monto abierto, `stockless`, stock insuficiente; rechazos sin escrituras; rollback por `RAISE(ABORT)` en `inventory_movement`, `outbox_event` y `print_job`; ventas concurrentes; reintentos con el mismo `operationId`; recuperación tras cancelación.
+- **Pendiente para etapas posteriores:** lectura del stock calculado en el catálogo (X6, Mobile ya lo tiene); verificación de PIN de manager (X3, Mobile ya la tiene); límite de stock negativo y override de manager al agregar al carrito (tampoco existen en Mobile; implementarlos en ambos si se aprueban).
 
 ### X3 — Casos de uso de Desktop: resto de operaciones
 - Sangría, cancelación en efectivo, merma y reposición, conteo ciego, rechazo/aprobación de cierre (Corte Z) y verificación de PIN de manager.

@@ -6,8 +6,8 @@
 
 ## 1. Principio rector
 
-**POS Mobile es el producto en producción y cobra ventas reales. Desktop es la plataforma nueva.**
-No se degrada, complica ni pone en riesgo Mobile para conseguir compatibilidad multiplataforma.
+**POS Mobile es el producto en producción y cobra ventas reales. POS Desktop es un port de POS Mobile a Desktop: su comportamiento funcional es una réplica de Mobile.**
+No se degrada, complica ni pone en riesgo Mobile para conseguir compatibilidad multiplataforma, ni se introducen optimizaciones, nuevas reglas de negocio o cambios de comportamiento exclusivos de Desktop por preferencias arquitectónicas. Si se identifica una mejora, se documenta y se evalúa para ambos proyectos; las diferencias estrictamente técnicas de plataforma se conservan solo si no alteran el comportamiento funcional.
 
 La arquitectura es un **núcleo compartido con infraestructura por plataforma**:
 
@@ -27,7 +27,7 @@ Todos viven en `pos/` (proyecto Gradle `pos`, `settings.gradle.kts`). Los nombre
 | `:pos-sync-protocol` | DTOs de la Device API (`ApiModels`), `DeviceApi`/`DeviceApiFactory`/`TraceIdInterceptor`, codificador de payloads del outbox con tipos neutrales, políticas puras de sync y sesión (`DeviceSequenceClock`, `DeviceSessionPolicy`, `PosSyncErrorPolicy`, `PosApiUserMessages`, `ProductEdit`), `PinVerifier`, fixtures golden del protocolo | KMP: Android + JVM (mismo patrón que `:pos-domain`), **sin KSP ni Room** | **Propuesto. No existe** (etapas M2a, M2b y M3) |
 | `:app` | APK Android: UI Compose, holders de `presentation/`, Room Android (`PosDatabase` v21, DAOs bloqueantes, entidades, `Migrations.kt` V1→V21), `runInTransaction`, `clearAllTables`, casos de uso (`domain/usecase/`), `PosQueries`, `PosSyncPipeline`, `ProvisioningRepository`, `PrintJobProcessor`, WorkManager, USB/BT/HID, Keystore, updater de APK | Android | **Existe. En producción** |
 | `:desktop-data` | Persistencia propia de Desktop: Room JVM 2.7.2 + `BundledSQLiteDriver`, DAOs suspend, entidades y schema **independientes** (v1 propio y exportado), runner transaccional, reset de capacitación | JVM | **Existe** (X1 completada) |
-| `:desktopApp` | Aplicación Desktop: `main()`, casos de uso de Desktop, loop de sync, loop de impresión, adaptadores de hardware de PC, token store y prefs de archivo, UI Compose Desktop | JVM Desktop | **Existe como bootstrap** (X0 completada). El resto llega en X2–X6 |
+| `:desktopApp` | Aplicación Desktop: `main()`, casos de uso de Desktop, loop de sync, loop de impresión, adaptadores de hardware de PC, token store y prefs de archivo, UI Compose Desktop | JVM Desktop | **Existe** (X0 bootstrap + X2 turno y venta). El resto llega en X3–X6 |
 
 `:pos-data-spike` existe **solo** en la rama de referencia `spike/room-kmp` (commit `7a94c54`). **No forma parte de la arquitectura** y no debe mergearse.
 
@@ -116,7 +116,7 @@ Implementadas en X1 (`pos/desktop-data/`), a partir de lo aprendido en el spike 
 // El modo se resuelve una sola vez, al obtener el runner.
 val runner = provider.transactionRunner()
 runner.write {
-    val shift = operationsDao().openShift(deviceId)   // DAOs del receptor = misma base
+    val shift = operationsDao().activeShift()         // DAOs del receptor = misma base
     operationsDao().insertSale(sale)
     syncAndPrintDao().insertOutboxEvent(event)
 }
