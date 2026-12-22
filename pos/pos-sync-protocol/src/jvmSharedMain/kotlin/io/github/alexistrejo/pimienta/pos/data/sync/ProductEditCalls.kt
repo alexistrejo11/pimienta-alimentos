@@ -1,7 +1,7 @@
 package io.github.alexistrejo.pimienta.pos.data.sync
 
 // Runs the planned calls in order and persists each success before the next call.
-internal suspend fun applyPlannedProductEdit(
+suspend fun applyPlannedProductEdit(
     plan: ProductEditPlan,
     rename: suspend () -> ProductDto,
     offer: suspend () -> ProductDto,

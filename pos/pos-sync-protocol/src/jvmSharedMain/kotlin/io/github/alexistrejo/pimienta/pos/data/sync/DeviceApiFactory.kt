@@ -22,7 +22,7 @@ import java.time.ZoneId
  * every subsequent request made through the same [DeviceApi] instance picks the new one
  * up automatically — matching the pre-existing behavior of the pipeline's own client.
  */
-internal object DeviceApiFactory {
+object DeviceApiFactory {
 
     // kotlinx.serialization configured identically to the historical pipeline/provisioning setup.
     // `explicitNulls = false` matched PosSyncPipeline; ProvisioningRepository omitted it. Both

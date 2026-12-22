@@ -5,13 +5,13 @@ import retrofit2.HttpException
 import java.io.IOException
 import java.util.UUID
 
-internal const val TRACE_ID_HEADER = "X-Trace-Id"
+const val TRACE_ID_HEADER = "X-Trace-Id"
 
 /** IO failure that still carries the request's X-Trace-Id. */
-internal class TracedIoException(val traceId: String, cause: IOException) : IOException(cause)
+class TracedIoException(val traceId: String, cause: IOException) : IOException(cause)
 
 /** Puts a fresh UUID on every API call so logs and Room diagnostics can match. */
-internal fun traceIdInterceptor(): Interceptor = Interceptor { chain ->
+fun traceIdInterceptor(): Interceptor = Interceptor { chain ->
     val traceId = UUID.randomUUID().toString()
     val request = chain.request().newBuilder()
         .header(TRACE_ID_HEADER, traceId)
@@ -23,7 +23,7 @@ internal fun traceIdInterceptor(): Interceptor = Interceptor { chain ->
     }
 }
 
-internal fun traceIdOf(error: Throwable): String? = when (error) {
+fun traceIdOf(error: Throwable): String? = when (error) {
     is HttpException -> error.response()?.raw()?.request?.header(TRACE_ID_HEADER)
     is TracedIoException -> error.traceId
     else -> (error.cause as? TracedIoException)?.traceId
