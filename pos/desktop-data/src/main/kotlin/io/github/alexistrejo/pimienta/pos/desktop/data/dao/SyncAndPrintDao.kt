@@ -28,9 +28,36 @@ interface SyncAndPrintDao {
     @Query("SELECT COUNT(*) FROM outbox_event WHERE status = 'PENDING'")
     fun observePendingOutboxCount(): Flow<Int>
 
-    // Same SQL as Mobile SyncDao.markSynced: records the server result once the event is acknowledged.
+    // Outbox queue transitions: same SQL as Mobile SyncDao.
+    @Query("SELECT * FROM outbox_event WHERE status IN ('PENDING','FAILED_RETRYABLE','RETRY') AND nextAttemptAtEpochMillis <= :now ORDER BY sequence LIMIT :limit")
+    suspend fun eligibleOutboxEvents(now: Long, limit: Int): List<OutboxEventEntity>
+
+    @Query("UPDATE outbox_event SET status = 'IN_FLIGHT' WHERE id IN (:ids)")
+    suspend fun markInFlight(ids: List<String>)
+
     @Query("UPDATE outbox_event SET status = 'SYNCED', resultStatus = :result, incidentId = :incident, lastError = :message WHERE id = :id")
     suspend fun markSynced(id: String, result: String?, incident: String?, message: String?)
+
+    @Query("UPDATE outbox_event SET status = 'REJECTED', resultStatus = 'REJECTED', lastError = :message WHERE id = :id")
+    suspend fun markRejected(id: String, message: String?)
+
+    @Query("UPDATE outbox_event SET status = 'FAILED_RETRYABLE', attemptCount = attemptCount + 1, nextAttemptAtEpochMillis = :next, lastError = :message WHERE id = :id AND status != 'REJECTED'")
+    suspend fun markFailedRetryable(id: String, next: Long, message: String)
+
+    // Returns events left IN_FLIGHT by an interrupted run to the retry queue.
+    @Query("UPDATE outbox_event SET status = 'FAILED_RETRYABLE', nextAttemptAtEpochMillis = :next WHERE status = 'IN_FLIGHT'")
+    suspend fun recoverInFlight(next: Long)
+
+    // Clears retry backoff timers so a sync attempt retries pending outbox events immediately.
+    @Query("UPDATE outbox_event SET nextAttemptAtEpochMillis = 0 WHERE status IN ('PENDING', 'FAILED_RETRYABLE', 'RETRY')")
+    suspend fun resetBackoffForSync()
+
+    // Health figures sent with telemetry: same SQL as Mobile OperationsDao.
+    @Query("SELECT COUNT(*) FROM outbox_event WHERE status IN ('PENDING', 'IN_FLIGHT', 'FAILED_RETRYABLE', 'RETRY')")
+    suspend fun pendingEventCount(): Int
+
+    @Query("SELECT MIN(createdAtEpochMillis) FROM outbox_event WHERE status IN ('PENDING','RETRY')")
+    suspend fun oldestPendingEventAt(): Long?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSyncState(state: SyncStateEntity)
@@ -43,6 +70,16 @@ interface SyncAndPrintDao {
 
     @Query("SELECT * FROM telemetry_event ORDER BY occurredAtEpochMillis ASC")
     suspend fun listTelemetryEvents(): List<TelemetryEventEntity>
+
+    // Telemetry queue: same SQL as Mobile OperationsDao.
+    @Query("SELECT * FROM telemetry_event ORDER BY createdAtEpochMillis LIMIT :limit")
+    suspend fun pendingTelemetry(limit: Int): List<TelemetryEventEntity>
+
+    @Query("DELETE FROM telemetry_event WHERE id IN (:ids)")
+    suspend fun deleteTelemetry(ids: List<String>)
+
+    @Query("DELETE FROM telemetry_event WHERE id IN (SELECT id FROM telemetry_event ORDER BY createdAtEpochMillis LIMIT -1 OFFSET :maxEntries)")
+    suspend fun trimTelemetry(maxEntries: Int)
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertPrintJob(job: PrintJobEntity)

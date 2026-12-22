@@ -32,6 +32,8 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
+    // The sync pipeline classifies Device API failures by HttpException, like Mobile PosSyncPipeline.
+    implementation(libs.retrofit)
     // Windows DPAPI for device tokens (Crypt32Util). Linux uses the secret-tool process instead.
     implementation(libs.jna)
     implementation(libs.jna.platform)
