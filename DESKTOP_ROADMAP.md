@@ -14,8 +14,9 @@
 | **X3a** — Casos de uso Desktop sin PIN | **Completada** | Cancelación en efectivo, merma/reposición, conteo ciego (enviar/rechazar), reimpresión; paridad revisada contra Mobile; 54 tests JVM en `:desktopApp` (Linux) |
 | **X3b** — Casos de uso Desktop con PIN | **Completada** | PIN, sangría y Corte Z; paridad revisada contra Mobile; 70 tests JVM en `:desktopApp`, 14 golden de payload (Linux) |
 | **M2a** — Políticas puras a `:pos-sync-protocol` | **Completada** | `DeviceSequenceClock` y funciones puras de `ProductEdit`; sin cambios de comportamiento en Mobile |
-| **M2b / M3** — Cliente HTTP y codificador compartido | M2b siguiente; M3 pospuesto | M2b es prerrequisito de X4; M3 pospuesto por DEC-014 |
-| **X4** — Sync de Desktop | Pendiente | Desbloqueada: el backend acepta enrolar Desktop como dispositivo independiente. Requiere M2b |
+| **M2b** — Cliente HTTP compartido (Retrofit, OkHttp, `DeviceSession`) | **Completada** | Movido a `:pos-sync-protocol`; 38 tests JVM; R8 verificado con minificación temporal (`release` sigue sin R8) |
+| **M3** — Codificador de payloads compartido | Pospuesto (DEC-014) | X4 usa `DesktopOutboxPayloads` validado por los golden de M1 |
+| **X4** — Sync de Desktop | **Siguiente** | Desbloqueada (backend verificado) y con M2b completada. Falta el almacén de tokens del SO (DEC-014) |
 | **X5** — Impresión de Desktop | Pendiente | POS-5890A USB/COM + cajón usando `:pos-hardware-api` |
 | **X6** — Demo headless y UI Compose Desktop | Pendiente | Después: punto de decisión sobre compartir holders/UI |
 
@@ -78,12 +79,12 @@
 
 ### M2a / M2b / M3 — `:pos-sync-protocol` (prerrequisito de X4)
 - **M2a (completada, sin Retrofit):** `DeviceSequenceClock` y las funciones puras de `ProductEdit` (`ProductEditPlan`, `planProductEdit`, `catalogBarcode`, `scanCode`) pasan a `:pos-sync-protocol` con el mismo paquete y el mismo código; solo cambian de `internal` a públicas para que `:app` las use. `applyPlannedProductEdit` depende de `ProductDto` y se queda en `:app` (`ProductEditCalls.kt`) hasta M2b. Pruebas trasladadas a `:pos-sync-protocol:jvmTest` (4 de `DeviceSequenceClock` y 5 de `ProductEdit`); `ProductEditCallsTest` (2) sigue en `:app`. Sin dependencias nuevas.
-- **M2b (cliente HTTP):** `ApiModels`, `DeviceApi`, `DeviceApiFactory`, `TraceIdInterceptor`, `DeviceSession`, y las políticas que usan `HttpException` (`DeviceSessionPolicy`, `PosSyncErrorPolicy`, `PosApiUserMessages`). Estas dependen de Retrofit, así que se mueven en M2b y no en M2a. Requiere Retrofit, OkHttp y el converter de kotlinx.serialization en `jvmSharedMain`; `TraceIdInterceptor` y `DeviceApiFactory` son `internal` hoy y tendrán que hacerse públicos para que `:app` los use; verificar R8 con `:app:assembleRelease`.
-- **M3 (opcional para X4):** codificador de payloads con tipos neutrales. Desktop ya tiene `DesktopOutboxPayloads` validado por los golden de M1, así que X4 puede avanzar sin M3 y no se toca el outbox de Mobile.
+- **M2b (completada, cliente HTTP):** `ApiModels`, `DeviceApi`, `DeviceApiFactory`, `TraceIdInterceptor`, `DeviceSession`, `DeviceSessionPolicy`, `PosSyncErrorPolicy`, `PosApiUserMessages` y `ProductEditCalls` (`applyPlannedProductEdit`, que necesita `ProductDto`) pasan a `:pos-sync-protocol`. `TraceIdInterceptor`, `DeviceApiFactory` y `applyPlannedProductEdit` pasan de `internal` a públicos para que `:app` los use. Dependencias nuevas en `jvmSharedMain`: `:pos-domain`, Retrofit, el converter de kotlinx.serialization, OkHttp, kotlinx.serialization y kotlinx.coroutines; plugin de serialización. Pruebas trasladadas (25): `:pos-sync-protocol:jvmTest` 38/38, `:app:testDebugUnitTest` 181/181, `:desktopApp:test` 70/70, `:desktop-data:test` 17/17. R8 verificado activando la minificación temporalmente en `:app` (revertido); `release` sigue con `isMinifyEnabled = false`.
+- **M3 (pospuesto, no bloquea X4):** codificador de payloads con tipos neutrales. Desktop ya tiene `DesktopOutboxPayloads` validado por los golden de M1, así que X4 puede avanzar sin M3 y no se toca el outbox de Mobile.
 
 ### X4 — Sync de Desktop
 - **Desbloqueada:** el backend acepta enrolar Desktop como dispositivo independiente (`DeviceEnrollRequest` sin plataforma, `pos_devices` con `last_device_sequence` y `visible_code` por sede). Ver `DESKTOP_DECISIONS.md`.
-- **Alcance:** enrolamiento, bootstrap, cambios, envío del outbox con backoff y reintentos, reintento de bootstrap ante `POS_SYNC_CURSOR_INVALID`, sin UI.
+- **Alcance:** enrolamiento, bootstrap, cambios, envío del outbox con backoff y reintentos, reintento de bootstrap ante `POS_SYNC_CURSOR_INVALID`, sin UI. Reutiliza `DeviceApi`, `DeviceSession` y las políticas de `:pos-sync-protocol`.
 - **Piezas de Mobile a reemplazar en JVM:** `ProvisioningRepository` y `PosSyncPipeline` dependen de `Context` y Room Android, así que Desktop necesita su propio pipeline sobre `DesktopPosDatabase`.
 - **Decidido (DEC-014):** los tokens de Desktop se guardan en el almacén seguro del sistema operativo (DPAPI en Windows y libsecret en Linux). Mobile usa Android Keystore (`DeviceCredentials.kt`) y no cambia. Falta implementar `DeviceTokenStore` para Desktop.
 

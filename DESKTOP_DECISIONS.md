@@ -139,7 +139,7 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 
 - **Estado:** Aprobada e implementada (2026-12-21).
 - **Decisión:** para desbloquear X3b sin duplicar lógica de seguridad ni acoplar Desktop a `:app`, se crea `:pos-sync-protocol` (KMP Android + JVM, con `bouncycastle-provider`) conteniendo únicamente `PinVerifier` en su paquete original (`io.github.alexistrejo.pimienta.pos.data.sync`). El resto de M2a, M2b y M3 sigue sin autorizar.
-- **Verificación:** `:pos-sync-protocol:jvmTest` (4/4), `:app:testDebugUnitTest` (219/219), `:app:assembleRelease` con R8 en verde, `:desktop-data:test` (17/17) y `:desktopApp:test` (54/54).
+- **Verificación:** `:pos-sync-protocol:jvmTest` (4/4), `:app:testDebugUnitTest` (219/219), `:desktop-data:test` (17/17) y `:desktopApp:test` (54/54). **Corrección (2026-12-21):** la verificación inicial de `:app:assembleRelease` no ejecutó R8, porque `release` tiene `isMinifyEnabled = false`. R8 se verificó después en M2b, activando la minificación temporalmente (ver incertidumbres).
 
 ## DEC-014 — Enrolamiento de Desktop, almacenamiento de tokens y orden de M2/M3 antes de X4
 
@@ -168,8 +168,8 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 | El backend permite enrolar Desktop como dispositivo independiente de la sede, con su propio `publicId` y su propia secuencia | **Verificado en código (2026-12-21).** `DeviceEnrollRequest` no distingue plataforma; `DeviceAuthUseCasesImpl.enroll` acepta cualquier `devicePublicId` nuevo; `pos_devices` (V13) guarda `last_device_sequence` por dispositivo. No bloquea X4 | Confirmar en un enrolamiento real de prueba antes del despliegue |
 | Código visible y folios de Desktop únicos frente a las tablets de la misma sede | **Verificado en código.** `nextVisibleCode` asigna `T{n+1}` por sede, y el índice único `(headquarter_id, visible_code)` aplica a dispositivos no revocados | Ninguna para X4 |
 | Pruebas instrumentadas de Stage A y Stage B (`ShiftOpeningComposeTest`, `PosV21FixtureInstrumentedTest`) y los demás `androidTest` | **Pendientes de dispositivo** | Waydroid (`make play`) o tablet, y luego `./gradlew :app:connectedDebugAndroidTest` |
-| Reglas de R8/ProGuard al mover clases de Retrofit y serialization a otro módulo (M2b) | No verificado | `assembleRelease` y smoke test del APK release en M2b |
+| Reglas de R8/ProGuard al mover clases de Retrofit y serialization a otro módulo (M2b) | **Verificado con minificación temporal (2026-12-21).** R8 conserva la interfaz `DeviceApi`, sus métodos anotados, los `$$serializer` de los modelos y las reglas de consumidor de Retrofit y kotlinx.serialization. `release` sigue con `isMinifyEnabled = false`, así que R8 no corre en el APK entregado | Decidir si se activa R8 en release (cambio de build aparte) y probar el APK minificado en un dispositivo |
 | Envelope (`OutboxEventEntity.toEnvelope` en `PosSyncPipeline.kt:287`): compartirlo en M3 o después | Abierto | Decidir al planear M3; M1 ya captura su golden |
-| Ubicación final de `PinVerifier` (`:pos-sync-protocol` frente a `:pos-domain`) | Propuesta: `:pos-sync-protocol` (M2b) | Confirmar en M2b |
+| Ubicación final de `PinVerifier` (`:pos-sync-protocol` frente a `:pos-domain`) | **Resuelto:** `:pos-sync-protocol` (DEC-013) | Ninguna |
 | Librería nativa de `sqlite-bundled` en el hardware real de sede (Windows x64 / Lubuntu, arquitectura exacta) | No verificado (X1 solo se probó en JVM Linux) | Probar en la PC real de la sede antes del primer empaquetado de Desktop |
 | Compartir holders y presentación con Desktop | Diferido | Punto de decisión después de X6 |
