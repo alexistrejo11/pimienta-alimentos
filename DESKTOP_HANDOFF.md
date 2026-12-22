@@ -25,7 +25,8 @@
 | **X2 (casos de uso Desktop: turno y venta)** | **Completado** (solo probado en JVM Linux; sin UI, auth, impresión ni sync) | `pos/desktopApp/.../usecase/` (`DesktopOpenShift`, `DesktopConfirmSale`), 34 tests JVM; paridad revisada contra `OpenShift.kt` y `ConfirmSale.kt` de Mobile (ver X2 en `DESKTOP_ROADMAP.md`) |
 | **X3 (resto de operaciones Desktop)** | **Completado** (solo probado en JVM Linux; sin UI, impresión física ni sync). X3a: cancelación, merma/reposición, conteo ciego, reimpresión. X3b: PIN (`DesktopAuthenticateUser`), sangría, Corte Z. Paridad revisada contra Mobile; 70 tests JVM en `:desktopApp` (14 golden de payload) | Ver `DESKTOP_ROADMAP.md` |
 | M2a, M2b, M3 (`:pos-sync-protocol`) | **Parcial.** `PinVerifier` (X3b), **M2a** (`DeviceSequenceClock`, `ProductEdit`) y **M2b** (cliente HTTP `DeviceApi`/`DeviceSession`, políticas, `ProductEditCalls`) completadas. **M3 pospuesto** (DEC-014) | `pos/pos-sync-protocol/` (38 tests JVM), ver `DESKTOP_ROADMAP.md` |
-| X4–X6 (sync, impresión, UI Desktop) | **Pendiente** | Ver `DESKTOP_ROADMAP.md` |
+| **X4 (sync Desktop)** | **Completado** (solo probado en JVM Linux con MockWebServer; sin UI). X4a enrolamiento + tokens en DPAPI/libsecret, X4b bootstrap y cambios, X4c outbox, refresh, reenrolamiento, telemetría y scheduler. Paridad revisada contra `ProvisioningRepository` y `PosSyncPipeline`; 115 tests JVM en `:desktopApp` | `8d7b288`, `1ab2bed`, `1905c2b`; ver X4 en `DESKTOP_ROADMAP.md` |
+| X5–X6 (impresión, UI Desktop) | **Pendiente** | Ver `DESKTOP_ROADMAP.md` |
 
 ## 3. Entorno, versiones y comandos clave
 
@@ -48,5 +49,7 @@
 
 ## 4. Bloqueos y pendientes externos
 
-- **Enrolamiento Desktop en backend:** **resuelto en código (2026-12-21).** El backend no distingue plataforma: `DeviceAuthUseCasesImpl.enroll` acepta cualquier `devicePublicId`, guarda `last_device_sequence` por dispositivo y asigna `visible_code` (`T{n}`) por sede. X4 ya no está bloqueada por esto. M2b ya está completada; X4 sigue pendiente del almacén de tokens del SO (DEC-014).
+- **Enrolamiento Desktop en backend:** **resuelto en código (2026-12-21).** El backend no distingue plataforma: `DeviceAuthUseCasesImpl.enroll` acepta cualquier `devicePublicId`, guarda `last_device_sequence` por dispositivo y asigna `visible_code` (`T{n}`) por sede. Falta un enrolamiento real de prueba.
+- **Almacén de tokens en hardware real:** sin verificar `secret-tool` (paquete `libsecret-tools`, keyring desbloqueado en la sesión del cajero) en la PC Linux de la sede ni DPAPI en Windows (`DpapiSecretBackendTest` solo corre en Windows). Un keyring bloqueado deja la sync en `RETRYING`, nunca fuerza reenrolamiento.
+- **Composición (al cablear X6):** `DesktopSyncPipeline(onReenrollmentRequired = { scheduler.cancelSync() })` y `DesktopSyncScheduler(scope, pipeline::run)`; `enqueueSync()` tras enrolar, abrir la app y en los mismos puntos que Mobile (`SessionCoordinator`, holders).
 - **Tests instrumentados de Mobile:** `ShiftOpeningComposeTest` y `PosV21FixtureInstrumentedTest` siguen pendientes de ejecutarse en Waydroid (`make play`) o tablet antes del próximo release de Mobile.
