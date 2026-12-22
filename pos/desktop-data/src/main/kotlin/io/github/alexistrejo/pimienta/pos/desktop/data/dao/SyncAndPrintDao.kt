@@ -28,6 +28,10 @@ interface SyncAndPrintDao {
     @Query("SELECT COUNT(*) FROM outbox_event WHERE status = 'PENDING'")
     fun observePendingOutboxCount(): Flow<Int>
 
+    // Same SQL as Mobile SyncDao.markSynced: records the server result once the event is acknowledged.
+    @Query("UPDATE outbox_event SET status = 'SYNCED', resultStatus = :result, incidentId = :incident, lastError = :message WHERE id = :id")
+    suspend fun markSynced(id: String, result: String?, incident: String?, message: String?)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSyncState(state: SyncStateEntity)
 

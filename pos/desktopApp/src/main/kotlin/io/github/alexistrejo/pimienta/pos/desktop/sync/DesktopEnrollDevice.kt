@@ -14,13 +14,13 @@ import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SyncStateEntity
 import kotlinx.serialization.encodeToString
 import java.util.UUID
 
-// Enrolls this Desktop as a POS device, mirroring Mobile ProvisioningRepository.enroll.
-// Bootstrap (catalog download) is not part of this step; it belongs to the next Desktop sync slice.
+// Enrolls this Desktop as a POS device and imports its catalog, mirroring Mobile ProvisioningRepository.enroll.
 // Sync always uses the production database, never the training one (Mobile has no training sync).
 class DesktopEnrollDevice(
     private val provider: DesktopDatabaseProvider,
     private val session: DeviceSession,
     private val deviceConfig: DeviceConfigStore,
+    private val catalogSync: DesktopCatalogSync,
     private val appVersionName: String,
     private val isDebug: Boolean,
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -58,6 +58,16 @@ class DesktopEnrollDevice(
             syncAndPrintDao().upsertSyncState(current.copy(baseUrl = baseUrl, status = "ENROLLED", lastError = null))
         }
         deviceConfig.clearPendingDeviceName()
+        // Catalog import can fail independently; tokens and device are already persisted for the sync retry.
+        try {
+            catalogSync.applyBootstrap(session.authenticatedApi(baseUrl).bootstrap())
+        } catch (e: Exception) {
+            runner.write {
+                val current = syncAndPrintDao().currentSyncState() ?: SyncStateEntity()
+                syncAndPrintDao().upsertSyncState(current.copy(baseUrl = baseUrl, status = "RETRYING", lastError = e.message))
+            }
+            throw e
+        }
         return result
     }
 

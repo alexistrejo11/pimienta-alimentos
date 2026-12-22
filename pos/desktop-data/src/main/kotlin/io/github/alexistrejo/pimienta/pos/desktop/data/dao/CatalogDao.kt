@@ -21,6 +21,9 @@ interface CatalogDao {
     @Query("DELETE FROM site")
     suspend fun clearSites()
 
+    @Query("DELETE FROM site WHERE id = :id")
+    suspend fun deleteSiteById(id: String)
+
     @Query("SELECT * FROM site LIMIT 1")
     suspend fun currentSite(): SiteEntity?
 
@@ -29,6 +32,16 @@ interface CatalogDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertProducts(products: List<ProductEntity>)
+
+    // Bootstrap and catalog deltas: same SQL as Mobile ProductDao.clear/deleteById/count.
+    @Query("DELETE FROM product")
+    suspend fun clearProducts()
+
+    @Query("DELETE FROM product WHERE id = :id")
+    suspend fun deleteProductById(id: String)
+
+    @Query("SELECT COUNT(*) FROM product")
+    suspend fun countProducts(): Int
 
     @Query("SELECT * FROM product WHERE id = :id LIMIT 1")
     suspend fun findProductById(id: String): ProductEntity?
@@ -48,14 +61,24 @@ interface CatalogDao {
     @Query("SELECT * FROM catalog_category WHERE active = 1 ORDER BY name ASC")
     suspend fun listActiveCategories(): List<CatalogCategoryEntity>
 
+    @Query("DELETE FROM catalog_category")
+    suspend fun clearCategories()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPolicy(policy: PosPolicyEntity)
 
     @Query("SELECT * FROM pos_policy WHERE id = 1 LIMIT 1")
     suspend fun currentPolicy(): PosPolicyEntity?
 
+    @Query("DELETE FROM pos_policy")
+    suspend fun clearPolicy()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertBootstrap(snapshot: BootstrapEntity)
+
+    // Same conflict rule as Mobile BootstrapDao.insert: a repeated snapshot id aborts the import.
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertBootstrap(snapshot: BootstrapEntity)
 
     @Query("SELECT * FROM bootstrap_snapshot WHERE snapshotId = :snapshotId LIMIT 1")
     suspend fun findBootstrap(snapshotId: String): BootstrapEntity?

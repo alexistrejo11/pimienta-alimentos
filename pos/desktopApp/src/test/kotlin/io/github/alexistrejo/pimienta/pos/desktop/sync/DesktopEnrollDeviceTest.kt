@@ -49,6 +49,7 @@ class DesktopEnrollDeviceTest {
         provider = provider,
         session = DeviceSession(DesktopDeviceTokenStore(secrets)),
         deviceConfig = configStore,
+        catalogSync = DesktopCatalogSync(provider, configStore),
         appVersionName = "2.0.0-test",
         isDebug = isDebug,
         newId = { "generated-public-id" },
@@ -65,20 +66,28 @@ class DesktopEnrollDeviceTest {
          "eventSchemaVersions":{"SALE_CONFIRMED":1},"lastDeviceSequence":${lastDeviceSequence ?: "null"}}
     """.trimIndent()
 
+    private fun enqueueJson(body: String) =
+        server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(body))
+
     @Test
-    fun enrollPersistsTokensSiteDeviceAndEnrolledSyncStateAndClearsPendingName() = runBlocking {
+    fun enrollPersistsTokensDeviceAndImportsTheCatalogWithTheNewAccessToken() = runBlocking {
         configStore.savePendingDeviceName("Caja vieja")
-        server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(enrollJson(lastDeviceSequence = 4)))
+        enqueueJson(enrollJson(lastDeviceSequence = 4))
+        enqueueJson(SyncTestPayloads.bootstrapJson(deviceName = "Caja 1", lastDeviceSequence = 4))
 
         enroller().enroll(baseUrl(), code = "CODE-1", name = "Caja 1")
 
         val request = server.takeRequest()
         assertEquals("/api/v1/pos/devices/enroll", request.path)
+        assertNull(request.getHeader("Authorization"))
         val body = request.body.readUtf8()
         assertTrue(body.contains("\"enrollmentCode\":\"CODE-1\""))
         assertTrue(body.contains("\"devicePublicId\":\"generated-public-id\""))
         assertTrue(body.contains("\"deviceName\":\"Caja 1\""))
         assertTrue(body.contains("\"appVersion\":\"2.0.0-test\""))
+        val bootstrap = server.takeRequest()
+        assertEquals("/api/v1/pos/sync/bootstrap", bootstrap.path)
+        assertEquals("Bearer acc-1", bootstrap.getHeader("Authorization"))
 
         assertEquals("generated-public-id", configStore.publicId())
         assertNull(configStore.pendingDeviceName())
@@ -90,17 +99,39 @@ class DesktopEnrollDeviceTest {
             id = "dev-1", name = "Caja 1", visibleCode = "T1", nextEventSequence = 5, siteId = "site-1",
             status = "ACTIVE", minAppVersion = "1.0.0", schemaVersionsJson = """{"SALE_CONFIRMED":1}""",
         ), device)
+        assertEquals(2, db.catalogDao().countProducts())
+        assertEquals(2, db.userAndDeviceDao().countUsers())
         val sync = db.syncAndPrintDao().currentSyncState()!!
         assertEquals(baseUrl(), sync.baseUrl)
-        assertEquals("ENROLLED", sync.status)
+        assertEquals("ONLINE", sync.status)
+        assertEquals("cur-1", sync.changesCursor)
         assertNull(sync.lastError)
+    }
+
+    @Test
+    fun failedBootstrapKeepsTheEnrollmentAndLeavesSyncRetrying() = runBlocking {
+        enqueueJson(enrollJson(lastDeviceSequence = null))
+        server.enqueue(MockResponse().setResponseCode(503))
+
+        val failure = runCatching { enroller().enroll(baseUrl(), code = "CODE-1", name = "Caja 1") }.exceptionOrNull()
+
+        assertTrue(failure != null)
+        assertEquals("acc-1", DesktopDeviceTokenStore(secrets).access())
+        assertEquals("dev-1", db.userAndDeviceDao().currentDevice()?.id)
+        assertEquals(0, db.catalogDao().countProducts())
+        val sync = db.syncAndPrintDao().currentSyncState()!!
+        assertEquals(baseUrl(), sync.baseUrl)
+        assertEquals("RETRYING", sync.status)
+        assertNull(sync.changesCursor)
+        assertTrue(sync.lastError!!.contains("503"))
     }
 
     @Test
     fun reenrollReplacesSiteAndKeepsLocalSequenceWhenItIsAhead() = runBlocking {
         db.catalogDao().upsertSite(SiteEntity("site-old", "Sede vieja", "", "MXN"))
         db.userAndDeviceDao().upsertDevice(DeviceEntity("dev-1", "Caja 1", "T1", nextEventSequence = 50, siteId = "site-old"))
-        server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(enrollJson(lastDeviceSequence = 3)))
+        enqueueJson(enrollJson(lastDeviceSequence = 3))
+        enqueueJson(SyncTestPayloads.bootstrapJson(lastDeviceSequence = 3))
 
         enroller().enroll(baseUrl(), code = "CODE-2", name = "Caja 1")
 

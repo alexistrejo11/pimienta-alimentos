@@ -14,6 +14,16 @@ interface UserAndDeviceDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertUsers(users: List<LocalUserEntity>)
 
+    // Bootstrap and operator deltas: same SQL as Mobile UserDao.clear/deleteById/count.
+    @Query("DELETE FROM local_user")
+    suspend fun clearUsers()
+
+    @Query("DELETE FROM local_user WHERE id = :id")
+    suspend fun deleteUserById(id: String)
+
+    @Query("SELECT COUNT(*) FROM local_user")
+    suspend fun countUsers(): Int
+
     @Query("SELECT * FROM local_user WHERE id = :id LIMIT 1")
     suspend fun findUserById(id: String): LocalUserEntity?
 
