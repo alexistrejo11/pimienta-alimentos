@@ -48,6 +48,11 @@ dependencies {
     testImplementation(libs.okhttp)
 }
 
+// Training mode seeds from Mobile's template asset so both apps train on the same demo catalog.
+tasks.processResources {
+    from("../app/src/main/assets/pos-training-bootstrap.json")
+}
+
 // Desktop payloads are compared byte for byte with Mobile's M1 golden files (read-only, never copied).
 tasks.test {
     inputs.dir("../app/src/test/resources/golden/outbox")
