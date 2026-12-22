@@ -5,9 +5,11 @@
     [class.on-espresso-chrome]="navOverlay()"
     aria-label="Principal"
   >
-    <div class="mx-auto flex max-w-[80rem] items-center justify-between gap-4 px-6 py-3 md:px-8">
+    <div
+      class="mx-auto flex max-w-[80rem] items-center justify-between gap-4 px-6 py-3 md:px-8 lg:grid lg:grid-cols-[1fr_auto_1fr]"
+    >
       <a
-        class="landing-nav__brand"
+        class="landing-nav__brand justify-self-start"
         href="#inicio"
         aria-label="Pimienta Alimentos, ir al inicio"
         (click)="scrollToSection('inicio'); $event.preventDefault()"
@@ -23,6 +25,8 @@
             >{{ item.label }}</a
           >
         }
+      </div>
+      <div class="hidden items-center justify-self-end gap-4 lg:flex">
         <app-theme-toggle />
         <a
           href="#contacto"
@@ -77,13 +81,13 @@
   <main class="flex-1">
     <!-- Hero -->
     <section
-      class="relative isolate flex min-h-svh flex-col supports-[height:100dvh]:min-h-dvh overflow-hidden bg-espresso text-on-espresso"
+      class="relative isolate flex min-h-svh flex-col overflow-hidden bg-espresso text-on-espresso supports-[height:100dvh]:min-h-dvh"
       id="inicio"
       data-landing-section
       aria-labelledby="hero-title"
     >
       <img
-        class="landing-hero__image absolute inset-0 -z-10 h-full w-full object-cover"
+        class="landing-hero__image absolute inset-x-0 top-0 -z-10 h-[64svh] w-full object-cover object-[80%_center] [mask-image:linear-gradient(to_bottom,black_75%,transparent)] md:inset-0 md:[mask-image:none] md:h-full md:object-center"
         [src]="content.hero.image"
         [alt]="content.hero.imageAlt"
         width="2000"
@@ -91,72 +95,81 @@
         fetchpriority="high"
       />
       <div
-        class="absolute inset-0 -z-10 bg-linear-to-r from-espresso via-espresso/85 to-espresso/25"
+        class="absolute inset-x-0 top-0 -z-10 h-[64svh] bg-linear-to-b from-espresso/50 via-transparent via-30% to-espresso to-85% md:inset-0 md:h-auto md:bg-linear-to-r md:from-espresso md:via-espresso/85 md:via-50% md:to-espresso/25 md:to-100%"
         aria-hidden="true"
       ></div>
       <div
-        class="absolute inset-x-0 bottom-0 -z-10 h-48 bg-linear-to-t from-espresso to-transparent"
+        class="absolute inset-x-0 bottom-0 -z-10 hidden h-48 bg-linear-to-t from-espresso to-transparent md:block"
         aria-hidden="true"
       ></div>
 
-      <div class="mx-auto flex w-full max-w-[80rem] flex-1 flex-col justify-center px-6 pb-8 pt-20 md:px-8 md:pb-12 md:pt-36">
-        <div class="landing-hero__content max-w-2xl">
-          <div>
-            <app-brand-logo class="h-16 text-on-espresso md:h-24" />
-          </div>
-
+      <div
+        class="relative mx-auto flex w-full max-w-[80rem] flex-1 flex-col px-6 pb-16 pt-20 [@media(max-height:700px)]:pb-14 [@media(max-height:700px)]:pt-16 md:px-8 md:pb-14 md:pt-36 [@media(max-height:820px)]:md:pt-28"
+      >
+        <div class="landing-hero__content mt-auto max-w-2xl md:my-auto">
           <p
-            class="mt-6 inline-flex items-center gap-2 rounded-full border border-on-espresso/20 md:mt-8 bg-espresso-elevated/80 px-4 py-1.5 font-headline text-xs font-bold uppercase tracking-[0.16em] text-on-espresso"
+            class="font-headline text-[0.7rem] font-bold uppercase tracking-[0.16em] text-on-espresso-muted md:text-xs md:tracking-[0.2em]"
           >
-            <span class="material-symbols-outlined text-base text-accent" aria-hidden="true">verified</span>
             {{ content.hero.eyebrow }}
           </p>
 
           <h1
             id="hero-title"
-            class="mt-5 font-display text-[2.4rem] md:mt-6 font-semibold leading-[1.05] tracking-tight text-balance sm:text-6xl lg:text-[4.25rem]"
+            class="mt-3 font-display text-[2.6rem] font-semibold leading-[1.03] tracking-tight text-balance sm:text-6xl md:mt-4 lg:text-[4.5rem] [@media(max-height:820px)]:lg:text-[3.5rem]"
           >
-            Un toque de <em class="font-medium italic text-primary-container">placer</em> a tus sentidos
+            Pimienta <em class="font-medium italic text-primary-container">Alimentos</em>
           </h1>
 
-          <p class="mt-5 max-w-xl text-base leading-relaxed md:mt-6 md:text-lg text-on-espresso-muted text-pretty">
-            {{ content.hero.lead }}
+          <p class="mt-2.5 font-display text-xl font-medium italic text-on-espresso/90 md:mt-4 md:text-2xl">
+            {{ content.tagline }}
           </p>
 
-          <div class="mt-8 flex flex-wrap items-center gap-2.5 md:mt-10 md:gap-4">
+          <p class="mt-3 max-w-xl text-base leading-relaxed text-on-espresso-muted text-pretty md:mt-5 md:text-lg">
+            <span class="md:hidden">{{ content.hero.leadShort }}</span>
+            <span class="hidden md:inline">{{ content.hero.lead }}</span>
+          </p>
+
+          <div class="mt-7 flex flex-col items-stretch gap-1 sm:flex-row sm:items-center sm:gap-2.5 md:mt-10 md:gap-4 [@media(max-height:820px)]:md:mt-7">
             <a
               href="#contacto"
-              class="font-headline inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3.5 text-sm md:px-7 md:py-4 md:text-base font-bold text-on-primary shadow-[0_12px_30px_-8px_rgba(175,16,26,0.55)] transition hover:-translate-y-0.5"
+              class="font-headline inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 text-base font-bold text-on-primary shadow-[0_12px_30px_-8px_rgba(175,16,26,0.55)] transition hover:-translate-y-0.5 md:px-7"
               (click)="scrollToSection('contacto'); $event.preventDefault()"
             >
               Solicitar propuesta
-              <span class="hidden sm:inline-flex" aria-hidden="true">
-                <span class="material-symbols-outlined text-lg">arrow_forward</span>
-              </span>
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_forward</span>
             </a>
             <a
               href="#servicios"
-              class="font-headline inline-flex items-center gap-2 rounded-full border border-on-espresso/30 bg-espresso-elevated/60 px-4 py-3.5 text-sm md:px-7 md:py-4 md:text-base font-bold text-on-espresso backdrop-blur-sm transition hover:bg-espresso-elevated"
+              class="font-headline inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-bold text-on-espresso underline-offset-4 transition hover:underline sm:border sm:border-on-espresso/30 sm:bg-espresso-elevated/60 sm:backdrop-blur-sm sm:hover:bg-espresso-elevated sm:hover:no-underline md:px-7 md:py-4 md:text-base"
               (click)="scrollToSection('servicios'); $event.preventDefault()"
               >Conocer servicios</a
             >
           </div>
         </div>
-      </div>
 
-      <div class="mx-auto w-full max-w-[80rem] px-6 pb-8 md:px-8 md:pb-10">
         <ul
-          class="landing-hero__stats grid grid-cols-2 gap-x-6 gap-y-5 border-t border-on-espresso/15 pt-6 md:grid-cols-4 md:gap-y-8 md:pt-8"
+          class="landing-hero__stats hidden border-t border-on-espresso/15 pt-4 md:mt-auto md:grid md:grid-cols-4 md:gap-x-6 md:gap-y-8 md:pt-8 [@media(max-height:820px)]:md:pt-5"
           role="list"
         >
           @for (stat of content.hero.stats; track stat.value) {
             <li>
-              <p class="font-display text-xl font-semibold tabular-nums md:text-3xl">{{ stat.value }}</p>
-              <p class="mt-1 text-sm text-on-espresso-muted">{{ stat.label }}</p>
+              <p class="font-display text-lg font-semibold tabular-nums md:text-3xl [@media(max-height:820px)]:md:text-2xl">
+                {{ stat.value }}
+              </p>
+              <p class="mt-0.5 text-xs leading-snug text-on-espresso-muted md:mt-1 md:text-sm">{{ stat.label }}</p>
             </li>
           }
         </ul>
       </div>
+
+      <a
+        href="#empresa"
+        class="landing-hero__scroll absolute bottom-3 left-1/2 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full text-on-espresso"
+        aria-label="Bajar a la siguiente sección"
+        (click)="scrollToSection('empresa'); $event.preventDefault()"
+      >
+        <span class="material-symbols-outlined text-3xl" aria-hidden="true">keyboard_arrow_down</span>
+      </a>
     </section>
 
     <!-- Empresa -->
