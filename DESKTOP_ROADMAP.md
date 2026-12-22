@@ -17,8 +17,8 @@
 | **M2b** — Cliente HTTP compartido (Retrofit, OkHttp, `DeviceSession`) | **Completada** | Movido a `:pos-sync-protocol`; 38 tests JVM; R8 verificado con minificación temporal (`release` sigue sin R8) |
 | **M3** — Codificador de payloads compartido | Pospuesto (DEC-014) | X4 usa `DesktopOutboxPayloads` validado por los golden de M1 |
 | **X4** — Sync de Desktop | **Completada** | X4a enrolamiento + tokens (DPAPI/libsecret), X4b bootstrap y cambios, X4c outbox y scheduler; 115 tests JVM en `:desktopApp` (Linux). Falta verificar `secret-tool` y DPAPI en hardware real |
-| **X5** — Impresión de Desktop | **Siguiente** | POS-5890A USB/COM + cajón usando `:pos-hardware-api` |
-| **X6** — Demo headless y UI Compose Desktop | Pendiente | Después: punto de decisión sobre compartir holders/UI |
+| **X5** — Impresión de Desktop | **Completada** | Procesador de print jobs, transportes cola del sistema y puerto directo (USB/serie/COM/Bluetooth SPP), cajón y scheduler; 139 tests JVM en `:desktopApp` (Linux). Falta probar con la POS-5890A real en Linux y Windows |
+| **X6** — Demo headless y UI Compose Desktop | **Siguiente** | Después: punto de decisión sobre compartir holders/UI |
 
 ## Reglas para todas las etapas
 
@@ -90,8 +90,14 @@
 - **Pruebas JVM (45 en X4):** almacén de tokens y backends (incluido el proceso real con `/bin/sh`), enrolamiento con bootstrap y fallo de bootstrap, bootstrap y cambios con rollback, nombre pendiente, pipeline contra MockWebServer (push, aislamiento, 503, `IN_FLIGHT`, sin sitio, 409, catálogo vacío, refresh, 403, refresh inválido, sin tokens, refresh transitorio, keyring roto), 3 golden de envelope de M1 y scheduler.
 - **Pendiente:** verificar `secret-tool` en la PC Linux de la sede y DPAPI en Windows; cablear scheduler y mensajes de sync (`formatForegroundSyncOutcome`) en X6.
 
-### X5 — Impresión de Desktop
-- Procesador de print jobs de Desktop, `PrintTransport` USB/COM y perfil POS-5890A (CP850) + pulso de cajón.
+### X5 — Impresión de Desktop (completada)
+- **Procesador** (`desktop/printing/`): `DesktopPrintJobProcessor` replica `PrintJobProcessor` con el mismo SQL de cola (`nextPrintJob`, `markPrintJobPrinting`, `reclaimStalePrintingJobs`, `finishPrintJob`): recupera `PRINTING` de más de 2 min, expira automáticos de más de 30 min o de turno cerrado (las reimpresiones nunca), y genera los mismos documentos con `EscPosEncoder` y el perfil POS-5890A (CP850): ticket de venta con pulso de cajón solo en efectivo, `DRAWER_KICK` solo para ventas en efectivo, "Retiro de efectivo" y "Cierre de turno" con resumen de productos. `UNSUPPORTED` no bloquea la cola; cualquier otro fallo corta la pasada y se reintenta.
+- **Transportes, sin dependencias nativas nuevas:** `SpoolerPrintTransport` envía bytes crudos (`javax.print`, `AUTOSENSE`) a una cola del sistema: la impresora instalada en Windows con su driver o "Generic / Text Only", o una cola CUPS raw en Linux. `DevicePortPrintTransport` escribe directo a `/dev/usb/lp*`, `/dev/ttyUSB*`, `/dev/ttyACM*`, `/dev/rfcomm*` (Linux) o `COMn` (Windows, vía `\\.\COMn`; cubre adaptadores USB-serie y Bluetooth SPP). En Linux no crea archivos para rutas inexistentes y reporta `PERMISSION_REQUIRED` si falta el grupo `lp` o `dialout`. Una escritura colgada se corta a los 10 s cerrando el puerto (`TIMEOUT`).
+- **Configuración:** `DesktopPrinterPreferences` (`printer.properties`, fuera de Room, como `PrinterPreferences` de Mobile) guarda el enlace y el nombre. `DesktopPrinterFactory` usa la impresora guardada en ambos modos; sin impresora, capacitación simula éxito y producción deja los jobs en `NO_PRINTER`. `DesktopPrinterDiscovery` lista colas del sistema, puertos COM (registro `SERIALCOMM` vía JNA) y nodos de `/dev`.
+- **Scheduler:** `DesktopPrintScheduler` sustituye a `PrintWorker`: drena al encolar y deja un único seguimiento (KEEP) a los 30 s con backoff exponencial (tope 5 h) mientras el enlace siga caído; pasadas de hasta 50 jobs, serializadas. `enqueuePrintAfterLink` espera 1 s y `cancelPrint` detiene todo antes de resetear capacitación. `DesktopTaskScheduler` implementa `TaskScheduler` con los schedulers de sync e impresión.
+- **Diferencias técnicas de plataforma:** con la cola del sistema, "impreso" significa que el spooler aceptó el job (Windows o CUPS siguen el resto). Los puertos serie se usan con la configuración del sistema (sin fijar baudios); los puertos virtuales USB y Bluetooth la ignoran.
+- **Pruebas JVM (24 en X5):** reglas de expiración de Mobile, bytes exactos del ticket, cajón solo en efectivo, sangría y Corte Z, política de fallos y reintentos, reclamo de `PRINTING`, transportes (nodo real, ruta inexistente, sin permisos, `COMn`, timeout, error de escritura, cola inexistente), preferencias, fábrica, descubrimiento y scheduler.
+- **Pendiente:** probar la POS-5890A real en la PC Linux y en Windows (cola y puerto); cablear la pantalla de impresora y `DesktopTaskScheduler` en X6.
 
 ### X6 — Demo headless y UI Compose Desktop
 - Flujo completo headless en JVM y luego UI Compose Desktop. Al finalizar: decidir si conviene compartir holders/UI con Mobile.
