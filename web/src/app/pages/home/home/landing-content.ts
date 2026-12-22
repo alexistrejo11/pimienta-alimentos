@@ -41,13 +41,15 @@ export const LANDING_CONTENT = {
   sinceYear: '2010',
 
   hero: {
-    eyebrow: 'Alimentación institucional · Desde 2010',
+    brandName: 'Pimienta Alimentos',
+    eyebrow: 'Alimentación institucional',
     lead: 'Administramos cafeterías escolares, comedores empresariales y servicios para hospitales e instituciones en todo México, con sabor, higiene certificada y calidez humana.',
+    leadShort: 'Cafeterías, comedores y hospitales en todo México.',
     image: '/landing/hero-mesa.webp',
     imageAlt: 'Platillos recién servidos con ingredientes frescos sobre una mesa de madera',
     stats: [
       { value: '2010', label: 'Sirviendo a instituciones' },
-      { value: 'Distintivo H', label: 'Garantizado en 4 a 6 meses' },
+      { value: 'Distintivo H', label: 'Higiene certificada' },
       { value: '24 / 365', label: 'Soporte operativo continuo' },
       { value: '+20 años', label: 'Experiencia de nuestro equipo' },
     ] satisfies LandingStat[],

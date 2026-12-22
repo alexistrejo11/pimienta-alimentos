@@ -202,8 +202,12 @@ export const SORBO_SEDE = {
   name: 'Sorbo Café',
   slug: 'sorbo-cafe',
   campus: 'ESM – Escuela Superior de Medicina – IPN',
+  campusShort: 'ESM · IPN',
+  spot: 'A un lado del auditorio',
   address:
     'Salvador Díaz Mirón esq. Plan de San Luis S/N, Casco de Santo Tomás, Miguel Hidalgo, 11340 Ciudad de México, CDMX',
   heroImage: unsplash('1495474472287-4d71bcdd2085', 2000),
   schedule: [{ days: 'Lunes a viernes', hours: '7:00 – 20:00' }],
+  /** Machine-readable twin of `schedule` (weekday 0 = domingo, minutes since midnight, CDMX time). */
+  openingHours: { weekdays: [1, 2, 3, 4, 5], opens: 7 * 60, closes: 20 * 60, closesLabel: '20:00' },
 } as const;

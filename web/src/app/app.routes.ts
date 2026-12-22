@@ -457,6 +457,7 @@ export const routes: Routes = [
   },
   {
     path: '',
+    title: 'Pimienta Alimentos | Excelencia en Nutrición',
     loadComponent: () => import('./pages/home/home/home').then((m) => m.Home),
   },
   {
@@ -482,6 +483,7 @@ export const routes: Routes = [
   },
   {
     path: 'sedes/sorbo-cafe',
+    title: 'Sorbo Café · Menú digital | ESM IPN',
     loadComponent: () =>
       import('./pages/sedes/sorbo-cafe/sorbo-cafe-page').then((m) => m.SorboCafePage),
   },
