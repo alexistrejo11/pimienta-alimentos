@@ -18,7 +18,7 @@
 | **M3** — Codificador de payloads compartido | Pospuesto (DEC-014) | X4 usa `DesktopOutboxPayloads` validado por los golden de M1 |
 | **X4** — Sync de Desktop | **Completada** | X4a enrolamiento + tokens (DPAPI/libsecret), X4b bootstrap y cambios, X4c outbox y scheduler; 115 tests JVM en `:desktopApp` (Linux). Falta verificar `secret-tool` y DPAPI en hardware real |
 | **X5** — Impresión de Desktop | **Completada** | Procesador de print jobs, transportes cola del sistema y puerto directo (USB/serie/COM/Bluetooth SPP), cajón y scheduler; 139 tests JVM en `:desktopApp` (Linux). Falta probar con la POS-5890A real en Linux y Windows |
-| **X6** — Demo headless y UI Compose Desktop | **Siguiente** | Después: punto de decisión sobre compartir holders/UI |
+| **X6** — Demo headless y UI Compose Desktop | **En curso** | X6a (composición y flujo headless) completada, 145 tests JVM en `:desktopApp`. Sigue X6b (UI). Después: punto de decisión sobre compartir holders/UI |
 
 ## Reglas para todas las etapas
 
@@ -101,3 +101,6 @@
 
 ### X6 — Demo headless y UI Compose Desktop
 - Flujo completo headless en JVM y luego UI Compose Desktop. Al finalizar: decidir si conviene compartir holders/UI con Mobile.
+- **X6a, composición y flujo headless (completada)** (`desktop/app/`): `DesktopAppContainer` replica `PosApplication`: un único proveedor de bases, `DeviceSession`, ajustes locales, impresora guardada, `DesktopSyncPipeline` (reenrolamiento → `cancelSync`), schedulers de sync e impresión y `DesktopTaskScheduler`. `start()` arranca como `onCreate` (capacitación: importa la plantilla si no existe la base, si no solo agrega usuarios faltantes, y drena impresión; producción: sync e impresión). `enterTrainingMode`, `exitTrainingMode` y `resetTrainingPlayground` siguen el mismo orden que Mobile. `operations(mode)` arma todos los casos de uso sobre la base de un solo modo. `DesktopRuntimeModeStore` (debug arranca en capacitación) y `DesktopLocalSettings` usan properties con los defaults de Mobile. `DesktopTrainingTemplate` replica `TrainingBootstrapImporter` y lee el mismo `pos-training-bootstrap.json`, que Gradle copia desde los assets de Mobile al empaquetar.
+- **Pruebas JVM (6 en X6a):** turno completo en capacitación (venta, cancelación, merma, sangría, reimpresión, conteo, Corte Z, impresión simulada y reset), reinicio conservando ventas y modo persistido, producción contra MockWebServer (enrolar, vender, push en segundo plano y ticket en espera con `NO_PRINTER`), modo, ajustes y plantilla.
+- **X6b, UI Compose Desktop (siguiente):** portar `SessionCoordinator` y los holders, y las pantallas de Mobile; cablear `DesktopAppContainer` en `Main.kt` (hoy sigue la ventana placeholder).
