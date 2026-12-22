@@ -32,10 +32,16 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
+    // Windows DPAPI for device tokens (Crypt32Util). Linux uses the secret-tool process instead.
+    implementation(libs.jna)
+    implementation(libs.jna.platform)
 
     testImplementation(libs.junit)
     // Encodes real Argon2id PIN hashes in tests; production code only verifies them via :pos-sync-protocol.
     testImplementation(libs.bouncycastle.provider)
+    // Device API enrollment tests run against a local MockWebServer.
+    testImplementation(libs.mockwebserver)
+    testImplementation(libs.okhttp)
 }
 
 // Desktop payloads are compared byte for byte with Mobile's M1 golden files (read-only, never copied).

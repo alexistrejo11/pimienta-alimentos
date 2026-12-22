@@ -17,6 +17,10 @@ interface CatalogDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSite(site: SiteEntity)
 
+    // Mirrors Mobile SiteDao.clear(): enrollment replaces the single site row.
+    @Query("DELETE FROM site")
+    suspend fun clearSites()
+
     @Query("SELECT * FROM site LIMIT 1")
     suspend fun currentSite(): SiteEntity?
 
