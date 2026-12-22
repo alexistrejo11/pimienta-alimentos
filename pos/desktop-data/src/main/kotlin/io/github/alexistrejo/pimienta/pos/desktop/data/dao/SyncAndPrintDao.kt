@@ -87,6 +87,24 @@ interface SyncAndPrintDao {
     @Query("SELECT * FROM print_job WHERE status = :status ORDER BY createdAtEpochMillis ASC")
     suspend fun listPrintJobsByStatus(status: String): List<PrintJobEntity>
 
+    // Print queue transitions: same SQL as Mobile OperationsDao.
+    @Query("SELECT * FROM print_job WHERE status = 'PENDING' OR (status = 'FAILED' AND IFNULL(lastError, '') != 'UNSUPPORTED') ORDER BY createdAtEpochMillis ASC LIMIT 1")
+    suspend fun nextPrintJob(): PrintJobEntity?
+
+    // Claims a job; returns 0 when another drain already took it.
+    @Query("UPDATE print_job SET status = 'PRINTING', attemptCount = attemptCount + 1, lastAttemptAtEpochMillis = :attemptedAt, lastError = NULL WHERE id = :id AND status IN ('PENDING', 'FAILED')")
+    suspend fun markPrintJobPrinting(id: String, attemptedAt: Long): Int
+
+    // Returns PRINTING rows left behind by a killed process to the retry queue.
+    @Query("UPDATE print_job SET status = 'FAILED', lastError = :error WHERE status = 'PRINTING' AND (lastAttemptAtEpochMillis IS NULL OR lastAttemptAtEpochMillis < :olderThan)")
+    suspend fun reclaimStalePrintingJobs(olderThan: Long, error: String): Int
+
+    @Query("UPDATE print_job SET status = :status, lastError = :error WHERE id = :id")
+    suspend fun finishPrintJob(id: String, status: String, error: String?)
+
+    @Query("SELECT * FROM print_job WHERE id = :id LIMIT 1")
+    suspend fun findPrintJob(id: String): PrintJobEntity?
+
     @Query("SELECT COUNT(*) FROM print_job")
     suspend fun countPrintJobs(): Int
 }

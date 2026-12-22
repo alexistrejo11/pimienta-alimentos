@@ -83,6 +83,16 @@ interface OperationsDao {
     @Query("SELECT * FROM cash_withdrawal WHERE shiftId = :shiftId ORDER BY createdAtEpochMillis DESC")
     suspend fun listCashWithdrawals(shiftId: String): List<CashWithdrawalEntity>
 
+    // Print-time lookups: same SQL as Mobile OperationsDao.withdrawal/shiftClose/linesForShift.
+    @Query("SELECT * FROM cash_withdrawal WHERE id = :id LIMIT 1")
+    suspend fun findCashWithdrawalById(id: String): CashWithdrawalEntity?
+
+    @Query("SELECT * FROM shift_close WHERE id = :id LIMIT 1")
+    suspend fun findShiftCloseById(id: String): ShiftCloseEntity?
+
+    @Query("SELECT * FROM sale_line WHERE saleId IN (SELECT id FROM sale WHERE shiftId = :shiftId AND status != 'CANCELLED')")
+    suspend fun linesForShift(shiftId: String): List<SaleLineEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertInventoryMovements(movements: List<InventoryMovementEntity>)
 

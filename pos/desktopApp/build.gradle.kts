@@ -27,6 +27,8 @@ dependencies {
     // Shared business rules, PIN verification and the Desktop Room JVM persistence used by the use cases.
     implementation(project(":pos-domain"))
     implementation(project(":pos-sync-protocol"))
+    // Printer contracts, POS-5890A profile and the shared ESC/POS encoder.
+    implementation(project(":pos-hardware-api"))
     implementation(project(":desktop-data"))
     // DesktopPosDatabase extends RoomDatabase, so Room types must be on this module's compile classpath.
     implementation(libs.androidx.room.runtime)
