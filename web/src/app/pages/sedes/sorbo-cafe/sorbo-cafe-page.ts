@@ -24,6 +24,8 @@ import {
 
 const ALL = 'todos';
 const PAGE_SIZE = 12;
+/** Fixed header (4rem) plus the sticky category bar. */
+const STICKY_CHROME_HEIGHT = 136;
 
 const priceFormat = new Intl.NumberFormat('es-MX', {
   style: 'currency',
@@ -38,6 +40,24 @@ function normalize(value: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+}
+
+const cdmxClock = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Mexico_City',
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function isOpenAt(date: Date): boolean {
+  const parts = Object.fromEntries(cdmxClock.formatToParts(date).map((p) => [p.type, p.value]));
+  const weekday = WEEKDAYS.indexOf(parts['weekday']);
+  const minutes = Number(parts['hour']) * 60 + Number(parts['minute']);
+  const { weekdays, opens, closes } = SORBO_SEDE.openingHours;
+  return (weekdays as readonly number[]).includes(weekday) && minutes >= opens && minutes < closes;
 }
 
 @Component({
@@ -55,7 +75,12 @@ export class SorboCafePage implements AfterViewInit {
   readonly all = ALL;
 
   readonly navScrolled = signal(false);
-  readonly navOverlay = computed(() => !this.navScrolled());
+  readonly mobileMenuOpen = signal(false);
+  /** Transparent nav with light text while it sits over the dark hero. */
+  readonly navOverlay = computed(() => !this.navScrolled() && !this.mobileMenuOpen());
+
+  /** Null until hydrated in the browser, so SSR never renders a stale open/closed state. */
+  readonly openNow = signal<boolean | null>(null);
 
   readonly activeCategory = signal<string>(ALL);
   readonly search = signal('');
@@ -70,13 +95,22 @@ export class SorboCafePage implements AfterViewInit {
     fromEvent(window, 'scroll', { passive: true })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(update);
+    this.openNow.set(isOpenAt(new Date()));
   }
 
   readonly stats = [
-    { value: `${SORBO_PRODUCTS.length}`, label: 'Productos en menú' },
-    { value: 'Auditorio', label: 'Kiosco a un lado' },
     { value: SORBO_SEDE.schedule[0].hours, label: SORBO_SEDE.schedule[0].days },
+    { value: SORBO_SEDE.spot, label: SORBO_SEDE.campusShort },
+    { value: 'En barra y para llevar', label: 'Cobro en caja Pimienta Alimentos' },
   ];
+
+  toggleMobileMenu(): void {
+    this.mobileMenuOpen.update((open) => !open);
+  }
+
+  closeMobileMenu(): void {
+    this.mobileMenuOpen.set(false);
+  }
 
   readonly products = computed<SorboProduct[]>(() => {
     const active = this.activeCategory();
@@ -99,6 +133,22 @@ export class SorboCafePage implements AfterViewInit {
   selectCategory(id: string): void {
     this.activeCategory.set(id);
     this.visibleLimit.set(PAGE_SIZE);
+    this.scrollBackToProducts();
+  }
+
+  /** Keeps the first products of the new category in view when the user switched from deep in the list. */
+  private scrollBackToProducts(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+    const products = document.getElementById('menu-productos');
+    if (!products) {
+      return;
+    }
+    const top = products.getBoundingClientRect().top;
+    if (top < STICKY_CHROME_HEIGHT) {
+      window.scrollTo({ top: window.scrollY + top - STICKY_CHROME_HEIGHT, behavior: 'smooth' });
+    }
   }
 
   onSearch(event: Event): void {
