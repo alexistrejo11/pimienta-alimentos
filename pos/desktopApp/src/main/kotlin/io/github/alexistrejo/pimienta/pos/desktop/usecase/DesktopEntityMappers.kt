@@ -2,16 +2,24 @@ package io.github.alexistrejo.pimienta.pos.desktop.usecase
 
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CashCountAttemptEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CashWithdrawalEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.DeviceEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.LocalUserEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.PosPolicyEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.PrintJobEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ProductEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SaleEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ShiftEntity
+import io.github.alexistrejo.pimienta.pos.desktop.data.entity.SyncStateEntity
 import io.github.alexistrejo.pimienta.pos.domain.CashCountAttempt
 import io.github.alexistrejo.pimienta.pos.domain.CashWithdrawal
+import io.github.alexistrejo.pimienta.pos.domain.DeviceInfo
 import io.github.alexistrejo.pimienta.pos.domain.LocalUser
+import io.github.alexistrejo.pimienta.pos.domain.PosPolicy
+import io.github.alexistrejo.pimienta.pos.domain.PrintJobSummary
 import io.github.alexistrejo.pimienta.pos.domain.Product
 import io.github.alexistrejo.pimienta.pos.domain.Sale
 import io.github.alexistrejo.pimienta.pos.domain.Shift
+import io.github.alexistrejo.pimienta.pos.domain.SyncStatus
 
 // Maps Desktop Room rows to the shared domain models, mirroring Mobile's EntityMappers.
 internal fun ProductEntity.toDomain(): Product = Product(
@@ -86,4 +94,50 @@ internal fun CashWithdrawalEntity.toDomain(): CashWithdrawal = CashWithdrawal(
     authorizedByUserId = authorizedByUserId,
     authorizedByRole = authorizedByRole,
     createdAtEpochMillis = createdAtEpochMillis,
+)
+
+internal fun DeviceEntity.toDomain(): DeviceInfo = DeviceInfo(
+    id = id,
+    name = name,
+    visibleCode = visibleCode,
+    nextEventSequence = nextEventSequence,
+    siteId = siteId,
+    status = status,
+    minAppVersion = minAppVersion,
+    schemaVersionsJson = schemaVersionsJson,
+)
+
+internal fun PrintJobEntity.toDomain(): PrintJobSummary = PrintJobSummary(
+    id = id,
+    saleId = saleId,
+    status = status,
+    duplicate = duplicate,
+    createdAtEpochMillis = createdAtEpochMillis,
+    documentType = documentType,
+    templateVersion = templateVersion,
+    attemptCount = attemptCount,
+    lastAttemptAtEpochMillis = lastAttemptAtEpochMillis,
+    lastError = lastError,
+)
+
+internal fun PosPolicyEntity.toDomain(): PosPolicy = PosPolicy(
+    siteId = siteId,
+    allowNegativeStock = allowNegativeStock,
+    allowOpenProducts = allowOpenProducts,
+    defaultNegativeStockLimit = defaultNegativeStockLimit,
+    staleCatalogWarnHours = staleCatalogWarnHours,
+    staleCatalogBlockHours = staleCatalogBlockHours,
+    openAmountCategoriesJson = openAmountCategoriesJson,
+    stockless = stockless,
+    highSaleWarningCentavos = highSaleWarningCentavos,
+    highChangeWarningCentavos = highChangeWarningCentavos,
+)
+
+internal fun SyncStateEntity.toDomain(): SyncStatus = SyncStatus(
+    baseUrl = baseUrl,
+    changesCursor = changesCursor,
+    bootstrapSnapshotId = bootstrapSnapshotId,
+    lastSuccessfulAtEpochMillis = lastSuccessfulAtEpochMillis,
+    lastError = lastError,
+    status = status,
 )

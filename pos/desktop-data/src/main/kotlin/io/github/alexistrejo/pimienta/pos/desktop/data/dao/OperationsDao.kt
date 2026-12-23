@@ -26,6 +26,10 @@ interface OperationsDao {
     @Query("SELECT * FROM shift WHERE status = 'OPEN' LIMIT 1")
     suspend fun activeShift(): ShiftEntity?
 
+    // Same query as Mobile's observeActiveShift(): the UI leaves the register as soon as the shift closes.
+    @Query("SELECT * FROM shift WHERE status = 'OPEN' LIMIT 1")
+    fun observeActiveShift(): Flow<ShiftEntity?>
+
     @Query("SELECT * FROM shift WHERE deviceId = :deviceId AND status = 'OPEN' LIMIT 1")
     suspend fun openShift(deviceId: String): ShiftEntity?
 
@@ -153,4 +157,17 @@ interface OperationsDao {
 
     @Query("SELECT COALESCE(SUM(quantity), 0) FROM sale_line WHERE lineType = :lineType AND saleId IN (SELECT id FROM sale WHERE shiftId = :shiftId AND status != 'CANCELLED')")
     suspend fun lineQuantityForShift(shiftId: String, lineType: String): Int
+
+    // Manager dashboard day window — same SQL as Mobile OperationsDao.
+    @Query("SELECT * FROM sale WHERE confirmedAtEpochMillis BETWEEN :from AND :to ORDER BY confirmedAtEpochMillis DESC")
+    suspend fun salesBetween(from: Long, to: Long): List<SaleEntity>
+
+    @Query("SELECT * FROM sale_line WHERE saleId IN (SELECT id FROM sale WHERE confirmedAtEpochMillis BETWEEN :from AND :to AND status != 'CANCELLED') ORDER BY subtotalCentavos DESC")
+    suspend fun linesBetween(from: Long, to: Long): List<SaleLineEntity>
+
+    @Query("SELECT * FROM cash_withdrawal WHERE createdAtEpochMillis BETWEEN :from AND :to ORDER BY createdAtEpochMillis DESC")
+    suspend fun withdrawalsBetween(from: Long, to: Long): List<CashWithdrawalEntity>
+
+    @Query("SELECT * FROM inventory_movement WHERE createdAtEpochMillis BETWEEN :from AND :to ORDER BY createdAtEpochMillis DESC")
+    suspend fun inventoryMovementsBetween(from: Long, to: Long): List<InventoryMovementEntity>
 }

@@ -37,6 +37,17 @@ internal fun siteNeedsClear(currentId: String?, incomingId: String): Boolean =
 
 // Device-name rules copied from Mobile DeviceNameSync.kt (internal to :app, so not shareable as-is).
 internal const val DEVICE_NAME_MAX_LENGTH = 40
+internal const val DEVICE_NAME_UPDATED_MESSAGE = "Nombre actualizado"
+internal const val DEVICE_NAME_PENDING_MESSAGE =
+    "Guardado en esta caja; pendiente de sincronizar con el servidor."
+internal const val DEVICE_NAME_INVALID_MESSAGE = "Escribe un nombre de hasta 40 caracteres."
+
+// Outcome of a local rename plus the attempt to PATCH the device.
+internal sealed class DeviceRenameResult {
+    data object Invalid : DeviceRenameResult()
+    data object Synced : DeviceRenameResult()
+    data object Pending : DeviceRenameResult()
+}
 
 // Trimmed name accepted by enroll and PATCH /devices/me. Null when the text cannot be saved.
 internal fun normalizeDeviceName(raw: String): String? {

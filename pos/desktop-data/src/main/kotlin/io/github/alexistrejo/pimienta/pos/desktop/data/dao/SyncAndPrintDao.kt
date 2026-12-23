@@ -59,6 +59,23 @@ interface SyncAndPrintDao {
     @Query("SELECT MIN(createdAtEpochMillis) FROM outbox_event WHERE status IN ('PENDING','RETRY')")
     suspend fun oldestPendingEventAt(): Long?
 
+    // Pending badge in the UI: same SQL as Mobile OperationsDao.observePendingEventCount.
+    @Query("SELECT COUNT(*) FROM outbox_event WHERE status IN ('PENDING', 'IN_FLIGHT', 'FAILED_RETRYABLE', 'RETRY')")
+    fun observePendingEventCount(): Flow<Int>
+
+    @Query("SELECT * FROM sync_state WHERE id = 1")
+    fun observeSyncState(): Flow<SyncStateEntity?>
+
+    // Read-only status lookups for history and devices screens — same SQL as Mobile OperationsDao.
+    @Query("SELECT status FROM outbox_event WHERE aggregateId = :aggregateId AND type = :type ORDER BY sequence DESC LIMIT 1")
+    suspend fun outboxEventStatus(aggregateId: String, type: String): String?
+
+    @Query("SELECT status FROM print_job WHERE saleId = :documentId AND documentType = :documentType ORDER BY createdAtEpochMillis DESC LIMIT 1")
+    suspend fun latestPrintJobStatus(documentId: String, documentType: String): String?
+
+    @Query("SELECT * FROM print_job WHERE status IN ('PENDING', 'FAILED') ORDER BY createdAtEpochMillis DESC")
+    suspend fun pendingPrintJobs(): List<PrintJobEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSyncState(state: SyncStateEntity)
 

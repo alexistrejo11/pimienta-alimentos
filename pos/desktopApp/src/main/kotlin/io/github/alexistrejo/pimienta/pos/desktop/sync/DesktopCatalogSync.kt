@@ -176,7 +176,7 @@ class DesktopCatalogSync(
         }
     }
 
-    private suspend fun confirmDeviceName(canonical: String) {
+    internal suspend fun confirmDeviceName(canonical: String) {
         deviceConfig.clearPendingDeviceName()
         runner.write {
             val device = userAndDeviceDao().currentDevice() ?: return@write

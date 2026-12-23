@@ -55,6 +55,24 @@ interface CatalogDao {
     @Query("UPDATE product SET stock = :stock WHERE id = :productId")
     suspend fun updateProductStock(productId: String, stock: String)
 
+    // Catalog as the UI shows it: same SQL as Mobile ProductDao.getAll/observeAll/findByCode/findById.
+    // Stock is centralStock plus local controlled movements whose event has not synced yet.
+    @Query("SELECT p.id, p.sku, p.barcode, p.name, p.saleCategory, p.unit, p.price, p.cost, p.available, CAST(CAST(p.centralStock AS REAL) + CASE WHEN p.stockPolicy = 'CONTROLLED' THEN COALESCE((SELECT SUM(m.quantityDelta) FROM inventory_movement m JOIN outbox_event e ON e.id = m.syncEventId WHERE m.productId = p.id AND e.status NOT IN ('SYNCED', 'REJECTED')), 0) ELSE 0 END AS TEXT) AS stock, p.stockMin, p.stockPolicy, p.negativeStockLimit, p.centralStock FROM product p ORDER BY p.saleCategory COLLATE NOCASE, p.name COLLATE NOCASE")
+    suspend fun catalogWithStock(): List<ProductEntity>
+
+    @Query("SELECT p.id, p.sku, p.barcode, p.name, p.saleCategory, p.unit, p.price, p.cost, p.available, CAST(CAST(p.centralStock AS REAL) + CASE WHEN p.stockPolicy = 'CONTROLLED' THEN COALESCE((SELECT SUM(m.quantityDelta) FROM inventory_movement m JOIN outbox_event e ON e.id = m.syncEventId WHERE m.productId = p.id AND e.status NOT IN ('SYNCED', 'REJECTED')), 0) ELSE 0 END AS TEXT) AS stock, p.stockMin, p.stockPolicy, p.negativeStockLimit, p.centralStock FROM product p ORDER BY p.saleCategory COLLATE NOCASE, p.name COLLATE NOCASE")
+    fun observeCatalogWithStock(): Flow<List<ProductEntity>>
+
+    @Query("SELECT p.id, p.sku, p.barcode, p.name, p.saleCategory, p.unit, p.price, p.cost, p.available, CAST(CAST(p.centralStock AS REAL) + CASE WHEN p.stockPolicy = 'CONTROLLED' THEN COALESCE((SELECT SUM(m.quantityDelta) FROM inventory_movement m JOIN outbox_event e ON e.id = m.syncEventId WHERE m.productId = p.id AND e.status NOT IN ('SYNCED', 'REJECTED')), 0) ELSE 0 END AS TEXT) AS stock, p.stockMin, p.stockPolicy, p.negativeStockLimit, p.centralStock FROM product p WHERE p.barcode = :code OR p.sku = :code LIMIT 1")
+    suspend fun findProductByCode(code: String): ProductEntity?
+
+    @Query("SELECT p.id, p.sku, p.barcode, p.name, p.saleCategory, p.unit, p.price, p.cost, p.available, CAST(CAST(p.centralStock AS REAL) + CASE WHEN p.stockPolicy = 'CONTROLLED' THEN COALESCE((SELECT SUM(m.quantityDelta) FROM inventory_movement m JOIN outbox_event e ON e.id = m.syncEventId WHERE m.productId = p.id AND e.status NOT IN ('SYNCED', 'REJECTED')), 0) ELSE 0 END AS TEXT) AS stock, p.stockMin, p.stockPolicy, p.negativeStockLimit, p.centralStock FROM product p WHERE p.id = :id LIMIT 1")
+    suspend fun findProductWithStockById(id: String): ProductEntity?
+
+    // Same SQL as Mobile SyncProjectionDao.activeCategories.
+    @Query("SELECT * FROM catalog_category WHERE siteId = :siteId AND active = 1 ORDER BY name COLLATE NOCASE")
+    suspend fun activeCategoriesForSite(siteId: String): List<CatalogCategoryEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCategories(categories: List<CatalogCategoryEntity>)
 
@@ -69,6 +87,9 @@ interface CatalogDao {
 
     @Query("SELECT * FROM pos_policy WHERE id = 1 LIMIT 1")
     suspend fun currentPolicy(): PosPolicyEntity?
+
+    @Query("SELECT * FROM pos_policy WHERE id = 1")
+    fun observePolicy(): Flow<PosPolicyEntity?>
 
     @Query("DELETE FROM pos_policy")
     suspend fun clearPolicy()
