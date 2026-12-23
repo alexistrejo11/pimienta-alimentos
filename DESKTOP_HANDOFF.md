@@ -1,11 +1,11 @@
 # Handoff — POS Desktop
 
 > **Documento principal de continuación.** Estado verificado contra el repositorio el **2026-12-21**.
-> Complementos: [DESKTOP_ROADMAP.md](DESKTOP_ROADMAP.md) · [DESKTOP_ARCHITECTURE.md](DESKTOP_ARCHITECTURE.md) · [DESKTOP_DECISIONS.md](DESKTOP_DECISIONS.md).
+> Complementos: [DESKTOP_ROADMAP.md](DESKTOP_ROADMAP.md) · [DESKTOP_ARCHITECTURE.md](DESKTOP_ARCHITECTURE.md) · [DESKTOP_DECISIONS.md](DESKTOP_DECISIONS.md) · [DESKTOP_X6B_PLAN.md](DESKTOP_X6B_PLAN.md).
 
 ## 1. Resumen ejecutivo
 
-- **Proyecto:** POS Desktop (Windows y Linux), port de POS Mobile Android (`pos/`) a Desktop. Su comportamiento es una **réplica funcional de Mobile**: no se introducen nuevas reglas de negocio ni cambios de comportamiento exclusivos de Desktop; las diferencias técnicas de plataforma solo se conservan si no alteran la semántica funcional.
+- **Proyecto:** POS Desktop (Windows y Linux), port de POS Mobile Android (`pos/`) a Desktop. Es una **réplica funcional y de UI de Mobile**: el comportamiento, las pantallas, los flujos y los textos se replican tal cual en Desktop, adaptando únicamente lo que depende del entorno (ventana, teclado físico/HID, impresión por cola o puerto del SO, keyring del SO, sin updater de APK). No se introducen nuevas reglas de negocio ni cambios de comportamiento exclusivos de Desktop.
 - **Regla máxima:** POS Mobile está en producción cobrando ventas reales. **No se modifican** Room Android v21, sus DAOs, transacciones, migraciones ni el pipeline de sincronización.
 - **Arquitectura aprobada (híbrida B+C):** se comparten dominio (`:pos-domain`), contratos de hardware (`:pos-hardware-api`) y, cuando toque sync, el protocolo (`:pos-sync-protocol`). La persistencia, orquestación y UI van por plataforma (`:app` en Android; `:desktop-data` y `:desktopApp` en JVM Desktop).
 - **Dirección actual:** avanzar por paridad funcional progresiva (Turnos, Ventas, Retiros, Cancelaciones, Inventario, Cierre de turno, Sync, Impresión). No hace falta completar M2a/M2b/M3 antes de X1–X3; la extracción del protocolo compartido espera hasta que se necesite para la sincronización Desktop.
