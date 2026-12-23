@@ -1,51 +1,110 @@
 package io.github.alexistrejo.pimienta.pos.desktop
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import io.github.alexistrejo.pimienta.pos.desktop.app.DesktopAppContainer
+import io.github.alexistrejo.pimienta.pos.desktop.app.repository
+import io.github.alexistrejo.pimienta.pos.desktop.app.screenPorts
+import io.github.alexistrejo.pimienta.pos.desktop.session.DesktopSessionEnvironment
+import io.github.alexistrejo.pimienta.pos.desktop.session.SessionCoordinator
+import io.github.alexistrejo.pimienta.pos.desktop.session.SessionDestination
+import io.github.alexistrejo.pimienta.pos.desktop.ui.sale.Sale
+import io.github.alexistrejo.pimienta.pos.desktop.ui.setup.Access
+import io.github.alexistrejo.pimienta.pos.desktop.ui.setup.EnrollmentScreen
+import io.github.alexistrejo.pimienta.pos.desktop.ui.setup.Loading
+import io.github.alexistrejo.pimienta.pos.desktop.ui.setup.RuntimeModeBanner
+import io.github.alexistrejo.pimienta.pos.hardware.BarcodeScanner
 
-// Pimienta dark palette, same values as the Android POS theme.
-private val PimientaDark = darkColorScheme(
-    primary = Color(0xFFAF101A),
-    onPrimary = Color(0xFFFFFFFF),
-    background = Color(0xFF0C0A09),
-    surface = Color(0xFF1C1917),
-    onSurface = Color(0xFFFAFAF9),
-    onSurfaceVariant = Color(0xFFA8A29E),
-)
-
-// Bootstrap screen: confirms the window renders and Compose handles clicks.
+// Renders the root screen for the current session state and forwards user events to the coordinator
+// (Mobile PosApp). ManagerPanel and DevicesScreen are wired in X6b.3 and X6b.4.
 @Composable
-fun DesktopApp() {
-    var clicks by remember { mutableIntStateOf(0) }
-    MaterialTheme(colorScheme = PimientaDark) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Box(contentAlignment = Alignment.Center) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(APP_TITLE, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text("Desktop está funcionando.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { clicks++ }) {
-                        Text(if (clicks == 0) "Probar interacción" else "Clics: $clicks")
-                    }
-                }
+internal fun PosApp(
+    container: DesktopAppContainer,
+    scanner: BarcodeScanner,
+    dark: Boolean,
+    onTheme: (Boolean) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val coordinator = remember { SessionCoordinator(scope, DesktopSessionEnvironment(container)) }
+    val state by coordinator.state.collectAsState()
+    // Recreated after mode switches so queries hit the newly selected database.
+    val repository = remember(state.mode) { container.repository(state.mode) }
+    // Screens get narrow ports and build their own holders; none of them sees the repository.
+    val ports = remember(repository) { container.screenPorts(repository) }
+
+    LaunchedEffect(coordinator) { coordinator.start() }
+
+    // HID wedge must not intercept Enter while the enrollment form is visible.
+    LaunchedEffect(scanner, state.initialized, state.showEnrollment) {
+        if (state.initialized && !state.showEnrollment) scanner.start() else scanner.stop()
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        if (state.shift == null) {
+            RuntimeModeBanner(
+                mode = state.mode,
+                dark = dark,
+                onTheme = onTheme,
+                requiresPinForSwitch = state.requiresPinForSwitch,
+                authorizers = state.switchAuthorizers,
+                onSwitchRequested = coordinator::switchMode,
+                onResetDemo = if (state.canResetTrainingDemo) {
+                    { coordinator.resetTrainingDemo() }
+                } else {
+                    null
+                },
+                availableUpdateVersionName = state.availableUpdateVersionName,
+                onForceSync = { coordinator.syncNow() },
+            )
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (val destination = state.destination) {
+                is SessionDestination.Loading -> Loading(destination.message, { coordinator.reload() })
+                SessionDestination.Enrollment ->
+                    EnrollmentScreen(
+                        busy = state.enrolling,
+                        error = state.enrollmentErrorMessage,
+                    ) { code, name -> coordinator.enroll(code, name) }
+                is SessionDestination.WaitingForCatalog -> Loading(
+                    message = destination.message,
+                    reload = { coordinator.syncNow(markCatalogSyncAttempted = true) },
+                    onResetEnrollment = if (destination.canResetEnrollment) {
+                        { coordinator.requestReenrollment() }
+                    } else {
+                        null
+                    },
+                )
+                SessionDestination.Access -> Access(
+                    users = state.users,
+                    ports = ports,
+                    notice = state.notice,
+                    mode = state.mode,
+                    opened = coordinator::onShiftOpened,
+                    message = coordinator::showNotice,
+                )
+                is SessionDestination.Sale -> Sale(
+                    ports = ports,
+                    shift = destination.shift,
+                    cashier = state.users.firstOrNull { it.id == destination.shift.cashierId }?.displayName ?: "Cajero",
+                    users = state.users,
+                    products = state.products,
+                    policy = state.policy,
+                    syncState = state.syncState,
+                    dark = dark,
+                    onTheme = onTheme,
+                    onShiftClosed = { coordinator.onShiftClosed() },
+                    scanner = scanner,
+                    printerPreferences = container.printerPreferences,
+                )
             }
         }
     }
