@@ -14,6 +14,7 @@ import io.github.alexistrejo.pimienta.pos.desktop.sync.DesktopCatalogSync
 import io.github.alexistrejo.pimienta.pos.desktop.sync.DesktopDeviceConfigStore
 import io.github.alexistrejo.pimienta.pos.desktop.sync.DesktopDeviceTokenStore
 import io.github.alexistrejo.pimienta.pos.desktop.sync.DesktopEnrollDevice
+import io.github.alexistrejo.pimienta.pos.desktop.sync.DesktopRemoteCalls
 import io.github.alexistrejo.pimienta.pos.desktop.sync.DesktopSecretBackend
 import io.github.alexistrejo.pimienta.pos.desktop.sync.DesktopSecretBackends
 import io.github.alexistrejo.pimienta.pos.desktop.sync.DesktopSyncPipeline
@@ -72,6 +73,7 @@ class DesktopAppContainer(
     val printScheduler = DesktopPrintScheduler(scope, { drainPrintQueue(provider, printerPreferences) })
     val taskScheduler = DesktopTaskScheduler(syncScheduler, printScheduler)
     val enroller = DesktopEnrollDevice(provider, session, deviceConfig, catalogSync, appVersionName, isDebug)
+    internal val remoteCalls = DesktopRemoteCalls(provider, session, catalogSync, deviceConfig)
 
     // Signals when a cold-start training import has finished (or is not needed).
     private val trainingReady = CompletableDeferred<Unit>()

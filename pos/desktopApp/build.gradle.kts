@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.compose.multiplatform)
+    // Holders persist their drafts as @Serializable snapshots, like Mobile.
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // Compose Desktop needs Java 17+ bytecode; the build JDK may be newer.
@@ -48,9 +50,35 @@ dependencies {
     testImplementation(libs.okhttp)
 }
 
+// Single source for the installer version and the version shown in the mode banner.
+val desktopVersionName = "1.0.0"
+
+// Writes build-info.properties (Desktop's BuildConfig.VERSION_NAME).
+val generateBuildInfo by tasks.registering {
+    val output = layout.buildDirectory.dir("generated/build-info")
+    val version = desktopVersionName
+    inputs.property("versionName", version)
+    outputs.dir(output)
+    doLast {
+        output.get().file("build-info.properties").asFile.apply {
+            parentFile.mkdirs()
+            writeText("versionName=$version\n")
+        }
+    }
+}
+
 // Training mode seeds from Mobile's template asset so both apps train on the same demo catalog.
+// The UI reuses Mobile's bundled fonts and logo instead of keeping copies.
 tasks.processResources {
     from("../app/src/main/assets/pos-training-bootstrap.json")
+    from("../app/src/main/res/font") { into("fonts") }
+    from("../app/src/main/res/drawable/logo.png")
+    from(generateBuildInfo)
+}
+
+// `run` is the developer build: same debug defaults as Mobile's debug APK (training mode, theme toggle).
+tasks.withType<JavaExec>().configureEach {
+    if (name == "run") systemProperty("pimienta.debug", "true")
 }
 
 // Desktop payloads are compared byte for byte with Mobile's M1 golden files (read-only, never copied).
@@ -68,7 +96,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Deb, TargetFormat.Msi, TargetFormat.Exe)
             packageName = "PimientaPOS"
-            packageVersion = "1.0.0"
+            packageVersion = desktopVersionName
             description = "Pimienta POS Desktop"
             vendor = "Pimienta Alimentos"
 
