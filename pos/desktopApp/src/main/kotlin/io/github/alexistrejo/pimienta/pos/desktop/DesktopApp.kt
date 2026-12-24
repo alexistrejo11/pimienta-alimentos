@@ -20,6 +20,7 @@ import io.github.alexistrejo.pimienta.pos.desktop.app.screenPorts
 import io.github.alexistrejo.pimienta.pos.desktop.session.DesktopSessionEnvironment
 import io.github.alexistrejo.pimienta.pos.desktop.session.SessionCoordinator
 import io.github.alexistrejo.pimienta.pos.desktop.session.SessionDestination
+import io.github.alexistrejo.pimienta.pos.desktop.ui.devices.DevicesScreen
 import io.github.alexistrejo.pimienta.pos.desktop.ui.manager.ManagerAccess
 import io.github.alexistrejo.pimienta.pos.desktop.ui.manager.ManagerPanel
 import io.github.alexistrejo.pimienta.pos.desktop.ui.sale.Sale
@@ -30,7 +31,7 @@ import io.github.alexistrejo.pimienta.pos.desktop.ui.setup.RuntimeModeBanner
 import io.github.alexistrejo.pimienta.pos.hardware.BarcodeScanner
 
 // Renders the root screen for the current session state and forwards user events to the coordinator
-// (Mobile PosApp). DevicesScreen is wired in X6b.4.
+// (Mobile PosApp).
 @Composable
 internal fun PosApp(
     container: DesktopAppContainer,
@@ -49,6 +50,7 @@ internal fun PosApp(
     var standaloneManagerId by rememberSaveable { mutableStateOf<String?>(null) }
     val standaloneManager = remember(standaloneManagerId, state.users) { state.users.firstOrNull { it.id == standaloneManagerId } }
     var managerAccessOpen by rememberSaveable { mutableStateOf(false) }
+    var devicesOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(coordinator) { coordinator.start() }
 
@@ -87,6 +89,7 @@ internal fun PosApp(
                 availableUpdateVersionName = state.availableUpdateVersionName,
                 onForceSync = { coordinator.syncNow() },
                 onOpenManager = { managerAccessOpen = true },
+                onOpenDevices = { devicesOpen = true },
             )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -106,6 +109,12 @@ internal fun PosApp(
                         coordinator.onShiftClosed()
                         standaloneManagerId = null
                     },
+                )
+            } else if (devicesOpen) {
+                DevicesScreen(
+                    ports = ports,
+                    onReturn = { devicesOpen = false },
+                    returnLabel = if (state.shift != null) "Volver a caja" else "Volver",
                 )
             } else when (val destination = state.destination) {
                 is SessionDestination.Loading -> Loading(destination.message, { coordinator.reload() })

@@ -1,6 +1,7 @@
 package io.github.alexistrejo.pimienta.pos.desktop.ui.sale
 import io.github.alexistrejo.pimienta.pos.desktop.printing.DesktopPrinterPreferences
 import io.github.alexistrejo.pimienta.pos.desktop.ui.catalog.*
+import io.github.alexistrejo.pimienta.pos.desktop.ui.devices.*
 import io.github.alexistrejo.pimienta.pos.desktop.ui.manager.*
 
 import androidx.compose.foundation.background
@@ -130,7 +131,7 @@ internal fun Sale(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
         val landscape = maxWidth > maxHeight
-        // The authorized Manager panel replaces the sale workspace; DevicesScreen joins in X6b.4.
+        // The authorized Manager panel or the devices screen replaces the sale workspace.
         if (manager != null) {
             ManagerPanel(
                 shift = shift,
@@ -147,6 +148,12 @@ internal fun Sale(
                     onShiftClosed()
                 },
             )
+        } else if (devicesOpen) {
+            DevicesScreen(
+                ports = ports,
+                onReturn = { devicesOpen = false },
+                returnLabel = "Volver a caja",
+            )
         } else Column(Modifier.fillMaxSize()) {
             StatusBar(
                 cashier = cashier,
@@ -154,7 +161,7 @@ internal fun Sale(
                 syncLabel = if (policy?.stockless == true) salesOnlySyncLabel(ui.pendingEvents) else inventorySyncLabel(syncState, ui.pendingEvents),
                 landscape = landscape,
                 openManager = { managerAccessRequested = true },
-                openDevices = { scope.launch { feedbackHost.showSnackbar("Dispositivos llega en X6b.4.") } },
+                openDevices = { devicesOpen = true },
                 openWithdrawal = { withdrawalRequested = true },
                 withdrawalEnabled = !checkout && !busy,
                 printerLabel = printerLabel,
