@@ -8,8 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.alexistrejo.pimienta.pos.desktop.app.DesktopAppContainer
 import io.github.alexistrejo.pimienta.pos.desktop.app.repository
@@ -17,6 +20,8 @@ import io.github.alexistrejo.pimienta.pos.desktop.app.screenPorts
 import io.github.alexistrejo.pimienta.pos.desktop.session.DesktopSessionEnvironment
 import io.github.alexistrejo.pimienta.pos.desktop.session.SessionCoordinator
 import io.github.alexistrejo.pimienta.pos.desktop.session.SessionDestination
+import io.github.alexistrejo.pimienta.pos.desktop.ui.manager.ManagerAccess
+import io.github.alexistrejo.pimienta.pos.desktop.ui.manager.ManagerPanel
 import io.github.alexistrejo.pimienta.pos.desktop.ui.sale.Sale
 import io.github.alexistrejo.pimienta.pos.desktop.ui.setup.Access
 import io.github.alexistrejo.pimienta.pos.desktop.ui.setup.EnrollmentScreen
@@ -25,7 +30,7 @@ import io.github.alexistrejo.pimienta.pos.desktop.ui.setup.RuntimeModeBanner
 import io.github.alexistrejo.pimienta.pos.hardware.BarcodeScanner
 
 // Renders the root screen for the current session state and forwards user events to the coordinator
-// (Mobile PosApp). ManagerPanel and DevicesScreen are wired in X6b.3 and X6b.4.
+// (Mobile PosApp). DevicesScreen is wired in X6b.4.
 @Composable
 internal fun PosApp(
     container: DesktopAppContainer,
@@ -40,8 +45,25 @@ internal fun PosApp(
     val repository = remember(state.mode) { container.repository(state.mode) }
     // Screens get narrow ports and build their own holders; none of them sees the repository.
     val ports = remember(repository) { container.screenPorts(repository) }
+    // Manager opened from the mode banner, without a cashier session.
+    var standaloneManagerId by rememberSaveable { mutableStateOf<String?>(null) }
+    val standaloneManager = remember(standaloneManagerId, state.users) { state.users.firstOrNull { it.id == standaloneManagerId } }
+    var managerAccessOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(coordinator) { coordinator.start() }
+
+    if (managerAccessOpen) {
+        ManagerAccess(
+            users = state.users,
+            verifyPin = ports.pinCheck,
+            training = ports.training,
+            onDismiss = { managerAccessOpen = false },
+            onAuthorized = { authed ->
+                managerAccessOpen = false
+                standaloneManagerId = authed.id
+            },
+        )
+    }
 
     // HID wedge must not intercept Enter while the enrollment form is visible.
     LaunchedEffect(scanner, state.initialized, state.showEnrollment) {
@@ -64,10 +86,28 @@ internal fun PosApp(
                 },
                 availableUpdateVersionName = state.availableUpdateVersionName,
                 onForceSync = { coordinator.syncNow() },
+                onOpenManager = { managerAccessOpen = true },
             )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (val destination = state.destination) {
+            val activeStandaloneManager = standaloneManager
+            if (activeStandaloneManager != null) {
+                ManagerPanel(
+                    shift = state.shift,
+                    manager = activeStandaloneManager,
+                    users = state.users,
+                    products = state.products,
+                    pendingEvents = state.pendingEventsCount,
+                    ports = ports,
+                    dark = dark,
+                    onTheme = onTheme,
+                    onReturnToSale = { standaloneManagerId = null },
+                    onShiftClosed = {
+                        coordinator.onShiftClosed()
+                        standaloneManagerId = null
+                    },
+                )
+            } else when (val destination = state.destination) {
                 is SessionDestination.Loading -> Loading(destination.message, { coordinator.reload() })
                 SessionDestination.Enrollment ->
                     EnrollmentScreen(

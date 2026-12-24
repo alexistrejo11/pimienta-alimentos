@@ -130,14 +130,30 @@ internal fun Sale(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
         val landscape = maxWidth > maxHeight
-        // ManagerPanel (X6b.3) and DevicesScreen (X6b.4) replace these branches in the next phases.
-        Column(Modifier.fillMaxSize()) {
+        // The authorized Manager panel replaces the sale workspace; DevicesScreen joins in X6b.4.
+        if (manager != null) {
+            ManagerPanel(
+                shift = shift,
+                manager = manager,
+                users = users,
+                products = products,
+                pendingEvents = ui.pendingEvents,
+                ports = ports,
+                dark = dark,
+                onTheme = onTheme,
+                onReturnToSale = { managerId = null },
+                onShiftClosed = {
+                    managerId = null
+                    onShiftClosed()
+                },
+            )
+        } else Column(Modifier.fillMaxSize()) {
             StatusBar(
                 cashier = cashier,
                 pending = ui.pendingEvents,
                 syncLabel = if (policy?.stockless == true) salesOnlySyncLabel(ui.pendingEvents) else inventorySyncLabel(syncState, ui.pendingEvents),
                 landscape = landscape,
-                openManager = { scope.launch { feedbackHost.showSnackbar("Panel Manager llega en la siguiente fase (X6b.3).") } },
+                openManager = { managerAccessRequested = true },
                 openDevices = { scope.launch { feedbackHost.showSnackbar("Dispositivos llega en X6b.4.") } },
                 openWithdrawal = { withdrawalRequested = true },
                 withdrawalEnabled = !checkout && !busy,
@@ -350,7 +366,19 @@ internal fun Sale(
             }
         }
 
-        // ManagerAccess modal is wired in X6b.3.
+        // Manager PIN check; the cashier session stays open underneath.
+        if (managerAccessRequested) {
+            ManagerAccess(
+                users = users,
+                verifyPin = ports.pinCheck,
+                training = ports.training,
+                onDismiss = { managerAccessRequested = false },
+                onAuthorized = {
+                    managerId = it.id
+                    managerAccessRequested = false
+                },
+            )
+        }
         SnackbarHost(
             hostState = feedbackHost,
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
