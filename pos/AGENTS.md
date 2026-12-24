@@ -1,9 +1,14 @@
 # Mobile POS (Android)
 
-Production **Kotlin + Jetpack Compose** point-of-sale for school cafeterias. Tablets use it to open shifts, sell, and charge. Gradle modules `:app` (Android app), `:pos-domain` and `:pos-hardware-api` (KMP Android + JVM, pure Kotlin), plus `:desktop-data` (Desktop Room JVM persistence) and `:desktopApp` (Compose Desktop bootstrap), both JVM only, package `io.github.alexistrejo.pimienta.pos`.
+Production **Kotlin + Jetpack Compose** point-of-sale for school cafeterias. Tablets use it to open shifts, sell, and charge. Gradle modules, package `io.github.alexistrejo.pimienta.pos`:
+
+- `:app` — Android app (production).
+- `:pos-domain`, `:pos-hardware-api`, `:pos-sync-protocol` — KMP Android + JVM, shared by both apps (rules, ESC/POS, Device API client, `DeviceSession`, `PinVerifier`).
+- `:desktop-data` — Desktop Room JVM persistence (own schema v1).
+- `:desktopApp` — POS Desktop (Windows/Linux, Compose Desktop): a functional and UI port of `:app`, feature-complete; pending manual and real-hardware testing.
 
 - `:app` is native Android; only the pure modules are KMP. Mobile's Room (Android, schema v21) stays in `:app`. Desktop has its own independent Room JVM database in `:desktop-data` (schema v1); no entities, DAOs or `RoomDatabase` are shared between them.
-- Desktop POS plan (hybrid B+C architecture, roadmap, decisions): [DESKTOP_HANDOFF.md](../DESKTOP_HANDOFF.md), [DESKTOP_ROADMAP.md](../DESKTOP_ROADMAP.md).
+- Desktop POS plan (hybrid B+C architecture, roadmap, decisions): [DESKTOP_HANDOFF.md](../DESKTOP_HANDOFF.md), [DESKTOP_ROADMAP.md](../DESKTOP_ROADMAP.md). Desktop replicates Mobile behavior; only platform differences are allowed (DEC-012). Run Desktop with `./gradlew :desktopApp:run`; its gate is `./gradlew :desktop-data:test :desktopApp:test :pos-sync-protocol:jvmTest`.
 - Persistence is Room; Device API clients already exist. Do not add DI or a new networking stack unless the task asks for them.
 - Device API OkHttp clients (enroll, sync, telemetry, release check) send `X-Trace-Id`. APK downloads do not.
 - Room `telemetry_event.traceId` is nullable TEXT added in migration 20→21.
