@@ -61,8 +61,9 @@ Cada fase deja `./gradlew :desktop-data:test :desktopApp:test :pos-sync-protocol
 - Pruebas: `DevicesHolderTest` (sync en capacitación/producción, reintento de cola, elegir/quitar impresora, puerto sin permiso), `SetupHolderTest` (ajustes, umbrales, renombrado pendiente) y `DesktopDeviceStatusTest` (líneas de estado y acceso a puertos Linux).
 
 ### X6b.5 — Cierre de X6
-- Prueba manual en Linux (capacitación completa; producción contra backend local si está disponible).
-- Actualizar roadmap y handoff; punto de decisión sobre compartir holders y UI con Mobile.
+- Prueba manual en Linux (capacitación completa; producción contra backend local si está disponible). Lista de casos en la sección 4 de `DESKTOP_HANDOFF.md`, incluida la doble apertura y el cierre durante una venta.
+- Punto de decisión sobre compartir holders y UI con Mobile: datos de duplicación y opciones en «Incertidumbres» de `DESKTOP_DECISIONS.md`.
+- **Hecho como preparación (2026-12-23):** instancia única y cierre ordenado (DEC-015), con 7 pruebas y verificación con la distribución real en Linux; roadmap, handoff, arquitectura y decisiones actualizados.
 
 ## Estado
 
@@ -72,4 +73,4 @@ Cada fase deja `./gradlew :desktop-data:test :desktopApp:test :pos-sync-protocol
 | X6b.2 | Hecha (Venta completa, diálogos de descuento/sangría, lector HID, `SaleHolderTest` y compuerta Mobile en verde) |
 | X6b.3 | Hecha (Panel Manager: resumen, Corte Z con conteo ciego, historial con cancelación y reimpresión, sangrías y productos; `ShiftCloseHolderTest` y pruebas contra base real; compuertas Desktop y Mobile en verde; arranque real sin errores. Configuración y Estado del panel quedan con aviso hasta X6b.4) |
 | X6b.4 | Hecha (Dispositivos con selector de cola/puerto, Configuración y Estado en el Panel Manager, entradas desde la barra de venta y el banner; 15 pruebas nuevas, compuertas Desktop (214) y Mobile en verde; arranque real sin errores) |
-| X6b.5 | Pendiente |
+| X6b.5 | En curso: instancia única, cierre ordenado y documentación hechos; faltan la prueba manual y la decisión sobre compartir holders/UI |

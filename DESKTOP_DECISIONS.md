@@ -70,7 +70,7 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 
 ## DEC-005 — Protocolo de sync compartido y verificado byte por byte
 
-- **Estado:** Aprobada como dirección (2026-12-21). Implementación por etapas: M1 autorizada; M2a, M2b y M3 **no autorizadas**.
+- **Estado:** Aprobada como dirección (2026-12-21). M1, M2a y M2b implementadas; M3 pospuesto (DEC-014).
 - **Decisión.**
   - Las piezas puras del protocolo se mueven a `:pos-sync-protocol` sin cambiar paquetes.
   - El JSON de los payloads se genera con un codificador compartido que recibe tipos neutrales.
@@ -148,6 +148,18 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 - **Tokens en Desktop:** se usa el almacén seguro del sistema operativo (DPAPI en Windows y libsecret en Linux). Mobile sigue con Android Keystore; no se cambia.
 - **Orden:** M2a y M2b antes de X4. M3 se pospone: X4 usa `DesktopOutboxPayloads`, ya validado por los golden de M1, y no se modifica el outbox de Mobile.
 
+## DEC-015 — Instancia única y cierre ordenado en Desktop
+
+- **Estado:** Aprobada e implementada (2026-12-23).
+- **Contexto.** Android garantiza un solo proceso de la app y WorkManager sobrevive al cierre de la UI. En una PC nada impide abrir el POS dos veces, y cerrar la ventana termina el proceso.
+  - Con dos procesos sobre la misma carpeta de datos habría dos loops de sync y de impresión sobre las mismas bases (riesgo de tickets duplicados), y los locks de los archivos properties solo protegen dentro de un proceso.
+  - Antes, cerrar la ventana cancelaba el scope y cerraba las bases de inmediato: una venta o un Corte Z en vuelo podía perderse sin aviso (SQLite revertía, sin escrituras parciales).
+- **Decisión.**
+  - `DesktopInstanceLock`: `FileLock` sobre `instance.lock` en la carpeta de datos, tomado en `main()` antes de abrir nada. Una segunda instancia muestra «Pimienta POS ya está abierto» y sale.
+  - `DesktopWriteGate` en `:desktop-data` y `DesktopDatabaseProvider.closeGracefully()`; `DesktopAppContainer.shutdown()` detiene sync e impresión, espera su pasada en curso y las escrituras en vuelo (presupuesto de 15 s), y cierra las bases. La ventana se oculta pero sigue compuesta mientras tanto, para que una venta que se está confirmando termine.
+- **Es diferencia de plataforma (DEC-012):** no cambia reglas de negocio ni el comportamiento de Mobile; resuelve en Desktop lo que Android resuelve por sí solo. El único texto nuevo es el aviso de instancia duplicada, que no existe en Mobile.
+- **Descartado:** lock por puerto TCP local (choca con firewalls y otras apps) y `runBlocking` en el cierre (restricción 8).
+
 ---
 
 ## Restricciones no negociables para proteger Mobile
@@ -172,4 +184,4 @@ Se crea `:pos-sync-protocol` (M2a, M2b y M3). Desktop tiene `:desktop-data` y `:
 | Envelope (`OutboxEventEntity.toEnvelope` en `PosSyncPipeline.kt:287`): compartirlo en M3 o después | Abierto | Decidir al planear M3; M1 ya captura su golden |
 | Ubicación final de `PinVerifier` (`:pos-sync-protocol` frente a `:pos-domain`) | **Resuelto:** `:pos-sync-protocol` (DEC-013) | Ninguna |
 | Librería nativa de `sqlite-bundled` en el hardware real de sede (Windows x64 / Lubuntu, arquitectura exacta) | No verificado (X1 solo se probó en JVM Linux) | Probar en la PC real de la sede antes del primer empaquetado de Desktop |
-| Compartir holders y presentación con Desktop | Diferido | Punto de decisión después de X6 |
+| Compartir holders y presentación con Desktop | **Pendiente (X6b.5).** Medido el 2026-12-23, sin contar imports ni paquete: de 42 archivos de `ui/`, `presentation/` y `SessionCoordinator` (~6,700 líneas por lado), 16 son idénticos y 15 difieren en menos de 15 líneas (`SaleHolder` 2 de 500, `ManagerHolder` 3, `SaleScreen` 5, `ZClosePanel` 11). `ManagerPanel`, `CartPanel`, `SaleStatusBar` y `SessionCoordinator` difieren en 19–36 líneas. Las diferencias grandes, propias de la plataforma, están en `DevicesPanel`, `StatusPanel`, `ScreenPorts`, `DevicesHolder`, `UiFormHelpers`, `Theme` y `Font`. Hoy nada detecta que Mobile y Desktop se separen | Decidir entre: (a) `:pos-ui-shared` con holders, tema, componentes y pantallas de venta, catálogo y manager, con `ScreenPorts` `suspend` en Mobile (excepción de DEC-004); o (b) mantener las copias y agregar una prueba que compare los archivos copiados y falle ante diferencias no registradas |
