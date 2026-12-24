@@ -2,6 +2,8 @@ package io.github.alexistrejo.pimienta.pos.desktop.presentation
 
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.data.sync.TaskScheduler
+import io.github.alexistrejo.pimienta.pos.desktop.printing.DesktopPortAccess
+import io.github.alexistrejo.pimienta.pos.desktop.printing.DesktopPrinterTarget
 import io.github.alexistrejo.pimienta.pos.desktop.sync.DeviceRenameResult
 import io.github.alexistrejo.pimienta.pos.domain.CartLine
 import io.github.alexistrejo.pimienta.pos.domain.CashCountAttempt
@@ -119,6 +121,17 @@ interface DevicesOperations {
     suspend fun pendingPrintJobs(): List<PrintJobSummary>
 }
 
+// Desktop-only printer choice: saved OS queue or port plus the candidates this PC offers.
+// Replaces Mobile's Android USB/Bluetooth plumbing in the devices panel.
+interface PrinterSetupOperations {
+    fun target(): DesktopPrinterTarget?
+    fun save(target: DesktopPrinterTarget)
+    fun clear()
+    suspend fun spoolerPrinters(): List<String>
+    suspend fun ports(): List<String>
+    suspend fun portAccess(name: String): DesktopPortAccess
+}
+
 // Register-local settings and cached site thresholds shown in Configuración.
 interface SetupOperations {
     fun kitchenTicketPrintFilterEnabled(): Boolean
@@ -172,6 +185,7 @@ internal class ScreenPorts(
     val remote: RemoteOperations,
     val scheduler: TaskScheduler,
     val diagnostics: DeviceDiagnostics,
+    val printer: PrinterSetupOperations,
     val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val training: Boolean get() = mode != RuntimeMode.PRODUCTION

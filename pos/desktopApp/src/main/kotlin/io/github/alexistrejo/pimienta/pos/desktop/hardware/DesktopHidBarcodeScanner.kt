@@ -94,7 +94,12 @@ object DesktopScannerRegistry {
     @Volatile var lastRead: String? = null
         private set
 
-    fun noteRead(code: String) {
+    // Lets "Probar lectura" accept only reads that arrive after it was armed (Mobile lastReadAtMillis).
+    @Volatile var lastReadAtMillis: Long = 0L
+        private set
+
+    fun noteRead(code: String, atMillis: Long = System.currentTimeMillis()) {
         lastRead = code
+        lastReadAtMillis = atMillis
     }
 }

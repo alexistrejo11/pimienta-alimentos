@@ -2,9 +2,14 @@ package io.github.alexistrejo.pimienta.pos.desktop.app
 
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.desktop.presentation.DeviceDiagnostics
+import io.github.alexistrejo.pimienta.pos.desktop.presentation.PrinterSetupOperations
 import io.github.alexistrejo.pimienta.pos.desktop.presentation.RemoteOperations
 import io.github.alexistrejo.pimienta.pos.desktop.presentation.ScreenPorts
+import io.github.alexistrejo.pimienta.pos.desktop.printing.DesktopPortAccess
+import io.github.alexistrejo.pimienta.pos.desktop.printing.DesktopPrinterDiscovery
 import io.github.alexistrejo.pimienta.pos.desktop.printing.DesktopPrinterFactory
+import io.github.alexistrejo.pimienta.pos.desktop.printing.DesktopPrinterPreferences
+import io.github.alexistrejo.pimienta.pos.desktop.printing.DesktopPrinterTarget
 import io.github.alexistrejo.pimienta.pos.desktop.printing.desktopTestPrintMessage
 import io.github.alexistrejo.pimienta.pos.desktop.sync.DeviceRenameResult
 import io.github.alexistrejo.pimienta.pos.desktop.sync.runForegroundSync
@@ -29,7 +34,18 @@ internal fun DesktopAppContainer.screenPorts(repository: DesktopPosRepository): 
     remote = DesktopRemoteOperations(this),
     scheduler = taskScheduler,
     diagnostics = DesktopDeviceDiagnostics(this, repository.mode()),
+    printer = DesktopPrinterSetupOperations(printerPreferences),
 )
+
+// Saved printer (outside the database, so a training reset keeps it) and OS discovery for the devices panel.
+private class DesktopPrinterSetupOperations(private val preferences: DesktopPrinterPreferences) : PrinterSetupOperations {
+    override fun target(): DesktopPrinterTarget? = preferences.target()
+    override fun save(target: DesktopPrinterTarget) = preferences.save(target)
+    override fun clear() = preferences.clear()
+    override suspend fun spoolerPrinters(): List<String> = DesktopPrinterDiscovery.spoolerPrinters()
+    override suspend fun ports(): List<String> = DesktopPrinterDiscovery.ports()
+    override suspend fun portAccess(name: String): DesktopPortAccess = DesktopPrinterDiscovery.portAccess(name)
+}
 
 // Repository for the container's active mode.
 internal fun DesktopAppContainer.repository(mode: RuntimeMode = this.mode) = DesktopPosRepository(operations(mode), localSettings)

@@ -82,6 +82,19 @@ object DesktopPrinterDiscovery {
 
     fun ports(isWindows: Boolean = isWindowsOs()): List<String> = if (isWindows) windowsComPorts() else linuxDevicePorts()
 
+    // Windows COM ports are checked against the registry list; Linux device nodes need write access.
+    fun portAccess(name: String, isWindows: Boolean = isWindowsOs()): DesktopPortAccess = if (isWindows) {
+        if (windowsComPorts().any { it.equals(name, ignoreCase = true) }) DesktopPortAccess.AVAILABLE else DesktopPortAccess.MISSING
+    } else {
+        linuxPortAccess(File(name))
+    }
+
+    internal fun linuxPortAccess(node: File): DesktopPortAccess = when {
+        !node.exists() -> DesktopPortAccess.MISSING
+        !node.canWrite() -> DesktopPortAccess.NO_PERMISSION
+        else -> DesktopPortAccess.AVAILABLE
+    }
+
     internal fun linuxDevicePorts(devRoot: File = File("/dev")): List<String> {
         val usbLp = File(devRoot, "usb").listFiles { file -> file.name.startsWith("lp") }.orEmpty().toList()
         val serial = devRoot.listFiles { file -> LINUX_SERIAL_PREFIXES.any { file.name.startsWith(it) } }.orEmpty().toList()
