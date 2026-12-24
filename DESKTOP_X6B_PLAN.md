@@ -49,9 +49,13 @@ Cada fase deja `./gradlew :desktop-data:test :desktopApp:test :pos-sync-protocol
 ### X6b.3 — Panel Manager y Corte Z
 - `ManagerAccess`, `ManagerPanel`, `ManagerHolder`, `ShiftCloseHolder`: resumen del día, historial (cancelación y reimpresión), retiros, productos (editar), conteo ciego y Corte Z.
 - Pruebas: `ShiftCloseHolderTest` portada; resumen del día e historial contra la base real.
+- Entradas igual que Mobile: botón Manager de la barra de venta (el panel reemplaza la venta mientras está abierto) y botón «Panel Manager» del banner de modo sin turno (Manager independiente: resumen, productos, configuración y estado).
+- Sin cambios en `:desktop-data` ni en `DesktopPosRepository`/`DesktopPosQueries`: las lecturas y escrituras ya existían desde X6b.1.
+- Pruebas reales: `ManagerHolderDatabaseTest` (historial y resumen tras cancelar efectivo, tarjeta no cancelable, reimpresión duplicada en cola, ventana del día, sangrías) y `ShiftCloseHolderDatabaseTest` (Corte Z completo sella el turno y encola el ticket; PIN incorrecto deja el turno abierto).
 
 ### X6b.4 — Dispositivos, configuración y estado
 - `DevicesHolder`, `SetupHolder`, `ConfigPanel` (renombrar dispositivo, ajustes locales), `StatusPanel` sin updater.
+- `ManagerPanel` ya tiene las secciones Configuración y Estado con un aviso temporal (`PendingSection`); se sustituyen por `ConfigPanel` (incluye tema y privacidad de montos del Admin) y `StatusPanel`. Falta conectar «Dispositivos» en la barra de venta (hoy aviso temporal) y `onOpenDevices` del banner de modo.
 - Panel de impresora para Desktop: elegir cola del sistema o puerto, guardar (`enqueuePrint`), imprimir prueba.
 
 ### X6b.5 — Cierre de X6
@@ -64,6 +68,6 @@ Cada fase deja `./gradlew :desktop-data:test :desktopApp:test :pos-sync-protocol
 |---|---|
 | X6b.1 | Hecha (tests Desktop y compuerta Mobile en verde; arranque real en capacitación sin errores) |
 | X6b.2 | Hecha (Venta completa, diálogos de descuento/sangría, lector HID, `SaleHolderTest` y compuerta Mobile en verde) |
-| X6b.3 | Pendiente |
+| X6b.3 | Hecha (Panel Manager: resumen, Corte Z con conteo ciego, historial con cancelación y reimpresión, sangrías y productos; `ShiftCloseHolderTest` y pruebas contra base real; compuertas Desktop y Mobile en verde; arranque real sin errores. Configuración y Estado del panel quedan con aviso hasta X6b.4) |
 | X6b.4 | Pendiente |
 | X6b.5 | Pendiente |
