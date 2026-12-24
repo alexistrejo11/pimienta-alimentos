@@ -1,6 +1,8 @@
 package io.github.alexistrejo.pimienta.pos.desktop.ui.manager
 import io.github.alexistrejo.pimienta.pos.desktop.ui.catalog.*
 import io.github.alexistrejo.pimienta.pos.desktop.ui.common.*
+import io.github.alexistrejo.pimienta.pos.desktop.ui.devices.*
+import io.github.alexistrejo.pimienta.pos.desktop.ui.setup.*
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -107,6 +109,11 @@ internal fun ManagerPanel(
                 summary = ui.summary,
                 ports = ports,
                 holder = holder,
+                dark = dark,
+                onTheme = onTheme,
+                moneyHidden = ui.adminHidesMoney,
+                showMoneyPrivacy = manager.isAdmin,
+                onToggleMoneyPrivacy = holder::toggleMoneyPrivacy,
                 refresh = holder::refreshSummary,
                 onShiftClosed = onShiftClosed,
                 modifier = modifier,
@@ -217,7 +224,6 @@ private fun ManagerCompactNav(selected: ManagerSection, choose: (ManagerSection)
 }
 
 // Routes each Manager area while preserving the local session.
-// TODO(X6b.4): replace the Configuración and Estado notices with ConfigPanel and StatusPanel.
 @Composable
 private fun ManagerSectionContent(
     section: ManagerSection,
@@ -229,6 +235,11 @@ private fun ManagerSectionContent(
     summary: DashboardSummary?,
     ports: ScreenPorts,
     holder: ManagerHolder,
+    dark: Boolean,
+    onTheme: (Boolean) -> Unit,
+    moneyHidden: Boolean,
+    showMoneyPrivacy: Boolean,
+    onToggleMoneyPrivacy: () -> Unit,
     refresh: () -> Unit,
     onShiftClosed: () -> Unit,
     modifier: Modifier
@@ -238,19 +249,16 @@ private fun ManagerSectionContent(
         ManagerSection.Z_CLOSE -> if (shift != null) ZClosePanel(shift, manager, users, summary, ports, holder, refresh, onShiftClosed, modifier)
         ManagerSection.HISTORY -> if (shift != null) HistoryPanel(shift, manager, holder, modifier)
         ManagerSection.PRODUCTS -> ProductsPanel(products, holder, modifier)
-        ManagerSection.CONFIG -> PendingSection("Configuración", modifier)
-        ManagerSection.STATUS -> PendingSection("Estado", modifier)
-    }
-}
-
-// Temporary notice for sections ported in X6b.4.
-@Composable
-private fun PendingSection(title: String, modifier: Modifier) {
-    Surface(modifier, color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
-            EmptySurface("$title llega en la siguiente fase (X6b.4).")
-        }
+        ManagerSection.CONFIG -> ConfigPanel(
+            ports = ports,
+            modifier = modifier,
+            dark = dark,
+            onTheme = onTheme,
+            moneyHidden = moneyHidden,
+            showMoneyPrivacy = showMoneyPrivacy,
+            onToggleMoneyPrivacy = onToggleMoneyPrivacy,
+        )
+        ManagerSection.STATUS -> StatusPanel(pendingEvents, ports, modifier)
     }
 }
 
