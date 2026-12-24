@@ -10,6 +10,8 @@ import io.github.alexistrejo.pimienta.pos.domain.CartLine
 import io.github.alexistrejo.pimienta.pos.domain.InventoryMovementKind
 import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.PaymentMethod
+import io.github.alexistrejo.pimienta.pos.desktop.data.DesktopDatabaseClosingException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -21,6 +23,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -128,6 +131,33 @@ class DesktopHeadlessFlowTest {
             assertEquals(RuntimeMode.PRODUCTION, app.mode)
             app.enterTrainingMode()
             assertEquals(129, app.provider.database().catalogDao().listProducts().size)
+        }
+    }
+
+    @Test
+    fun shutdownStopsBackgroundWorkKeepsCommittedSalesAndRefusesLateWrites() = runBlocking {
+        val dir = tempFolder.newFolder().toPath()
+        val app = container(dir)
+        app.start()
+        app.awaitActiveDatabaseReady()
+        val ops = app.operations()
+        val shift = ops.openShift(cashierId, 0L)!!
+        val product = app.provider.database().catalogDao().listProducts().first { it.available }
+        val sale = ops.confirmSale(UUID.randomUUID().toString(), shift.id, listOf(line(product, 1)), PaymentMethod.CASH, 100_000L).getOrThrow()
+        app.taskScheduler.enqueuePrint()
+
+        assertTrue(app.shutdown(timeoutMillis = 10_000))
+        assertTrue(app.scope.coroutineContext[Job]!!.isCancelled)
+        try {
+            ops.confirmSale(UUID.randomUUID().toString(), shift.id, listOf(line(product, 1)), PaymentMethod.CASH, 100_000L)
+            fail("A sale after shutdown must be refused")
+        } catch (expected: DesktopDatabaseClosingException) {
+        }
+
+        container(dir).use { reopened ->
+            reopened.start()
+            reopened.awaitActiveDatabaseReady()
+            assertNotNull(reopened.provider.database().operationsDao().findSaleById(sale.id))
         }
     }
 

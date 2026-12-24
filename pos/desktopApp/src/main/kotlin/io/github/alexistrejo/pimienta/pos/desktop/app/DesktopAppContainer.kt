@@ -34,7 +34,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -135,6 +139,25 @@ class DesktopAppContainer(
     // Use cases bound to one mode's database, so a runner and its PIN check never read different databases.
     fun operations(mode: RuntimeMode = this.mode) = DesktopOperations(provider, localSettings, mode)
 
+    /**
+     * Orderly exit when the cashier closes the window: stops sync and print, waits for their current
+     * pass (a ticket being sent to the printer, a sync batch), lets in-flight sales and closes commit,
+     * then closes the databases. Everything shares one [timeoutMillis] budget; returns false if it ran out.
+     */
+    suspend fun shutdown(timeoutMillis: Long = SHUTDOWN_TIMEOUT_MILLIS): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMillis
+        taskScheduler.cancelSync()
+        taskScheduler.cancelPrint()
+        val background = scope.coroutineContext.job
+        background.cancelChildren()
+        val backgroundDone = withTimeoutOrNull(timeoutMillis) { background.children.toList().joinAll() } != null
+        val remaining = (deadline - System.currentTimeMillis()).coerceAtLeast(0L)
+        val writesDone = provider.closeGracefully(remaining)
+        scope.cancel()
+        return backgroundDone && writesDone
+    }
+
+    // Immediate close for tests and error paths; the window uses [shutdown].
     override fun close() {
         scope.cancel()
         provider.close()
@@ -159,6 +182,9 @@ class DesktopAppContainer(
         const val MODE_FILE_NAME = "runtime-mode.properties"
         const val DEVICE_CONFIG_FILE_NAME = "device.properties"
         const val LOCAL_SETTINGS_FILE_NAME = "local-settings.properties"
+
+        // Above the 10 s printer write timeout, so a ticket being printed can finish.
+        const val SHUTDOWN_TIMEOUT_MILLIS = 15_000L
     }
 }
 
