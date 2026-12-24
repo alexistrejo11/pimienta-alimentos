@@ -9,6 +9,7 @@ Esta documentación traduce las reglas de [producto](../product/README.md) a la 
 - [Modelo de dominio](03-modelo-de-dominio.md): entidades conceptuales, relaciones, estados e invariantes.
 - [Sincronización y API](04-sincronizacion-y-api.md): protocolo offline-first, eventos y endpoints.
 - [Web Central y backlog](05-web-central-y-backlog.md): responsabilidades administrativas centralizadas y capacidades explícitamente fuera del POS móvil.
+- [Cliente Desktop (Windows y Linux)](06-cliente-desktop.md): port Compose Desktop (`:desktopApp` + `:desktop-data`), módulos KMP compartidos, instancia única, cierre ordenado y empaquetado.
 
 ## Principios
 
@@ -22,4 +23,4 @@ Esta documentación traduce las reglas de [producto](../product/README.md) a la 
 
 ## Dirección vigente
 
-La aplicación es Android nativa offline-first y el backend Spring Boot se organiza como monolito modular. Los nombres de sede se alinean con el modelo existente (`Headquarter` u equivalente).
+El proyecto `pos/` soporta **dos clientes offline-first** —Android nativo (`:app`, en producción) y Desktop JVM para Windows/Linux (`:desktopApp`)— bajo una **arquitectura híbrida B+C**: ambos comparten dominio (`:pos-domain`), contratos de hardware (`:pos-hardware-api`) y protocolo de sync (`:pos-sync-protocol`), mientras cada plataforma mantiene su propia persistencia Room (`:app` v21 en Android; `:desktop-data` v1 en JVM), schedulers y adaptadores de SO. El backend Spring Boot se organiza como monolito modular y los nombres de sede se alinean con `Headquarter`.

@@ -4,24 +4,26 @@
 
 Se propone un **monolito modular offline-first** en ambos extremos:
 
-- una aplicación Android nativa con módulos técnicos pequeños y funcionalidades organizadas por paquetes;
+- **dos clientes POS** con un núcleo compartido KMP (`:pos-domain`, `:pos-hardware-api`, `:pos-sync-protocol`) e infraestructura propia por plataforma:
+  - **POS Mobile (`:app`):** Android nativo (Jetpack Compose + Room Android v21 + WorkManager);
+  - **POS Desktop (`:desktopApp` + `:desktop-data`):** Windows y Linux (Compose Multiplatform Desktop + Room JVM v1 + schedulers de corrutinas);
 - el backend Spring Boot existente, extendido con un contexto POS claramente delimitado;
 - PostgreSQL como persistencia central consolidada;
-- Room/SQLite como persistencia operativa de cada tablet.
+- Room/SQLite como persistencia operativa independiente de cada caja (tablet o PC).
 
-No se usa un servidor local en la LAN. Cada tablet conserva autonomía total y sincroniza directamente con el backend cloud cuando hay internet.
+No se usa un servidor local en la LAN. Cada caja conserva autonomía total y sincroniza directamente con el backend cloud cuando hay internet.
 
 ```text
 ┌────────────────────────────┐          ┌────────────────────────────┐
-│ Tablet A                   │          │ Backend central            │
-│ UI → Dominio → Room        │──HTTPS──►│ Spring Boot                │
+│ Tablet Android (:app)      │          │ Backend central            │
+│ UI → Dominio → Room (v21)  │──HTTPS──►│ Spring Boot                │
 │          └→ Outbox         │          │ PostgreSQL                 │
 │          └→ Print Queue    │◄──delta──│ Catálogo / usuarios / cfg. │
 └────────────────────────────┘          └────────────────────────────┘
 
 ┌────────────────────────────┐                     ▲
-│ Tablet B                   │─────────────────────┘
-│ UI → Dominio → Room        │
+│ PC Desktop (:desktopApp)   │─────────────────────┘
+│ UI → Dominio → Room JVM v1 │
 │          └→ Outbox         │
 │          └→ Print Queue    │
 └────────────────────────────┘
@@ -40,9 +42,9 @@ No se replica una base de datos completa. Se intercambian snapshots/deltas de da
 
 ## Componentes principales
 
-### Aplicación POS Android
+### Aplicación POS Android (`:app`) y POS Desktop (`:desktopApp`)
 
-Responsable de autenticar localmente, abrir turnos, construir y cobrar ventas, imprimir tickets, registrar inventario operativo y conservar una cola durable de sincronización.
+Responsables de autenticar localmente, abrir turnos, construir y cobrar ventas, imprimir tickets, registrar inventario operativo y conservar una cola durable de sincronización. Ambos clientes comparten las reglas de negocio (`:pos-domain`), contratos de hardware (`:pos-hardware-api`) y cliente/políticas de sync (`:pos-sync-protocol`). Ver [Cliente Android](02-cliente-android.md) y [Cliente Desktop](06-cliente-desktop.md).
 
 ### Base local Room/SQLite
 

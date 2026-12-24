@@ -16,6 +16,7 @@ Componentes, dominio, sincronización y contratos:
 - [Modelo de dominio](architecture/03-modelo-de-dominio.md)
 - [Sincronización y API](architecture/04-sincronizacion-y-api.md)
 - [Web Central y backlog](architecture/05-web-central-y-backlog.md)
+- [Cliente Desktop (Windows y Linux)](architecture/06-cliente-desktop.md)
 
 ## UX y wireframes
 
