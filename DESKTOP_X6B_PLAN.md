@@ -55,8 +55,10 @@ Cada fase deja `./gradlew :desktop-data:test :desktopApp:test :pos-sync-protocol
 
 ### X6b.4 — Dispositivos, configuración y estado
 - `DevicesHolder`, `SetupHolder`, `ConfigPanel` (renombrar dispositivo, ajustes locales), `StatusPanel` sin updater.
-- `ManagerPanel` ya tiene las secciones Configuración y Estado con un aviso temporal (`PendingSection`); se sustituyen por `ConfigPanel` (incluye tema y privacidad de montos del Admin) y `StatusPanel`. Falta conectar «Dispositivos» en la barra de venta (hoy aviso temporal) y `onOpenDevices` del banner de modo.
-- Panel de impresora para Desktop: elegir cola del sistema o puerto, guardar (`enqueuePrint`), imprimir prueba.
+- `ManagerPanel`: Configuración y Estado ya muestran `ConfigPanel` (tema y privacidad de montos del Admin) y `StatusPanel`. «Dispositivos» de la barra de venta y `onOpenDevices` del banner de modo abren `DevicesScreen` («Volver a caja» / «Volver»).
+- Panel de impresora para Desktop: nuevo puerto `PrinterSetupOperations` en `ScreenPorts` (cola guardada, colas del sistema, puertos y acceso al puerto). Lista «Colas de impresión» y «Puertos»; elegir guarda en `printer.properties` y llama a `enqueuePrint`; «Quitar impresora»; prueba de impresión y «Probar lectura» del lector HID. El estado (`desktopPrinterStatusLine`) distingue cola no encontrada, puerto sin permiso (grupo lp/dialout) y puerto ausente; se refresca cada 2 s.
+- `StatusPanel` sin updater: versión de `DesktopBuildInfo` y aviso de que las actualizaciones llegan con el instalador.
+- Pruebas: `DevicesHolderTest` (sync en capacitación/producción, reintento de cola, elegir/quitar impresora, puerto sin permiso), `SetupHolderTest` (ajustes, umbrales, renombrado pendiente) y `DesktopDeviceStatusTest` (líneas de estado y acceso a puertos Linux).
 
 ### X6b.5 — Cierre de X6
 - Prueba manual en Linux (capacitación completa; producción contra backend local si está disponible).
@@ -69,5 +71,5 @@ Cada fase deja `./gradlew :desktop-data:test :desktopApp:test :pos-sync-protocol
 | X6b.1 | Hecha (tests Desktop y compuerta Mobile en verde; arranque real en capacitación sin errores) |
 | X6b.2 | Hecha (Venta completa, diálogos de descuento/sangría, lector HID, `SaleHolderTest` y compuerta Mobile en verde) |
 | X6b.3 | Hecha (Panel Manager: resumen, Corte Z con conteo ciego, historial con cancelación y reimpresión, sangrías y productos; `ShiftCloseHolderTest` y pruebas contra base real; compuertas Desktop y Mobile en verde; arranque real sin errores. Configuración y Estado del panel quedan con aviso hasta X6b.4) |
-| X6b.4 | Pendiente |
+| X6b.4 | Hecha (Dispositivos con selector de cola/puerto, Configuración y Estado en el Panel Manager, entradas desde la barra de venta y el banner; 15 pruebas nuevas, compuertas Desktop (214) y Mobile en verde; arranque real sin errores) |
 | X6b.5 | Pendiente |
