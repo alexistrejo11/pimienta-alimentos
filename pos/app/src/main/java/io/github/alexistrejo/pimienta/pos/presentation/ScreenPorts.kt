@@ -126,6 +126,8 @@ interface SetupOperations {
     fun highSaleWarningCentavos(): Long?
     fun highChangeWarningCentavos(): Long?
     fun device(): DeviceInfo?
+    fun isTrainingMode(): Boolean = false
+    fun renameLocalDevice(name: String): Boolean = false
 }
 
 // Server calls that only exist in production: foreground sync, catalog writes, and device rename.

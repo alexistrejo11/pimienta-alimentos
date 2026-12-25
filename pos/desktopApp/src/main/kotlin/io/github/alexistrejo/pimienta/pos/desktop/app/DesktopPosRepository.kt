@@ -65,6 +65,13 @@ class DesktopPosRepository(
     override suspend fun highSaleWarningCentavos(): Long? = queries.highSaleWarningCentavos()
     override suspend fun highChangeWarningCentavos(): Long? = queries.highChangeWarningCentavos()
     override suspend fun device(): DeviceInfo? = queries.device()
+    override fun isTrainingMode(): Boolean = mode == RuntimeMode.SANDBOX
+    override suspend fun renameLocalDevice(name: String): Boolean = operations.runner.write {
+        val dao = userAndDeviceDao()
+        val device = dao.currentDevice() ?: return@write false
+        dao.upsertDevice(device.copy(name = name))
+        true
+    }
     override fun observeProducts(): Flow<List<Product>> = queries.observeProducts()
     override fun observePendingEvents(): Flow<Int> = queries.observePendingEvents()
     override suspend fun saleCategoryNames(): List<String> = queries.saleCategoryNames()

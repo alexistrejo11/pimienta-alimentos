@@ -1,6 +1,7 @@
 package io.github.alexistrejo.pimienta.pos.presentation
 
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceRenameResult
+import io.github.alexistrejo.pimienta.pos.data.sync.normalizeDeviceName
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,12 +59,18 @@ internal class SetupHolder(
         ops.setSalesCardShowSku(enabled)
     }
 
-    // A pending local rename wins over the stored device name.
+    // A pending local rename wins over the stored device name (production only; training stays local).
     suspend fun loadDeviceName(): DeviceNameSnapshot = withContext(io) {
         val device = ops.device()
-        val pending = remote.pendingDeviceName()
+        val pending = if (ops.isTrainingMode()) null else remote.pendingDeviceName()
         DeviceNameSnapshot(pending ?: device?.name.orEmpty(), device?.visibleCode.orEmpty(), pending != null)
     }
 
-    suspend fun renameDevice(name: String): DeviceRenameResult = withContext(io) { remote.renameDevice(name) }
+    suspend fun renameDevice(name: String): DeviceRenameResult = withContext(io) {
+        val normalized = normalizeDeviceName(name) ?: return@withContext DeviceRenameResult.Invalid
+        if (ops.isTrainingMode()) {
+            return@withContext if (ops.renameLocalDevice(normalized)) DeviceRenameResult.Synced else DeviceRenameResult.Invalid
+        }
+        remote.renameDevice(normalized)
+    }
 }

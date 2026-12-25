@@ -11,16 +11,17 @@ internal sealed class DeviceRenameResult {
 
 internal const val DEVICE_CONFIG_PREFS = "pos-device-config"
 internal const val PENDING_DEVICE_NAME_KEY = "pendingDeviceName"
+internal const val DEVICE_NAME_MIN_LENGTH = 3
 internal const val DEVICE_NAME_MAX_LENGTH = 40
 internal const val DEVICE_NAME_UPDATED_MESSAGE = "Nombre actualizado"
 internal const val DEVICE_NAME_PENDING_MESSAGE =
     "Guardado en esta tablet; pendiente de sincronizar con el servidor."
-internal const val DEVICE_NAME_INVALID_MESSAGE = "Escribe un nombre de hasta 40 caracteres."
+internal const val DEVICE_NAME_INVALID_MESSAGE = "Escribe un nombre de entre 3 y 40 caracteres."
 
 // Trimmed name accepted by enroll and PATCH /devices/me. Null when the text cannot be saved.
 internal fun normalizeDeviceName(raw: String): String? {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty() || trimmed.length > DEVICE_NAME_MAX_LENGTH) return null
+    if (trimmed.length < DEVICE_NAME_MIN_LENGTH || trimmed.length > DEVICE_NAME_MAX_LENGTH) return null
     return trimmed
 }
 

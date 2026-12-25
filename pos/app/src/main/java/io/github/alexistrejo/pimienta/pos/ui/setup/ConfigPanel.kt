@@ -132,7 +132,7 @@ internal fun ConfigPanel(
                         Column {
                             Text("Ocultar montos del panel", style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                "Solo administrador. Enmascara el dinero del resumen y del resto del panel.",
+                                "Solo el administrador lo cambia; aplica a gerentes y administradores. El corte de turno siempre muestra los montos.",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -270,7 +270,10 @@ private fun DeviceNameSettings(holder: SetupHolder) {
         )
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it.take(DEVICE_NAME_MAX_LENGTH) },
+            onValueChange = {
+                name = it.take(DEVICE_NAME_MAX_LENGTH)
+                if (messageIsError) message = null
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .onFocusChanged { if (it.isFocused) forceNameKeyboard() },

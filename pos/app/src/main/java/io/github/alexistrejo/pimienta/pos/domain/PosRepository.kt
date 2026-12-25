@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.Flow
 // Temporary facade behind the screen-holder ports. It only exposes domain DTOs; every write is a
 // use case in domain/usecase and every read goes through PosQueries. Screens never see it directly.
 class PosRepository(
-    provider: PosDatabaseProvider,
+    private val provider: PosDatabaseProvider,
     private val mode: RuntimeMode = provider.modes.mode(),
     private val localSettings: LocalSettings,
 ) : SaleOperations, ShiftOpeningOperations, ShiftCloseOperations, ManagerOperations, DevicesOperations, SetupOperations {
@@ -73,6 +73,13 @@ class PosRepository(
     override fun highChangeWarningCentavos(): Long? = queries.highChangeWarningCentavos()
     // Local enrolled device row (name, visibleCode, minAppVersion) for diagnostics UI.
     override fun device(): DeviceInfo? = queries.device()
+    override fun isTrainingMode(): Boolean = mode == RuntimeMode.SANDBOX
+    override fun renameLocalDevice(name: String): Boolean {
+        val dao = provider.database(mode).operationsDao()
+        val device = dao.device() ?: return false
+        dao.insertDevice(device.copy(name = name))
+        return true
+    }
     fun syncState(): SyncStatus? = queries.syncState()
     fun users(): List<LocalUser> = queries.users()
     fun products(): List<Product> = queries.products()
