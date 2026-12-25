@@ -92,8 +92,8 @@ internal fun ManagerPanel(
     var section by rememberSaveable { mutableStateOf(ManagerSection.DASHBOARD) }
 
     var webCentralMessage by rememberSaveable { mutableStateOf<String?>(null) }
-    // Admin can reveal; Gerente always masks resumen money (shoulder-surfing at the register).
-    val moneyHidden = !manager.isAdmin || ui.adminHidesMoney
+    // Register-wide setting: Admin and Gerente see the same thing; only the Admin can change it in Configuración.
+    val moneyHidden = ui.moneyHidden
     LaunchedEffect(holder, effectiveShift?.id) { holder.loadSummary() }
 
     // Movable so the section keeps its state when the window switches between wide and narrow layouts.
@@ -111,7 +111,7 @@ internal fun ManagerPanel(
                 holder = holder,
                 dark = dark,
                 onTheme = onTheme,
-                moneyHidden = ui.adminHidesMoney,
+                moneyHidden = ui.moneyHidden,
                 showMoneyPrivacy = manager.isAdmin,
                 onToggleMoneyPrivacy = holder::toggleMoneyPrivacy,
                 refresh = holder::refreshSummary,
@@ -206,6 +206,7 @@ private fun ManagerSideNav(selected: ManagerSection, choose: (ManagerSection) ->
                 selected = selected == item,
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                maxLines = 3,
             )
         }
     }

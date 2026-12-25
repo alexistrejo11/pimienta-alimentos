@@ -25,8 +25,8 @@ import kotlinx.coroutines.withContext
 data class ManagerUiState(
     val training: Boolean,
     val summary: DashboardSummary? = null,
-    // Admin-only toggle; a Gerente always sees masked money regardless of this flag.
-    val adminHidesMoney: Boolean = false,
+    // Register-wide setting read by every role; only an Admin can change it. The Z close ignores it.
+    val moneyHidden: Boolean = false,
     val sales: List<Sale> = emptyList(),
     val historyMessage: String? = null,
     val withdrawals: List<WithdrawalDetail> = emptyList(),
@@ -36,7 +36,7 @@ data class ManagerUiState(
 
 // Owns manager reads and actions (reprint, cancel, product writes); form fields stay in the dialogs.
 internal class ManagerHolder(
-    manager: LocalUser,
+    private val manager: LocalUser,
     private val ops: ManagerOperations,
     private val remote: RemoteOperations,
     private val scheduler: TaskScheduler,
@@ -46,7 +46,7 @@ internal class ManagerHolder(
     private val mutableState = MutableStateFlow(
         ManagerUiState(
             training = ops.mode() != RuntimeMode.PRODUCTION,
-            adminHidesMoney = manager.isAdmin && ops.managerMoneyHidden(),
+            moneyHidden = ops.managerMoneyHidden(),
         ),
     )
     val state: StateFlow<ManagerUiState> = mutableState.asStateFlow()
@@ -64,8 +64,9 @@ internal class ManagerHolder(
     }
 
     fun toggleMoneyPrivacy() {
-        val next = !state.value.adminHidesMoney
-        mutableState.update { it.copy(adminHidesMoney = next) }
+        if (!manager.isAdmin) return
+        val next = !state.value.moneyHidden
+        mutableState.update { it.copy(moneyHidden = next) }
         ops.setManagerMoneyHidden(next)
     }
 

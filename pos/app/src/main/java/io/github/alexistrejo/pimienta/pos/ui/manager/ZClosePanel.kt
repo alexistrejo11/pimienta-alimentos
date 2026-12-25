@@ -43,12 +43,14 @@ import io.github.alexistrejo.pimienta.pos.presentation.ScreenPorts
 import io.github.alexistrejo.pimienta.pos.presentation.ShiftCloseHolder
 import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
 import io.github.alexistrejo.pimienta.pos.domain.LocalUser
+import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.Shift
 import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseBreakdown
 import io.github.alexistrejo.pimienta.pos.domain.ShiftCloseCalculator
 import kotlinx.coroutines.delay
 
 // Handles the operational cash summary, blind count, rejection, and final approval.
+// Amounts always show here, even when the Admin hides money in the rest of the panel.
 @Composable
 internal fun ZClosePanel(
     shift: Shift,
@@ -91,15 +93,15 @@ internal fun ZClosePanel(
             } else {
                 MetricTiles(
                     listOf(
-                        "Ventas netas" to privacyMoney(shiftSummary.netCentavos),
-                        "Ventas brutas" to privacyMoney(shiftSummary.grossCentavos),
-                        "Descuentos / cortesías" to privacyMoney(shiftSummary.discountsCentavos),
+                        "Ventas netas" to Money.format(shiftSummary.netCentavos),
+                        "Ventas brutas" to Money.format(shiftSummary.grossCentavos),
+                        "Descuentos / cortesías" to Money.format(shiftSummary.discountsCentavos),
                         "Tickets" to shiftSummary.ticketCount.toString(),
-                        "Efectivo cobrado" to privacyMoney(shiftSummary.cashSalesCentavos),
-                        "Tarjeta" to privacyMoney(shiftSummary.cardSalesCentavos),
-                        "Sangrías" to "${shiftSummary.withdrawalCount} · ${privacyMoney(shiftSummary.withdrawalsCentavos)}",
+                        "Efectivo cobrado" to Money.format(shiftSummary.cashSalesCentavos),
+                        "Tarjeta" to Money.format(shiftSummary.cardSalesCentavos),
+                        "Sangrías" to "${shiftSummary.withdrawalCount} · ${Money.format(shiftSummary.withdrawalsCentavos)}",
                         "Ventas canceladas" to shiftSummary.cancelledCount.toString(),
-                        "Efectivo esperado" to privacyMoney(shiftSummary.expectedCashCentavos),
+                        "Efectivo esperado" to Money.format(shiftSummary.expectedCashCentavos),
                     )
                 )
             }
@@ -190,7 +192,7 @@ private fun BreakdownLine(label: String, amount: Long, emphasized: Boolean = fal
             color = if (emphasized) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            privacyMoney(amount),
+            Money.format(amount),
             style = if (emphasized) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodySmall,
             fontWeight = if (emphasized) FontWeight.Bold else FontWeight.Normal,
         )
@@ -265,9 +267,9 @@ private fun ZCloseDialog(
                             ShiftCommercialBreakdown(it)
                             ShiftCashBreakdown(it)
                         }
-                        Text("Conteo físico: ${privacyMoney(counted)}")
+                        Text("Conteo físico: ${Money.format(counted)}")
                         Text(
-                            "Diferencia: ${privacyMoney(ShiftCloseCalculator.differenceCentavos(counted, expected))}",
+                            "Diferencia: ${Money.format(ShiftCloseCalculator.differenceCentavos(counted, expected))}",
                             fontWeight = FontWeight.Bold,
                         )
                         OutlinedTextField(
@@ -324,10 +326,10 @@ private fun ZCloseDialog(
                         }
 
                         Text("Resumen del cierre", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Conteo físico en caja: ${privacyMoney(counted)}")
-                        Text("Efectivo esperado: ${privacyMoney(expected)}")
+                        Text("Conteo físico en caja: ${Money.format(counted)}")
+                        Text("Efectivo esperado: ${Money.format(expected)}")
                         Text(
-                            "Diferencia final: ${privacyMoney(diff)}",
+                            "Diferencia final: ${Money.format(diff)}",
                             fontWeight = FontWeight.Bold,
                             color = if (diff == 0L) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         )
