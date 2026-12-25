@@ -213,18 +213,12 @@ internal fun RuntimeModeBanner(
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         } else {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                authorizers.forEach { user ->
-                                    PosButton(
-                                        label = user.displayTitle(isTraining),
-                                        click = { selectedAuthorizerId = user.id; error = null },
-                                        selected = selectedAuthorizer?.id == user.id,
-                                    )
-                                }
-                            }
+                            ProfilePicker(
+                                profiles = authorizers,
+                                selectedId = selectedAuthorizer?.id,
+                                training = isTraining,
+                                onSelect = { selectedAuthorizerId = it.id; error = null },
+                            )
                         }
 
                         Text(

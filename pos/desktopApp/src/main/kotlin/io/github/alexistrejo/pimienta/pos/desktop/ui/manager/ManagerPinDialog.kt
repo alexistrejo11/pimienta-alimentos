@@ -2,7 +2,6 @@ package io.github.alexistrejo.pimienta.pos.desktop.ui.manager
 import io.github.alexistrejo.pimienta.pos.desktop.ui.common.*
 import io.github.alexistrejo.pimienta.pos.desktop.ui.sale.*
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -90,18 +89,12 @@ internal fun ManagerPinDialog(
                 if (managers.isEmpty()) {
                     Text("No hay usuarios Gerente o Administrador activos.", color = MaterialTheme.colorScheme.error)
                 } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        managers.forEach { user ->
-                            PosButton(
-                                label = user.displayTitle(isTraining),
-                                click = { selectedId = user.id; error = null },
-                                selected = selected?.id == user.id,
-                            )
-                        }
-                    }
+                    ProfilePicker(
+                        profiles = managers,
+                        selectedId = selected?.id,
+                        training = isTraining,
+                        onSelect = { selectedId = it.id; error = null },
+                    )
                 }
                 Text("PIN de ${selected?.displayName ?: "Gerente o Administrador"}", style = MaterialTheme.typography.labelLarge)
                 Numpad(pin, { pin = it }, masked = true)

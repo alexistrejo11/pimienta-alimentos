@@ -33,8 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -542,15 +540,12 @@ internal fun Access(
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("1. Selecciona el perfil del autorizador:", style = MaterialTheme.typography.titleSmall)
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(authorizers, key = { it.id }) { profile ->
-                                    PosButton(
-                                        profile.displayTitle(mode == RuntimeMode.SANDBOX),
-                                        { holder.selectAuthorizer(profile.id) },
-                                        selected = selectedAuthorizer?.id == profile.id,
-                                    )
-                                }
-                            }
+                            ProfilePicker(
+                                profiles = authorizers,
+                                selectedId = selectedAuthorizer?.id,
+                                training = mode == RuntimeMode.SANDBOX,
+                                onSelect = { holder.selectAuthorizer(it.id) },
+                            )
                         }
                     }
 
@@ -622,15 +617,12 @@ internal fun Access(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
 
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(allowedAssignees, key = { it.id }) { profile ->
-                                PosButton(
-                                    profile.displayTitle(mode == RuntimeMode.SANDBOX),
-                                    { holder.selectAssignee(profile.id) },
-                                    selected = selectedAssignee?.id == profile.id,
-                                )
-                            }
-                        }
+                        ProfilePicker(
+                            profiles = allowedAssignees,
+                            selectedId = selectedAssignee?.id,
+                            training = mode == RuntimeMode.SANDBOX,
+                            onSelect = { holder.selectAssignee(it.id) },
+                        )
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

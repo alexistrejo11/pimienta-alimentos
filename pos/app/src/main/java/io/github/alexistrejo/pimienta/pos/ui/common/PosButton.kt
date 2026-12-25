@@ -28,7 +28,8 @@ internal fun PosButton(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues? = null,
     compact: Boolean = false,
-    maxLines: Int = 1,
+    // Regular buttons wrap a long label and grow taller instead of cutting it; compact ones keep their fixed height.
+    maxLines: Int = if (compact) 1 else 2,
     textAlign: TextAlign = TextAlign.Start,
 ) {
     val emphasized = primary || selected
