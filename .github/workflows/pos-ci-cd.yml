@@ -4,6 +4,9 @@
 #   1) test     — JVM unit tests (PRs and main).
 #   2) publish  — signed release APK + current.json → S3 (main only, after test).
 #
+# Triggers only when Android, shared POS modules, or shared Gradle files change.
+# Desktop-only edits use pos-desktop-linux-ci-cd.yml and do not republish the APK.
+#
 # S3 keys (shared multi-app bucket, unique POS prefix):
 #   mobile/releases/pos/android/{versionCode}/pimienta-pos-{versionName}.apk  (immutable)
 #   mobile/releases/pos/android/latest.apk                                   (alias overwrite)
@@ -23,18 +26,36 @@
 #   POS_KEY_ALIAS
 #   POS_KEY_PASSWORD
 
-name: POS CI-CD
+name: POS Android CI-CD
 
 on:
   push:
     branches: [main]
     paths:
-      - "pos/**"
+      - "pos/app/**"
+      - "pos/pos-domain/**"
+      - "pos/pos-hardware-api/**"
+      - "pos/pos-sync-protocol/**"
+      - "pos/gradle/**"
+      - "pos/gradle.properties"
+      - "pos/settings.gradle.kts"
+      - "pos/build.gradle.kts"
+      - "pos/gradlew"
+      - "pos/gradlew.bat"
       - ".github/workflows/pos-ci-cd.yml"
   pull_request:
     branches: [main]
     paths:
-      - "pos/**"
+      - "pos/app/**"
+      - "pos/pos-domain/**"
+      - "pos/pos-hardware-api/**"
+      - "pos/pos-sync-protocol/**"
+      - "pos/gradle/**"
+      - "pos/gradle.properties"
+      - "pos/settings.gradle.kts"
+      - "pos/build.gradle.kts"
+      - "pos/gradlew"
+      - "pos/gradlew.bat"
       - ".github/workflows/pos-ci-cd.yml"
 
 permissions:
@@ -75,7 +96,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew :pos-domain:jvmTest :pos-hardware-api:jvmTest :app:test --no-daemon
+        run: ./gradlew :pos-domain:jvmTest :pos-hardware-api:jvmTest :pos-sync-protocol:jvmTest :app:test --no-daemon
 
   # ---------------------------------------------------------------------------
   # Signed release APK → S3
