@@ -151,6 +151,9 @@ aws:
     app-root: ${AWS_S3_APP_ROOT:app}
     pos-apk-key: ${AWS_S3_POS_APK_KEY:mobile/releases/pos/android/latest.apk}
     pos-apk-manifest-key: ${AWS_S3_POS_APK_MANIFEST_KEY:mobile/releases/pos/android/current.json}
+    pos-desktop-linux-key: ${AWS_S3_POS_DESKTOP_LINUX_KEY:desktop/linux/latest.deb}
+    pos-desktop-linux-installer-key: ${AWS_S3_POS_DESKTOP_LINUX_INSTALLER_KEY:desktop/linux/latest.zip}
+    pos-desktop-linux-manifest-key: ${AWS_S3_POS_DESKTOP_LINUX_MANIFEST_KEY:desktop/linux/current.json}
     endpoint: "${AWS_S3_ENDPOINT:}"
     public-endpoint: "${AWS_S3_PUBLIC_ENDPOINT:}"
 

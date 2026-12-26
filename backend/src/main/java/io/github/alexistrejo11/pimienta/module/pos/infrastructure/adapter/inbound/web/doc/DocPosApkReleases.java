@@ -12,5 +12,5 @@ import java.lang.annotation.Target;
 @Documented
 @Tag(
     name = "POS App Releases",
-    description = "Public Android POS APK download metadata (CI-published to S3).")
+    description = "Public POS client download metadata (CI-published to S3).")
 public @interface DocPosApkReleases {}

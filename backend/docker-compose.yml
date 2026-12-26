@@ -93,6 +93,9 @@ services:
       AWS_S3_APP_ROOT: app
       AWS_S3_POS_APK_KEY: mobile/releases/pos/android/latest.apk
       AWS_S3_POS_APK_MANIFEST_KEY: mobile/releases/pos/android/current.json
+      AWS_S3_POS_DESKTOP_LINUX_KEY: desktop/linux/latest.deb
+      AWS_S3_POS_DESKTOP_LINUX_INSTALLER_KEY: desktop/linux/latest.zip
+      AWS_S3_POS_DESKTOP_LINUX_MANIFEST_KEY: desktop/linux/current.json
       AWS_S3_BUCKET_NAME: pimienta-employees
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test

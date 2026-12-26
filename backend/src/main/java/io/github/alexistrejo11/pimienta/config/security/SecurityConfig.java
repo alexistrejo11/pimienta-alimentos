@@ -51,7 +51,9 @@ public class SecurityConfig {
   private static final String[] POS_DEVICE_PUBLIC_PATHS = {
       BASE + "/pos/devices/enroll",
       BASE + "/pos/devices/refresh",
-      BASE + "/pos/releases/android/latest"
+      BASE + "/pos/releases/android/latest",
+      BASE + "/pos/releases/desktop/linux/latest",
+      BASE + "/pos/releases/desktop/linux/installer"
   };
 
   private static final String[] HEALTH_PUBLIC_PATHS = {
