@@ -17,6 +17,7 @@ deployment is performed by GitHub Actions after changes are merged into `main`.
 - Employee, task, contract, payroll, and headquarters views
 - POS administration, catalog, devices, incidents, and reports
 - Public Android POS download through the backend release endpoint
+- Public Linux Desktop installer zip download through the backend release endpoint
 - Server-side rendering and prerendered public routes
 
 ## Technology Stack
