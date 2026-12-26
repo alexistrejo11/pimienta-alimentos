@@ -245,8 +245,8 @@ Pimienta POS after the install finishes.
 ## Documentation
 
 POS product, architecture, workflow, integration, and implementation
-navigation is organized under [docs/](docs/README.md). Desktop architecture,
-roadmap, and handoff docs live in the repo root (`DESKTOP_*.md`).
+navigation is organized under [docs/](docs/README.md). Desktop architecture
+lives in [docs/architecture/06-cliente-desktop.md](docs/architecture/06-cliente-desktop.md).
 
 ## License
 
