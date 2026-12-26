@@ -6,6 +6,7 @@ import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
 import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.Product
 import io.github.alexistrejo.pimienta.pos.domain.Shift
+import io.github.alexistrejo.pimienta.pos.desktop.update.ReleaseCheckOutcome
 import io.github.alexistrejo.pimienta.pos.domain.SyncStatus
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -22,8 +23,7 @@ import kotlinx.coroutines.withContext
  * Port of Mobile's SessionCoordinator. Owns application/session state and transitions for the
  * Compose root: runtime mode, initial load, enrollment, reenrollment, catalog bootstrap trigger and
  * mode switching. It coordinates existing services through [SessionEnvironment] and holds no POS
- * business rules. Same states, messages and keyed restarts as Mobile; the only removal is the APK
- * update check, which has no Desktop counterpart.
+ * business rules. Same states, messages and keyed restarts as Mobile, including the silent update check.
  *
  * Lives as long as the window composition that created it.
  */
@@ -57,6 +57,7 @@ class SessionCoordinator(
                 mutate { it.copy(productionEnrolled = enrolled) }
             }
         }
+        scope.launch { checkForUpdate() }
         reload()
         observeActiveData()
         onStateChanged()
@@ -173,6 +174,18 @@ class SessionCoordinator(
             emptyList()
         }
         mutate { it.copy(switchAuthorizers = authorizers) }
+    }
+
+    // Throttled silent release check for the mode-banner notice (no auto-install).
+    private suspend fun checkForUpdate() {
+        val cached = env.cachedUpdateVersionName()
+        mutate { it.copy(availableUpdateVersionName = cached) }
+        when (val outcome = withContext(io) { env.checkForUpdate() }) {
+            is ReleaseCheckOutcome.UpdateAvailable ->
+                mutate { it.copy(availableUpdateVersionName = outcome.remote.versionName) }
+            is ReleaseCheckOutcome.UpToDate -> mutate { it.copy(availableUpdateVersionName = null) }
+            is ReleaseCheckOutcome.Failed -> Unit
+        }
     }
 
     // Switches between training and production; returns false when the switch is refused.

@@ -21,11 +21,12 @@ clients sharing domain rules, hardware contracts, and sync protocol:
 
 ## Status
 
-- **Android (`:app`):** Version `1.0.4` (`versionCode` 5). Signed release APKs
+- **Android (`:app`):** Version `1.2.1` (`versionCode` 16). Signed release APKs
   are published to S3 by GitHub Actions after merges to `main`.
-- **Desktop (`:desktopApp`):** Version `1.0.0`. Feature- and UI-complete port
-  of Mobile; pending manual QA and real-hardware validation (Linux/Windows,
-  POS-5890A, DPAPI/libsecret).
+- **Desktop (`:desktopApp`):** Version `1.0.0` (`desktopVersionCode` 1). Feature-
+  and UI-complete port of Mobile; Linux `.deb` packages publish to S3 after
+  merges to `main`. Pending manual QA and real-hardware validation
+  (Linux/Windows, POS-5890A, DPAPI/libsecret).
 
 ## Features
 
@@ -37,8 +38,8 @@ clients sharing domain rules, hardware contracts, and sync protocol:
 - Device enrollment, token refresh, background outbox sync, and cursor recovery
 - ESC/POS thermal printing (POS-5890A) and cash drawer kick
 - Android: manual in-app APK update from Manager → Estado
-- Desktop: single-instance lock, orderly shutdown, and native installers (`Deb`,
-  `Msi`, `Exe`)
+- Desktop: single-instance lock, orderly shutdown, native installers (`Deb`,
+  `Msi`, `Exe`), and Linux in-app `.deb` update from Manager → Estado
 
 ## Requirements
 
@@ -58,10 +59,10 @@ Run all commands from `pos/`. Add `--no-daemon` in CI or constrained terminals.
 
 ```bash
 # Mobile gate (must pass without regressions after any change)
-./gradlew :pos-domain:jvmTest :pos-hardware-api:jvmTest :app:test --no-daemon
+./gradlew :pos-domain:jvmTest :pos-hardware-api:jvmTest :pos-sync-protocol:jvmTest :app:test --no-daemon
 
 # Desktop gate
-./gradlew :desktop-data:test :desktopApp:test :pos-sync-protocol:jvmTest --no-daemon
+./gradlew :pos-domain:jvmTest :pos-hardware-api:jvmTest :pos-sync-protocol:jvmTest :desktop-data:test :desktopApp:test --no-daemon
 
 # All JVM unit tests across every module
 ./gradlew :pos-domain:jvmTest :pos-hardware-api:jvmTest :pos-sync-protocol:jvmTest :desktop-data:test :desktopApp:test :app:test --no-daemon
@@ -129,6 +130,12 @@ XDG_DATA_HOME=/tmp/pimienta-pos-dev ./gradlew :desktopApp:run
 ./gradlew :desktopApp:packageDeb   # Linux
 ./gradlew :desktopApp:packageMsi   # Windows
 ./gradlew :desktopApp:packageExe   # Windows
+
+# After packageDeb, declare libsecret-tools, CUPS and gnome-keyring on the .deb
+desktopApp/packaging/linux/add-deb-depends.sh desktopApp/build/compose/binaries/main/deb/*.deb
+
+# Install on Debian/Ubuntu/Mint (amd64). The .deb already bundles a JVM.
+sudo bash desktopApp/packaging/linux/install.sh desktopApp/build/compose/binaries/main/deb/*.deb
 ```
 
 ---
@@ -160,10 +167,11 @@ lists every target.
 
 Version source of truth is `app/build.gradle.kts` (`versionName` + `versionCode`).
 Bump **`versionCode`** (required) and adjust **`versionName`** (semver) before
-merging a POS change that should ship to devices. CI refuses to overwrite an
-already-published `versionCode` object in S3.
+merging an Android or shared-module change that should ship to tablets. CI
+refuses to overwrite an already-published `versionCode` object in S3.
 
-On a successful push to `main`, the POS workflow:
+On a successful push to `main` that touches Android, shared modules, or shared
+Gradle files, the Android workflow:
 
 1. Runs JVM unit tests and builds the signed release APK.
 2. Uploads an immutable object:
@@ -180,6 +188,59 @@ web versions to match the APK; the match is
 
 The installed app shows the build version on the mode banner and in
 Manager → Estado.
+
+Desktop-only changes do not run this workflow.
+
+## Release Delivery (Desktop Linux)
+
+Version source of truth is `desktopApp/build.gradle.kts`
+(`desktopVersionName` + `desktopVersionCode`). These numbers are independent
+from Android. Bump **`desktopVersionCode`** (required) and adjust
+**`desktopVersionName`** before merging a Desktop, shared-module, or packaged
+Mobile-asset change that should ship to Linux registers. CI refuses to
+overwrite an already-published `desktopVersionCode` object in S3.
+
+On a successful push to `main` that touches Desktop, shared modules, shared
+Gradle files, or the Mobile assets Desktop packages (training bootstrap,
+fonts, logo), the Desktop Linux workflow:
+
+1. Runs Desktop JVM unit tests and builds the `.deb` (bundled JVM).
+2. Uploads immutable objects:
+   `desktop/linux/{versionCode}/pimienta-pos-desktop-{versionName}-amd64.deb`,
+   `desktop/linux/{versionCode}/install.sh`, and
+   `desktop/linux/{versionCode}/pimienta-pos-desktop-{versionName}-linux-amd64.zip`
+   (zip contains the `.deb`, `install.sh`, and `README.md`).
+3. Overwrites the aliases `desktop/linux/latest.deb`,
+   `desktop/linux/install.sh`, and `desktop/linux/latest.zip`.
+4. Writes `desktop/linux/current.json` with `versionName`, `versionCode`,
+   `s3Key` (the versioned `.deb`), `installerS3Key` (the versioned zip), and
+   `uploadedAt`.
+
+The public API `GET /api/v1/pos/releases/desktop/linux/latest` reads
+`current.json` and returns a time-limited pre-signed download URL for that
+`s3Key`. In-app Linux updates use this endpoint — do not hardcode API versions
+to match the `.deb`; the match is
+**Gradle → DesktopBuildInfo + current.json → API**.
+
+First install uses `GET /api/v1/pos/releases/desktop/linux/installer`, which
+returns a pre-signed URL for `installerS3Key`. The public home page downloads
+that zip.
+
+A shared-module change that should reach both clients needs both version
+bumps. Android-only changes do not run this workflow.
+
+First install on a register: download the zip from the home page, unzip it,
+then:
+
+```bash
+chmod +x install.sh
+sudo bash install.sh
+```
+
+The script installs `libsecret-tools`, CUPS, and the session keyring, then the
+`.deb`. The caja does not install a system JDK. After that, Manager → Estado
+can buscar actualización and install the newer package. Close and reopen
+Pimienta POS after the install finishes.
 
 ## Documentation
 

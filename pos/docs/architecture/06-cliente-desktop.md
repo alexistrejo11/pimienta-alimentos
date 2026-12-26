@@ -46,7 +46,7 @@ POS Desktop (`:desktopApp` + `:desktop-data`) es un **port funcional y de UI** d
 
 - **Instancia única:** `DesktopInstanceLock` toma un `FileLock` sobre `instance.lock` en la carpeta de datos al inicio de `main()`. Una segunda instancia muestra un aviso y sale sin abrir las bases.
 - **Cierre ordenado:** al cerrar la ventana, se oculta y ejecuta `DesktopAppContainer.shutdown()` (presupuesto de 15 s): detiene sync e impresión, espera su pasada actual y las escrituras en curso, y cierra las bases.
-- **Distribución:** `jpackage` genera instaladores `Deb` (Linux) y `Msi`/`Exe` (Windows). No incluye updater de APK; `StatusPanel` muestra la versión y avisa que las actualizaciones llegan con el instalador.
+- **Distribución:** `jpackage` genera instaladores `Deb` (Linux) y `Msi`/`Exe` (Windows). El `.deb` incluye una JVM privada. `desktopVersionName` y `desktopVersionCode` viven en `desktopApp/build.gradle.kts`. En `main`, CI publica el `.deb` Linux, `install.sh` y el zip de primera instalación en `desktop/linux/`. La home pública descarga ese zip (`GET /api/v1/pos/releases/desktop/linux/installer`). En Linux, Manager → Estado consulta `GET /api/v1/pos/releases/desktop/linux/latest`, descarga el `.deb` y lo instala con `pkexec`. Windows sigue actualizándose con el instalador MSI.
 
 ## Referencias de seguimiento
 

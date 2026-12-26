@@ -25,7 +25,7 @@ data class SessionState(
     val productionEnrolled: Boolean = false,
     val hasAccessToken: Boolean = false,
     val switchAuthorizers: List<LocalUser> = emptyList(),
-    // Always null on Desktop (no APK updater); kept so the mode banner renders exactly like Mobile.
+    // Newer published versionName for the mode banner, same as Mobile.
     val availableUpdateVersionName: String? = null,
 ) {
     // Release builds enrolled in production need a manager PIN to change mode.

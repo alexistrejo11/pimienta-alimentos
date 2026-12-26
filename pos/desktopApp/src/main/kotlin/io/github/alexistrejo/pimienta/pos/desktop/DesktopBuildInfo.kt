@@ -13,5 +13,8 @@ object DesktopBuildInfo {
 
     val versionName: String get() = properties.getProperty("versionName", "0.0.0")
 
+    // Monotonic release number used by CI as the immutable S3 folder, like Mobile versionCode.
+    val versionCode: Int get() = properties.getProperty("versionCode")?.toIntOrNull() ?: 0
+
     val isDebug: Boolean get() = System.getProperty("pimienta.debug").toBoolean()
 }

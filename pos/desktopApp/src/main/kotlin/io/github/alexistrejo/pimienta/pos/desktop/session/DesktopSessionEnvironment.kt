@@ -4,6 +4,8 @@ import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.desktop.app.DesktopAppContainer
 import io.github.alexistrejo.pimienta.pos.desktop.app.repository
 import io.github.alexistrejo.pimienta.pos.desktop.sync.runForegroundSync
+import io.github.alexistrejo.pimienta.pos.desktop.update.PosDesktopUpdater
+import io.github.alexistrejo.pimienta.pos.desktop.update.ReleaseCheckOutcome
 import io.github.alexistrejo.pimienta.pos.desktop.usecase.DesktopPosQueries
 import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 
@@ -14,6 +16,7 @@ const val PRODUCTION_API_URL = "https://api.pimienta-alimentos.com"
 internal class DesktopSessionEnvironment(private val container: DesktopAppContainer) : SessionEnvironment {
     private val provider get() = container.provider
     private val session get() = container.session
+    private val updater by lazy { PosDesktopUpdater(dataDir = container.dataDir) }
 
     override val isDebug: Boolean = container.isDebug
     override fun currentMode(): RuntimeMode = container.mode
@@ -56,6 +59,9 @@ internal class DesktopSessionEnvironment(private val container: DesktopAppContai
     override suspend fun authenticateModeSwitch(userId: String, pin: String): Boolean =
         container.repository(RuntimeMode.PRODUCTION).authenticate(userId, pin) ||
             container.repository().authenticate(userId, pin)
+
+    override fun cachedUpdateVersionName(): String? = updater.cachedUpdateVersionName()
+    override suspend fun checkForUpdate(): ReleaseCheckOutcome = updater.check(force = false)
 
     private suspend fun productionSyncState() =
         provider.transactionRunner(RuntimeMode.PRODUCTION).database.syncAndPrintDao().currentSyncState()

@@ -5,6 +5,7 @@ import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.PosPolicy
 import io.github.alexistrejo.pimienta.pos.domain.Product
 import io.github.alexistrejo.pimienta.pos.domain.Shift
+import io.github.alexistrejo.pimienta.pos.desktop.update.ReleaseCheckOutcome
 import io.github.alexistrejo.pimienta.pos.domain.SyncStatus
 import kotlinx.coroutines.flow.Flow
 
@@ -26,7 +27,6 @@ interface SessionDataSource {
  * Existing application services the [SessionCoordinator] orchestrates, same port as Mobile.
  * Methods that block on Mobile (Room, Keystore) are suspend here because Desktop's DAOs and
  * container are suspend; the coordinator still calls them on its IO dispatcher.
- * There is no APK updater on Desktop (installers update the app), so the update check is absent.
  */
 interface SessionEnvironment {
     val isDebug: Boolean
@@ -50,4 +50,7 @@ interface SessionEnvironment {
     suspend fun resetTrainingPlayground()
     suspend fun modeSwitchAuthorizers(): List<LocalUser>
     suspend fun authenticateModeSwitch(userId: String, pin: String): Boolean
+
+    fun cachedUpdateVersionName(): String?
+    suspend fun checkForUpdate(): ReleaseCheckOutcome
 }

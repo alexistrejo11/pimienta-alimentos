@@ -8,6 +8,8 @@ import io.github.alexistrejo.pimienta.pos.domain.Shift
 import io.github.alexistrejo.pimienta.pos.domain.SyncStatus
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceSessionPolicy
 import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
+import io.github.alexistrejo.pimienta.pos.desktop.update.PosDesktopReleaseDto
+import io.github.alexistrejo.pimienta.pos.desktop.update.ReleaseCheckOutcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -200,11 +202,21 @@ class SessionCoordinatorTest {
     }
 
     @Test
-    fun desktopNeverShowsAnUpdateBanner() = withCoordinator(FakeEnvironment().enrolledWithCatalog()) { _, coordinator ->
+    fun desktopHidesTheUpdateBannerWhenNoNewerReleaseExists() = withCoordinator(FakeEnvironment().enrolledWithCatalog()) { _, coordinator ->
         coordinator.start()
         settle()
 
         assertEquals(null, coordinator.state.value.availableUpdateVersionName)
+    }
+
+    @Test
+    fun availableReleaseIsSurfacedForTheBanner() = withCoordinator(FakeEnvironment().enrolledWithCatalog()) { env, coordinator ->
+        env.updateOutcome = ReleaseCheckOutcome.UpdateAvailable(PosDesktopReleaseDto("1.1.0", 2, ""))
+
+        coordinator.start()
+        settle()
+
+        assertEquals("1.1.0", coordinator.state.value.availableUpdateVersionName)
     }
 
     @Test
@@ -274,6 +286,8 @@ class SessionCoordinatorTest {
         var enrollCalls = 0
         var pinAccepted = true
         var modeChanges = 0
+        var updateOutcome: ReleaseCheckOutcome =
+            ReleaseCheckOutcome.UpToDate(PosDesktopReleaseDto("1.0.0", 1, ""))
 
         fun enrolledWithCatalog() = apply {
             production.sync.value = SyncStatus(baseUrl = "https://api", status = "ONLINE")
@@ -332,7 +346,8 @@ class SessionCoordinatorTest {
             .filter { it.active && it.isManagerOrAdmin }
             .distinctBy { it.id }
         override suspend fun authenticateModeSwitch(userId: String, pin: String) = pinAccepted
-
+        override fun cachedUpdateVersionName(): String? = null
+        override suspend fun checkForUpdate() = updateOutcome
     }
 
     private companion object {

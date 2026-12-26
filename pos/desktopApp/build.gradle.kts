@@ -38,6 +38,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     // The sync pipeline classifies Device API failures by HttpException, like Mobile PosSyncPipeline.
     implementation(libs.retrofit)
+    implementation(libs.retrofit.kotlinx.serialization)
+    implementation(libs.okhttp)
     // Windows DPAPI for device tokens (Crypt32Util). Linux uses the secret-tool process instead.
     implementation(libs.jna)
     implementation(libs.jna.platform)
@@ -50,19 +52,23 @@ dependencies {
     testImplementation(libs.okhttp)
 }
 
-// Single source for the installer version and the version shown in the mode banner.
+// Single source for the installer version, the S3 release key, and the version shown in the UI.
+// Bump desktopVersionCode (required) and adjust desktopVersionName before a Desktop change should ship.
 val desktopVersionName = "1.0.0"
+val desktopVersionCode = 1
 
-// Writes build-info.properties (Desktop's BuildConfig.VERSION_NAME).
+// Writes build-info.properties (Desktop's BuildConfig.VERSION_NAME / VERSION_CODE).
 val generateBuildInfo by tasks.registering {
     val output = layout.buildDirectory.dir("generated/build-info")
     val version = desktopVersionName
+    val versionCode = desktopVersionCode
     inputs.property("versionName", version)
+    inputs.property("versionCode", versionCode)
     outputs.dir(output)
     doLast {
         output.get().file("build-info.properties").asFile.apply {
             parentFile.mkdirs()
-            writeText("versionName=$version\n")
+            writeText("versionName=$version\nversionCode=$versionCode\n")
         }
     }
 }
@@ -104,6 +110,10 @@ compose.desktop {
                 packageName = "pimienta-pos-desktop"
                 menuGroup = "Office"
                 shortcut = true
+                debMaintainer = "Pimienta Alimentos"
+                appCategory = "Office"
+                // Debian revision tracks versionCode so apt treats every CI release as newer.
+                debPackageVersion = "$desktopVersionName-$desktopVersionCode"
             }
             windows {
                 menuGroup = "Pimienta Alimentos"
