@@ -74,9 +74,15 @@ On Linux, device testing does not require Android Studio. From `pos`,
 
 - Changes under `web/` publish and deploy the web container from `main`.
 - Changes under `backend/` publish and deploy the API container from `main`.
-- Changes under `pos/` run Android tests, build a signed release APK,
-  and publish a versioned S3 object plus `latest.apk` alias and `current.json`
-  from `main` (bump `versionCode` in Gradle before merge).
+- Changes under `pos/app/` or shared POS modules run Android tests, build a
+  signed release APK, and publish a versioned S3 object plus `latest.apk` alias
+  and `current.json` from `main` (bump `versionCode` in Gradle before merge).
+- Changes under `pos/desktopApp/`, `pos/desktop-data/`, or shared POS modules
+  run Desktop tests, build a Linux `.deb` with a bundled JVM, and publish
+  `desktop/linux/` artifacts from `main` (bump `desktopVersionCode` before merge).
+  Desktop-only changes do not republish the Android APK. The API serves the
+  latest Linux `.deb` at `GET /api/v1/pos/releases/desktop/linux/latest` and the
+  first-install zip at `GET /api/v1/pos/releases/desktop/linux/installer`.
 - Required production credentials are stored in GitHub Actions and deployment
   environments, never in this repository.
 
