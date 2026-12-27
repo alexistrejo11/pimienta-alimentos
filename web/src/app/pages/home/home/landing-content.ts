@@ -201,7 +201,7 @@ export const LANDING_CONTENT = {
     eyebrow: 'Ecosistema digital',
     headline: 'Nuestras plataformas',
     intro:
-      'Herramientas propias: la web central de operaciones y el punto de venta Android para cajas.',
+      'Herramientas propias: la web central de operaciones, el punto de venta Android y el POS de escritorio para Linux.',
     web: {
       title: 'ERP y Web Central',
       description:
@@ -215,6 +215,13 @@ export const LANDING_CONTENT = {
         'Punto de venta táctil offline-first para operadoras de caja en cafeterías escolares.',
       cta: 'Descargar APK',
       icon: 'tablet_mac',
+    },
+    desktop: {
+      title: 'POS Desktop Linux',
+      description:
+        'Punto de venta de escritorio para cajas Linux. El zip trae el paquete, el instalador y las instrucciones.',
+      cta: 'Descargar instalador Linux',
+      icon: 'computer',
     },
   },
 

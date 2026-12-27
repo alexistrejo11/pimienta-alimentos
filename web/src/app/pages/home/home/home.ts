@@ -72,11 +72,17 @@ export class Home implements OnInit, AfterViewInit {
   readonly apkDownloading = signal(false);
   readonly apkError = signal<string | null>(null);
 
+  readonly desktopVersionName = signal<string | null>(null);
+  readonly desktopLoading = signal(false);
+  readonly desktopDownloading = signal(false);
+  readonly desktopError = signal<string | null>(null);
+
   ngOnInit(): void {
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
     this.loadApkRelease();
+    this.loadDesktopInstaller();
   }
 
   ngAfterViewInit(): void {
@@ -126,6 +132,34 @@ export class Home implements OnInit, AfterViewInit {
         error: () => {
           this.apkError.set(
             'La APK aún no está disponible. Intente de nuevo más tarde.',
+          );
+        },
+      });
+  }
+
+  desktopCtaLabel(): string {
+    const version = this.desktopVersionName();
+    const base = this.content.plataformas.desktop.cta;
+    return version ? `${base} (v${version})` : base;
+  }
+
+  downloadPosDesktopInstaller(): void {
+    if (!isPlatformBrowser(this.platformId) || this.desktopDownloading()) {
+      return;
+    }
+    this.desktopError.set(null);
+    this.desktopDownloading.set(true);
+    this.posRelease
+      .getLatestDesktopLinuxInstaller()
+      .pipe(finalize(() => this.desktopDownloading.set(false)))
+      .subscribe({
+        next: (release) => {
+          this.desktopVersionName.set(release.versionName);
+          window.location.assign(release.url);
+        },
+        error: () => {
+          this.desktopError.set(
+            'El instalador de Linux aún no está disponible. Intente de nuevo más tarde.',
           );
         },
       });
@@ -235,6 +269,22 @@ export class Home implements OnInit, AfterViewInit {
         },
         error: () => {
           this.apkVersionName.set(null);
+        },
+      });
+  }
+
+  private loadDesktopInstaller(): void {
+    this.desktopLoading.set(true);
+    this.posRelease
+      .getLatestDesktopLinuxInstaller()
+      .pipe(finalize(() => this.desktopLoading.set(false)))
+      .subscribe({
+        next: (release) => {
+          this.desktopVersionName.set(release.versionName);
+          this.desktopError.set(null);
+        },
+        error: () => {
+          this.desktopVersionName.set(null);
         },
       });
   }

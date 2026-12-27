@@ -3,7 +3,7 @@
 Estado: estricto y vigente desde 2026-09-16.
 
 Estas reglas son la base de la implementación Backend/Web. El contrato
-cross-app canónico se mantiene en `mobile/pos/docs/integration/03-fase-0-contrato-cerrado.md`.
+cross-app canónico se mantiene en `pos/docs/integration/03-fase-0-contrato-cerrado.md`.
 
 ## Reglas obligatorias
 

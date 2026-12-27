@@ -61,3 +61,11 @@ POS APK releases are published by `.github/workflows/pos-ci-cd.yml` under
 **`mobile/releases/pos/android/`** (`{versionCode}/pimienta-pos-{versionName}.apk`, `latest.apk`,
 `current.json`). The backend only reads them through `AWS_S3_POS_APK_KEY` /
 `AWS_S3_POS_APK_MANIFEST_KEY`. Change the workflow `env` and these variables together.
+
+POS Desktop Linux releases are published by `.github/workflows/pos-desktop-linux-ci-cd.yml`
+under **`desktop/linux/`** (`{versionCode}/pimienta-pos-desktop-{versionName}-amd64.deb`,
+`{versionCode}/pimienta-pos-desktop-{versionName}-linux-amd64.zip`, `latest.deb`,
+`latest.zip`, `install.sh`, `current.json`). The backend reads them through
+`AWS_S3_POS_DESKTOP_LINUX_KEY` / `AWS_S3_POS_DESKTOP_LINUX_INSTALLER_KEY` /
+`AWS_S3_POS_DESKTOP_LINUX_MANIFEST_KEY`. In-app updates use the `.deb`; the public
+home CTA uses the zip.

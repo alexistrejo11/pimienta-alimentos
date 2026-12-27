@@ -2,7 +2,7 @@
 
 Estado: **borrador** (factual) · 2026-09-08
 
-Revisión del código real. No aprueba contratos. Absorbe y actualiza el mapeo de Phase 0 del móvil (`mobile/pos/docs/technical/backend/backend-pos-mapping.md`).
+Revisión del código real. No aprueba contratos. Absorbe y actualiza el mapeo de Phase 0 del móvil (`pos/docs/technical/backend/backend-pos-mapping.md`).
 
 ## Resumen
 

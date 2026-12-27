@@ -37,8 +37,20 @@ type(scope): short description
 
 - Do **not** land everyday `feat` / `fix` / `chore` work by committing directly
   on `main`.
-- `main` receives **merges** or **cherry-picks** from `version2` / `develop` /
-  other integration branches after atomic commits have already landed there.
+- `main` receives **releases** from `version*` (e.g. `version2`) or `develop`
+  after atomic commits have already landed there.
+- To release `version*` or `develop` onto `main` as a single clean snapshot
+  (exact file tree match, including deletions, without pulling atomic commits
+  or risking squash/merge drift), use `git read-tree`:
+
+```bash
+git checkout main
+git read-tree -u --reset <source-branch>   # e.g. version2 or develop
+git diff --cached --stat                   # verify expected changes
+git commit -m "version X.Y.Z: short release summary"
+git diff main <source-branch> --stat       # must be empty
+```
+
 - Release-style subjects summarizing the batch:
 
 ```text
@@ -79,7 +91,7 @@ Scope = top-level area touched. Prefer these:
 |-------|-------------|
 | `web` | `web/` |
 | `backend` | `backend/` (prefer `backend`, not `back`) |
-| `pos` | `mobile/pos/` |
+| `pos` | `pos/` |
 | `docker` | Docker / compose / entrypoints |
 | `ci` | GitHub Actions / CI config |
 | `observability` | logging, metrics, Grafana/Alloy, actuator |

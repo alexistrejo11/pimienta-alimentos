@@ -100,6 +100,16 @@ No extra follow-ups from this pass.
 
 No extra follow-ups from this pass.
 
+## 2026-12-25 — Public Desktop Linux release endpoint
+
+- `GET /api/v1/pos/releases/desktop/linux/latest` is public (`permitAll`), same trust model as the Android APK endpoint. Anyone who can hit the API can obtain a time-limited pre-signed `.deb` URL once CI has published `desktop/linux/current.json`.
+- `GET /api/v1/pos/releases/desktop/linux/installer` is also public and returns a pre-signed zip URL for first install (`.deb` + `install.sh` + `README.md`). In-app updates keep using `/latest`.
+- Until the first Desktop CI publish, both endpoints return `404` / `POS_DESKTOP_LINUX_NOT_FOUND`.
+- Defaults `desktop/linux/latest.deb`, `desktop/linux/latest.zip`, and `desktop/linux/current.json` mean production can serve the package without new host env vars; override with `AWS_S3_POS_DESKTOP_LINUX_KEY` / `AWS_S3_POS_DESKTOP_LINUX_INSTALLER_KEY` / `AWS_S3_POS_DESKTOP_LINUX_MANIFEST_KEY` if the keys ever move.
+- If an older `current.json` has no `installerS3Key`, the installer endpoint falls back to `desktop/linux/latest.zip`. That alias exists only after a publish that includes the zip.
+
+No extra follow-ups from this pass.
+
 ## 2026-10-29 — Live site on changes and device rename
 
 - `GET /pos/sync/changes` always includes `site`. It is not a change-log operation, so a headquarter rename already stored is visible on the next delta without a backfill row. Older POS builds that ignore unknown JSON keys keep syncing.

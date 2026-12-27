@@ -249,7 +249,7 @@ export const PROJECTS: ProjectModel[] = [
             ],
             highlightedCommand: {
               title: "Build a debug APK",
-              command: "cd mobile/pos && ./gradlew :app:assembleDebug",
+              command: "cd pos && ./gradlew :app:assembleDebug",
             },
           },
         },

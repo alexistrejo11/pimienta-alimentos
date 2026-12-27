@@ -1,0 +1,339 @@
+# CI/CD for the Linux POS Desktop .deb (artifact on shared S3, not a Docker deploy).
+#
+# Flow:
+#   1) test     — Desktop JVM unit tests + packageDeb smoke (PRs and main).
+#   2) publish  — versioned .deb, install.sh, first-install zip, latest aliases, current.json → S3 (main only).
+#
+# Triggers when Desktop, shared POS modules, shared Gradle files, or Mobile assets
+# that Desktop packages (training bootstrap, fonts, logo) change.
+# Android-only edits use pos-ci-cd.yml and do not republish this Linux package.
+#
+# S3 keys (shared multi-app bucket, unique POS prefix):
+#   desktop/linux/{versionCode}/pimienta-pos-desktop-{versionName}-amd64.deb           (immutable)
+#   desktop/linux/{versionCode}/install.sh                                            (immutable)
+#   desktop/linux/{versionCode}/pimienta-pos-desktop-{versionName}-linux-amd64.zip     (immutable)
+#   desktop/linux/latest.deb                                                          (alias overwrite)
+#   desktop/linux/install.sh                                                          (alias overwrite)
+#   desktop/linux/latest.zip                                                          (alias overwrite)
+#   desktop/linux/current.json                                                        (pointer + metadata)
+# Backend reads the same keys via AWS_S3_POS_DESKTOP_LINUX_KEY /
+# AWS_S3_POS_DESKTOP_LINUX_INSTALLER_KEY / AWS_S3_POS_DESKTOP_LINUX_MANIFEST_KEY; keep in sync.
+# In-app updates download the .deb. The public home CTA downloads the zip.
+#
+# Version source of truth: pos/desktopApp/build.gradle.kts
+#   desktopVersionName + desktopVersionCode (bump versionCode before merge).
+# Publish fails if the versioned .deb or zip key already exists.
+#
+# Required GitHub secrets:
+#   AWS_ACCESS_KEY_ID       — IAM with s3:PutObject/GetObject/HeadObject on desktop/linux/*
+#   AWS_SECRET_ACCESS_KEY
+#   AWS_REGION               — e.g. us-east-1
+#   AWS_S3_BUCKET_NAME      — shared bucket (same as backend)
+
+name: POS Desktop Linux CI-CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "pos/desktopApp/**"
+      - "pos/desktop-data/**"
+      - "pos/pos-domain/**"
+      - "pos/pos-hardware-api/**"
+      - "pos/pos-sync-protocol/**"
+      - "pos/gradle/**"
+      - "pos/gradle.properties"
+      - "pos/settings.gradle.kts"
+      - "pos/build.gradle.kts"
+      - "pos/gradlew"
+      - "pos/gradlew.bat"
+      - "pos/app/src/main/assets/pos-training-bootstrap.json"
+      - "pos/app/src/main/res/font/**"
+      - "pos/app/src/main/res/drawable/logo.png"
+      - ".github/workflows/pos-desktop-linux-ci-cd.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "pos/desktopApp/**"
+      - "pos/desktop-data/**"
+      - "pos/pos-domain/**"
+      - "pos/pos-hardware-api/**"
+      - "pos/pos-sync-protocol/**"
+      - "pos/gradle/**"
+      - "pos/gradle.properties"
+      - "pos/settings.gradle.kts"
+      - "pos/build.gradle.kts"
+      - "pos/gradlew"
+      - "pos/gradlew.bat"
+      - "pos/app/src/main/assets/pos-training-bootstrap.json"
+      - "pos/app/src/main/res/font/**"
+      - "pos/app/src/main/res/drawable/logo.png"
+      - ".github/workflows/pos-desktop-linux-ci-cd.yml"
+
+permissions:
+  contents: read
+
+env:
+  POS_RELEASES_PREFIX: desktop/linux
+  POS_DEB_LATEST_KEY: desktop/linux/latest.deb
+  POS_INSTALL_LATEST_KEY: desktop/linux/install.sh
+  POS_INSTALLER_LATEST_KEY: desktop/linux/latest.zip
+  POS_MANIFEST_KEY: desktop/linux/current.json
+  PRODUCTION_API_URL: https://api.pimienta-alimentos.com
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Unit tests and Linux package smoke build
+  # ---------------------------------------------------------------------------
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: pos
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: pos/**/*.gradle*
+
+      # Shared KMP modules still configure their Android targets in this Gradle build.
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+          accept-android-sdk-licenses: true
+
+      - name: Install jpackage host tools
+        run: sudo apt-get update && sudo apt-get install -y fakeroot zip unzip
+
+      - name: Grant execute permission for scripts
+        run: |
+          chmod +x gradlew
+          chmod +x desktopApp/packaging/linux/*.sh
+
+      - name: Run Desktop unit tests
+        run: ./gradlew :pos-domain:jvmTest :pos-hardware-api:jvmTest :pos-sync-protocol:jvmTest :desktop-data:test :desktopApp:test --no-daemon
+
+      - name: Build Linux .deb
+        run: ./gradlew :desktopApp:packageDeb --no-daemon
+
+      - name: Declare Linux runtime dependencies
+        run: |
+          set -euo pipefail
+          DEB_PATH="$(find desktopApp/build/compose/binaries/main/deb -maxdepth 1 -type f -name '*.deb' | head -n1)"
+          if [ -z "$DEB_PATH" ]; then
+            echo "Linux .deb not found after packageDeb" >&2
+            ls -la desktopApp/build/compose/binaries/main/deb || true
+            exit 1
+          fi
+          desktopApp/packaging/linux/add-deb-depends.sh "$DEB_PATH"
+          dpkg-deb -I "$DEB_PATH"
+          # jpackage ships a native launcher plus libjvm; the runtime image has no bin/java.
+          dpkg-deb -c "$DEB_PATH" | grep 'opt/pimienta-pos-desktop/bin/PimientaPOS' >/dev/null
+          dpkg-deb -c "$DEB_PATH" | grep 'lib/runtime/lib/server/libjvm.so' >/dev/null
+          dpkg-deb -f "$DEB_PATH" Depends | grep 'gnome-keyring' >/dev/null
+
+      - name: Smoke-pack first-install zip
+        run: |
+          set -euo pipefail
+          VERSION_NAME="$(sed -n 's/.*desktopVersionName *= *"\([^"]*\)".*/\1/p' desktopApp/build.gradle.kts | head -n1)"
+          if [ -z "$VERSION_NAME" ]; then
+            echo "Could not parse desktopVersionName from desktopApp/build.gradle.kts" >&2
+            exit 1
+          fi
+          DEB_PATH="$(find desktopApp/build/compose/binaries/main/deb -maxdepth 1 -type f -name '*.deb' | head -n1)"
+          STAGE="dist/pimienta-pos-desktop-${VERSION_NAME}"
+          mkdir -p "$STAGE"
+          cp "$DEB_PATH" "dist/pimienta-pos-desktop-${VERSION_NAME}-amd64.deb"
+          cp "dist/pimienta-pos-desktop-${VERSION_NAME}-amd64.deb" "$STAGE/"
+          cp desktopApp/packaging/linux/install.sh "$STAGE/install.sh"
+          cp desktopApp/packaging/linux/README.md "$STAGE/README.md"
+          chmod +x "$STAGE/install.sh"
+          (cd dist && zip -r "pimienta-pos-desktop-${VERSION_NAME}-linux-amd64.zip" "pimienta-pos-desktop-${VERSION_NAME}")
+          unzip -l "dist/pimienta-pos-desktop-${VERSION_NAME}-linux-amd64.zip" | grep 'install.sh' >/dev/null
+          unzip -l "dist/pimienta-pos-desktop-${VERSION_NAME}-linux-amd64.zip" | grep 'README.md' >/dev/null
+          unzip -l "dist/pimienta-pos-desktop-${VERSION_NAME}-linux-amd64.zip" | grep -- '-amd64.deb' >/dev/null
+
+      - name: Upload Desktop Linux package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pimienta-pos-desktop-linux-deb
+          path: pos/desktopApp/build/compose/binaries/main/deb/*.deb
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Linux .deb + install.sh + first-install zip → S3
+  # ---------------------------------------------------------------------------
+  publish:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: pos
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: pos/**/*.gradle*
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+          accept-android-sdk-licenses: true
+
+      - name: Install jpackage host tools
+        run: sudo apt-get update && sudo apt-get install -y fakeroot zip unzip
+
+      - name: Grant execute permission for scripts
+        run: |
+          chmod +x gradlew
+          chmod +x desktopApp/packaging/linux/*.sh
+
+      - name: Refuse a release that still points at a local API
+        run: |
+          set -euo pipefail
+          API_URL="$(sed -n 's/.*PRODUCTION_API_URL *= *"\([^"]*\)".*/\1/p' desktopApp/src/main/kotlin/io/github/alexistrejo/pimienta/pos/desktop/session/DesktopSessionEnvironment.kt | head -n1)"
+          if [ "$API_URL" != "$PRODUCTION_API_URL" ]; then
+            echo "Desktop PRODUCTION_API_URL must be ${PRODUCTION_API_URL} for a main release (found: ${API_URL:-empty})." >&2
+            exit 1
+          fi
+
+      - name: Build Linux .deb
+        run: ./gradlew :desktopApp:packageDeb --no-daemon
+
+      - name: Stage release artifacts
+        run: |
+          set -euo pipefail
+          DEB_PATH="$(find desktopApp/build/compose/binaries/main/deb -maxdepth 1 -type f -name '*.deb' | head -n1)"
+          if [ -z "$DEB_PATH" ]; then
+            echo "Linux .deb not found after packageDeb" >&2
+            ls -la desktopApp/build/compose/binaries/main/deb || true
+            exit 1
+          fi
+          desktopApp/packaging/linux/add-deb-depends.sh "$DEB_PATH"
+
+          VERSION_NAME="$(sed -n 's/.*desktopVersionName *= *"\([^"]*\)".*/\1/p' desktopApp/build.gradle.kts | head -n1)"
+          VERSION_CODE="$(sed -n 's/.*desktopVersionCode *= *\([0-9][0-9]*\).*/\1/p' desktopApp/build.gradle.kts | head -n1)"
+          if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ]; then
+            echo "Could not parse desktopVersionName/desktopVersionCode from desktopApp/build.gradle.kts" >&2
+            exit 1
+          fi
+
+          mkdir -p dist
+          STAGED_DEB="dist/pimienta-pos-desktop-${VERSION_NAME}-amd64.deb"
+          cp "$DEB_PATH" "$STAGED_DEB"
+          cp desktopApp/packaging/linux/install.sh dist/install.sh
+          chmod +x dist/install.sh
+
+          if ! dpkg-deb -f "$STAGED_DEB" Depends | grep 'libsecret-tools' >/dev/null; then
+            echo "Packaged .deb is missing libsecret-tools in Depends." >&2
+            exit 1
+          fi
+          if ! dpkg-deb -f "$STAGED_DEB" Depends | grep 'gnome-keyring' >/dev/null; then
+            echo "Packaged .deb is missing gnome-keyring in Depends." >&2
+            exit 1
+          fi
+          if ! dpkg-deb -c "$STAGED_DEB" | grep 'lib/runtime/lib/server/libjvm.so' >/dev/null; then
+            echo "Packaged .deb does not contain a bundled JVM runtime." >&2
+            exit 1
+          fi
+
+          ZIP_ROOT="dist/pimienta-pos-desktop-${VERSION_NAME}"
+          ZIP_FILE="dist/pimienta-pos-desktop-${VERSION_NAME}-linux-amd64.zip"
+          rm -rf "$ZIP_ROOT" "$ZIP_FILE"
+          mkdir -p "$ZIP_ROOT"
+          cp "$STAGED_DEB" "$ZIP_ROOT/"
+          cp dist/install.sh "$ZIP_ROOT/install.sh"
+          cp desktopApp/packaging/linux/README.md "$ZIP_ROOT/README.md"
+          chmod +x "$ZIP_ROOT/install.sh"
+          (cd dist && zip -r "pimienta-pos-desktop-${VERSION_NAME}-linux-amd64.zip" "pimienta-pos-desktop-${VERSION_NAME}")
+          unzip -l "$ZIP_FILE" | grep 'install.sh' >/dev/null
+          unzip -l "$ZIP_FILE" | grep 'README.md' >/dev/null
+          unzip -l "$ZIP_FILE" | grep -- '-amd64.deb' >/dev/null
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Upload Desktop Linux release to S3
+        env:
+          AWS_S3_BUCKET_NAME: ${{ secrets.AWS_S3_BUCKET_NAME }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${AWS_S3_BUCKET_NAME}" ]; then
+            echo "Missing secret: AWS_S3_BUCKET_NAME" >&2
+            exit 1
+          fi
+
+          VERSION_NAME="$(sed -n 's/.*desktopVersionName *= *"\([^"]*\)".*/\1/p' desktopApp/build.gradle.kts | head -n1)"
+          VERSION_CODE="$(sed -n 's/.*desktopVersionCode *= *\([0-9][0-9]*\).*/\1/p' desktopApp/build.gradle.kts | head -n1)"
+          UPLOADED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+          if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ]; then
+            echo "Could not parse desktopVersionName/desktopVersionCode from desktopApp/build.gradle.kts" >&2
+            exit 1
+          fi
+
+          DEB_FILE="pimienta-pos-desktop-${VERSION_NAME}-amd64.deb"
+          ZIP_FILE="pimienta-pos-desktop-${VERSION_NAME}-linux-amd64.zip"
+          VERSIONED_KEY="${POS_RELEASES_PREFIX}/${VERSION_CODE}/${DEB_FILE}"
+          VERSIONED_INSTALL_KEY="${POS_RELEASES_PREFIX}/${VERSION_CODE}/install.sh"
+          VERSIONED_INSTALLER_KEY="${POS_RELEASES_PREFIX}/${VERSION_CODE}/${ZIP_FILE}"
+
+          if aws s3api head-object --bucket "${AWS_S3_BUCKET_NAME}" --key "${VERSIONED_KEY}" >/dev/null 2>&1; then
+            echo "Refusing to overwrite existing release ${VERSIONED_KEY}." >&2
+            echo "Bump desktopVersionCode (and desktopVersionName if needed) in pos/desktopApp/build.gradle.kts before merging." >&2
+            exit 1
+          fi
+          if aws s3api head-object --bucket "${AWS_S3_BUCKET_NAME}" --key "${VERSIONED_INSTALLER_KEY}" >/dev/null 2>&1; then
+            echo "Refusing to overwrite existing installer ${VERSIONED_INSTALLER_KEY}." >&2
+            echo "Bump desktopVersionCode (and desktopVersionName if needed) in pos/desktopApp/build.gradle.kts before merging." >&2
+            exit 1
+          fi
+
+          jq -n \
+            --arg versionName "$VERSION_NAME" \
+            --argjson versionCode "$VERSION_CODE" \
+            --arg s3Key "$VERSIONED_KEY" \
+            --arg installerS3Key "$VERSIONED_INSTALLER_KEY" \
+            --arg uploadedAt "$UPLOADED_AT" \
+            '{
+              versionName: $versionName,
+              versionCode: $versionCode,
+              s3Key: $s3Key,
+              installerS3Key: $installerS3Key,
+              uploadedAt: $uploadedAt
+            }' > current.json
+
+          aws s3 cp "dist/${DEB_FILE}" "s3://${AWS_S3_BUCKET_NAME}/${VERSIONED_KEY}" \
+            --content-type application/vnd.debian.binary-package
+          aws s3 cp dist/install.sh "s3://${AWS_S3_BUCKET_NAME}/${VERSIONED_INSTALL_KEY}" \
+            --content-type text/x-shellscript
+          aws s3 cp "dist/${ZIP_FILE}" "s3://${AWS_S3_BUCKET_NAME}/${VERSIONED_INSTALLER_KEY}" \
+            --content-type application/zip
+          aws s3 cp "dist/${DEB_FILE}" "s3://${AWS_S3_BUCKET_NAME}/${POS_DEB_LATEST_KEY}" \
+            --content-type application/vnd.debian.binary-package
+          aws s3 cp dist/install.sh "s3://${AWS_S3_BUCKET_NAME}/${POS_INSTALL_LATEST_KEY}" \
+            --content-type text/x-shellscript
+          aws s3 cp "dist/${ZIP_FILE}" "s3://${AWS_S3_BUCKET_NAME}/${POS_INSTALLER_LATEST_KEY}" \
+            --content-type application/zip
+          aws s3 cp current.json "s3://${AWS_S3_BUCKET_NAME}/${POS_MANIFEST_KEY}" \
+            --content-type application/json
+
+          echo "Published ${VERSIONED_KEY} and ${VERSIONED_INSTALLER_KEY} (v${VERSION_NAME} / ${VERSION_CODE}); latest aliases + current.json updated"

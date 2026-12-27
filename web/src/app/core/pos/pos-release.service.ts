@@ -13,7 +13,16 @@ export interface PosApkReleaseResponse {
   uploadedAt?: string | null;
 }
 
-/** Public POS APK release metadata (no auth). */
+/** Response from GET /api/v1/pos/releases/desktop/linux/installer */
+export interface PosDesktopLinuxInstallerResponse {
+  versionName: string;
+  versionCode: number;
+  url: string;
+  expiresInSeconds: number;
+  uploadedAt?: string | null;
+}
+
+/** Public POS release metadata (no auth). */
 @Injectable({ providedIn: 'root' })
 export class PosReleaseService {
   private readonly http = inject(HttpClient);
@@ -21,5 +30,11 @@ export class PosReleaseService {
 
   getLatestAndroid(): Observable<PosApkReleaseResponse> {
     return this.http.get<PosApkReleaseResponse>(`${this.base}/android/latest`);
+  }
+
+  getLatestDesktopLinuxInstaller(): Observable<PosDesktopLinuxInstallerResponse> {
+    return this.http.get<PosDesktopLinuxInstallerResponse>(
+      `${this.base}/desktop/linux/installer`,
+    );
   }
 }
