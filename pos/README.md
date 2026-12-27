@@ -247,6 +247,8 @@ Pimienta POS after the install finishes.
 POS product, architecture, workflow, integration, and implementation
 navigation is organized under [docs/](docs/README.md). Desktop architecture
 lives in [docs/architecture/06-cliente-desktop.md](docs/architecture/06-cliente-desktop.md).
+Hardware inventory, including the production Desktop caja, lives in
+[docs/technical/hardware/hardware-validation.md](docs/technical/hardware/hardware-validation.md).
 
 ## License
 

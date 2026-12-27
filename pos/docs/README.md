@@ -17,6 +17,7 @@ Componentes, dominio, sincronización y contratos:
 - [Sincronización y API](architecture/04-sincronizacion-y-api.md)
 - [Web Central y backlog](architecture/05-web-central-y-backlog.md)
 - [Cliente Desktop (Windows y Linux)](architecture/06-cliente-desktop.md)
+- [Hardware y validación](technical/hardware/hardware-validation.md) — tablet Rikkai S25 y caja Desktop HP/Q4OS
 
 ## UX y wireframes
 

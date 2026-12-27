@@ -1,7 +1,8 @@
 # Hardware y conexión del POS
 
-Estado: inventario de producción en captura (2026-09-11). Arquitectura de
-hub USB-C PD confirmada desde Phase 0; modelos concretos se registran abajo
+Estado: inventario de producción en captura. El kit Android se registra desde
+2026-09-11; la caja Desktop Linux, desde 2026-12-26. Arquitectura de hub
+USB-C PD confirmada desde Phase 0; modelos concretos se registran abajo
 conforme se confirman.
 
 ## Inventario confirmado
@@ -117,6 +118,70 @@ Bluetooth en modo teclado es el camino de carga: el puerto USB-C no puede ser ho
 - Teclado USB (si se usa aparte del lector).
 - Impresora Bluetooth emparejada (MAC elegida en Estado) para imprimir mientras la tablet carga.
 
+### Caja Desktop Linux — confirmada
+
+Ficha de hardware de la terminal Desktop. El almacenamiento y la compatibilidad
+de periféricos siguen pendientes.
+
+#### 1. Equipo
+
+| Campo | Especificación |
+|---|---|
+| Fabricante | HP |
+| Modelo | HP Compaq dc5850 Small Form Factor |
+| Factor de forma | Small Form Factor (SFF) |
+| Procesador | AMD Athlon 4450B |
+| Arquitectura CPU | x86-64 |
+| Núcleos | 2 |
+| Frecuencia | 2.3 GHz |
+| Memoria RAM instalada | 2 GB DDR2 |
+| Frecuencia RAM | 667 MHz |
+| Configuración RAM | Single Channel |
+| Almacenamiento | SATA (capacidad y tipo por confirmar) |
+
+#### 2. Sistema operativo
+
+| Campo | Especificación |
+|---|---|
+| Distribución | Q4OS |
+| Versión | Andromeda 5 |
+| Base | Debian 13 |
+| Escritorio | Trinity Desktop Environment |
+| Arquitectura | AMD64 (64 bits) |
+| Gestor de paquetes | APT |
+| Gestor de arranque | GRUB |
+
+#### 3. Función del equipo
+
+- Uso: terminal dedicado a Pimienta POS Desktop.
+- Sede: nueva sede de Pimienta.
+- Aplicación: Pimienta POS Desktop.
+- Sistema operativo: instalación Linux dedicada.
+- Inicio de aplicación: pendiente de configurar.
+- Periféricos: impresora térmica, lector de códigos y cajón de dinero; compatibilidad pendiente de validar.
+
+#### 4. Consideraciones técnicas
+
+- Hardware de recursos limitados.
+- 2 GB de RAM disponibles.
+- Uso de memoria swap como apoyo.
+- Escritorio Trinity para reducir el consumo de recursos.
+- Evitar servicios y aplicaciones innecesarias.
+- Validar rendimiento de JVM y Compose Desktop.
+- Validar impresión ESC/POS y comunicación con periféricos.
+
+Nota: Q4OS Andromeda 5 está basado en Debian 13. La identificación del equipo
+proviene de la ficha de hardware compartida; el almacenamiento todavía no está
+identificado.
+
+#### Pendiente de validación física (esta caja)
+
+- Capacidad y tipo del disco SATA.
+- Arranque automático de Pimienta POS Desktop al iniciar la sesión.
+- Rendimiento de la JVM empaquetada y de Compose Desktop con 2 GB de RAM y swap.
+- Impresora térmica, lector de códigos y cajón de dinero en esta unidad Q4OS.
+- Secretos de dispositivo (`libsecret` / llavero de sesión) en Trinity, donde el instalador actual asume `gnome-keyring`.
+
 ## Arquitectura elegida
 
 La tablet tendrá un único punto de conexión mediante un hub USB-C con Power
@@ -170,6 +235,9 @@ permisos y exigirá una impresión de prueba antes de guardarla.
 
 ## Requisitos que quedan fijados
 
+- Caja Desktop Linux de producción: HP Compaq dc5850 SFF, AMD Athlon 4450B,
+  2 GB DDR2, Q4OS Andromeda 5 (Debian 13, Trinity, amd64). Almacenamiento SATA
+  por confirmar.
 - Tablet de producción: Rikkai S25 (alias Umiio S25 Ultra / genérica). OTG sí;
   OTG+carga nativa **no**. Hub PD deseable; operación a batería aceptada
   mientras tanto.
@@ -191,6 +259,8 @@ permisos y exigirá una impresión de prueba antes de guardarla.
 
 ## Pendientes de validación física
 
+- Caja HP Compaq dc5850 / Q4OS: disco SATA, autostart de la app, JVM y Compose
+  Desktop con 2 GB de RAM, e impresión/lector/cajón en esa unidad.
 - Hub USB-C **con PD** + Rikkai S25: ¿carga y datos a la vez con lector e
   impresora? (Host sin carga ya funciona con hub genérico; esto es autonomía
   de turno, no reconocimiento de periféricos.)
