@@ -65,10 +65,8 @@ internal fun StatusBar(
     printerAlert: Boolean,
     scannerLabel: String,
     deviceVisibleCode: String? = null,
-    onCreateProduct: () -> Unit = {},
     onSyncNow: () -> Unit = {},
     syncBusy: Boolean = false,
-    createProductEnabled: Boolean = true,
     onReprintLastTicket: () -> Unit = {},
     reprintBusy: Boolean = false,
     onDiscount: () -> Unit = {},
@@ -134,7 +132,6 @@ internal fun StatusBar(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     // Keep this row alphabetical by the idle label so cashiers can scan it.
-                    PosButton("Agregar producto", onCreateProduct, enabled = createProductEnabled, contentPadding = headerBtnPadding)
                     PosButton(discountLabel, onDiscount, enabled = discountEnabled, contentPadding = headerBtnPadding)
                     PosButton("Dispositivos", openDevices, contentPadding = headerBtnPadding)
                     PosButton("Panel Manager", openManager, contentPadding = headerBtnPadding)

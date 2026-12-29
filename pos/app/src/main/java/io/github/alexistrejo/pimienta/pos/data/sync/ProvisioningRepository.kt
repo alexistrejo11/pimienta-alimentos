@@ -130,82 +130,28 @@ class ProvisioningRepository(
         return result
     }
 
-    /**
-     * Creates a POS-sellable product on the server and upserts it into Room.
-     * Does not invent a local id when the call fails.
-     */
-    suspend fun createProduct(
-        name: String,
-        salePriceCentavos: Long,
-        saleCategory: String,
-        barcode: String?,
-        createdByOperatorId: Long?,
-        controlledStock: Boolean,
-    ): Result<Product> {
-        val request = CreatePosProductRequest(
-            name = name.trim(),
-            salePriceCentavos = salePriceCentavos,
-            saleCategory = saleCategory.trim(),
-            barcode = barcode?.trim()?.takeIf { it.isNotEmpty() },
-            createdByOperatorId = createdByOperatorId,
-            stockPolicy = if (controlledStock) "CONTROLLED" else "NOT_CONTROLLED",
-        )
-        return callDevice { api -> persistCreatedProduct(api.createProduct(request)).toDomain() }
-    }
-
-    /**
-     * Updates name and/or the site offer. Skips the call for a side that did not change
-     * and writes Room after each successful response.
-     */
+    // Edits the existing offer of this sede and saves the server response. A missing offer is never recreated.
     suspend fun updateProduct(
         product: Product,
-        name: String,
         salePriceCentavos: Long,
         controlledStock: Boolean,
-        barcode: String?,
         saleCategory: String,
     ): Result<Product> {
-        val plan = planProductEdit(
-            originalName = product.name,
+        val changed = offerChanged(
             originalPriceCentavos = Money.fromCatalog(product.price),
             originalControlled = product.stockPolicy == "CONTROLLED",
-            originalBarcode = product.barcode,
-            sku = product.sku,
-            name = name,
+            originalCategory = product.saleCategory,
             priceCentavos = salePriceCentavos,
             controlled = controlledStock,
-            barcode = barcode,
-            originalCategory = product.saleCategory,
             category = saleCategory,
         )
-        if (!plan.rename && !plan.offer) return Result.success(product)
-        var saved = product
-        return try {
-            applyPlannedProductEdit(
-                plan = plan,
-                rename = {
-                    callDevice { api ->
-                        api.renameProduct(product.id, RenamePosProductRequest(name.trim(), catalogBarcode(barcode, product.sku)))
-                    }.getOrThrow()
-                },
-                offer = {
-                    callDevice { api ->
-                        api.updateProductOffer(
-                            product.id,
-                            UpdatePosProductOfferRequest(
-                                salePriceCentavos,
-                                if (controlledStock) "CONTROLLED" else "NOT_CONTROLLED",
-                                saleCategory.trim(),
-                            ),
-                        )
-                    }.getOrThrow()
-                },
-                persist = { dto -> saved = persistCreatedProduct(dto).toDomain() },
-            )
-            Result.success(saved)
-        } catch (error: Exception) {
-            Result.failure(error)
-        }
+        if (!changed) return Result.success(product)
+        val request = UpdatePosProductOfferRequest(
+            salePriceCentavos,
+            if (controlledStock) "CONTROLLED" else "NOT_CONTROLLED",
+            saleCategory.trim(),
+        )
+        return callDevice { api -> persistUpdatedOffer(api.updateProductOffer(product.id, request)).toDomain() }
     }
 
     // One device call, refreshing the access token once on 401.
@@ -226,7 +172,8 @@ class ProvisioningRepository(
         }
     }
 
-    private fun persistCreatedProduct(dto: ProductDto): ProductEntity {
+    // Stores the edited offer and its sale category for the current site.
+    private fun persistUpdatedOffer(dto: ProductDto): ProductEntity {
         val product = dto.toProductEntity()
         db.runInTransaction {
             db.productDao().insertAll(listOf(product))

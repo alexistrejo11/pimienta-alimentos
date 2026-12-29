@@ -21,7 +21,9 @@ import java.lang.annotation.Target;
 @Operation(
     summary = "Update price, stock policy, and category for a POS product",
     description =
-        "Device JWT only. Updates sale price and stock policy on the headquarter catalog row. "
+        "Device JWT only. Updates sale price and stock policy on an existing headquarter catalog row; "
+            + "it never creates a row or changes the master product. "
+            + "CONTROLLED requires a product that already tracks stock. "
             + "saleCategory, when sent, must be an active category of the sede; omitted leaves the stored category. "
             + "Name, availability, and negative-stock limit stay as they are. "
             + "Requires device JWT (typ=device, scope=pos:sync).")
@@ -32,6 +34,15 @@ import java.lang.annotation.Target;
         @Content(
             mediaType = "application/json",
             schema = @Schema(implementation = PosBootstrapProductResponse.class)))
+@ApiResponse(
+    responseCode = "409",
+    description =
+        "`PRODUCT_STOCK_REQUIRED` when CONTROLLED is requested for a product without stock, "
+            + "or the catalog row changed concurrently.",
+    content =
+        @Content(
+            mediaType = "application/json",
+            schema = @Schema(implementation = ApiErrorResponse.class)))
 @ApiResponse(
     responseCode = "404",
     description = "Product is not in this headquarter catalog.",

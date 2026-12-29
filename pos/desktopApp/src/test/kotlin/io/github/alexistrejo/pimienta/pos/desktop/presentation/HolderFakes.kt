@@ -66,15 +66,7 @@ internal class FakeSaleOperations(var mode: RuntimeMode = RuntimeMode.SANDBOX) :
     override fun observePendingEvents(): Flow<Int> = pending
     override suspend fun pendingEvents() = pending.value
     override suspend fun device() = DeviceInfo("device-1", "Caja 1", "C1", 1L)
-    override suspend fun saleCategoryNames() = emptyList<String>()
     override suspend fun findProductByCode(code: String) = catalog[code]
-    override suspend fun createTrainingProduct(
-        name: String,
-        salePriceCentavos: Long,
-        saleCategory: String,
-        barcode: String?,
-        controlledStock: Boolean,
-    ): Result<Product> = Result.success(testProduct("new"))
 
     override suspend fun confirmSale(
         shift: Shift,
@@ -98,24 +90,20 @@ internal class FakeSaleOperations(var mode: RuntimeMode = RuntimeMode.SANDBOX) :
 
 internal class FakeRemoteOperations : RemoteOperations {
     var syncs = 0
+    // Offer edits the holder sent, in order.
+    val offerEdits = mutableListOf<Triple<String, Long, String>>()
+    var offerFailure: Throwable? = null
     override suspend fun syncNow(): String { syncs++; return "Sincronizado" }
-    override suspend fun createProduct(
-        name: String,
-        salePriceCentavos: Long,
-        saleCategory: String,
-        barcode: String?,
-        createdByOperatorId: Long?,
-        controlledStock: Boolean,
-    ): Result<Product> = Result.failure(UnsupportedOperationException())
 
     override suspend fun updateProduct(
         product: Product,
-        name: String,
         salePriceCentavos: Long,
         controlledStock: Boolean,
-        barcode: String?,
         saleCategory: String,
-    ): Result<Product> = Result.failure(UnsupportedOperationException())
+    ): Result<Product> {
+        offerEdits += Triple(product.id, salePriceCentavos, saleCategory)
+        return offerFailure?.let { Result.failure(it) } ?: Result.success(product)
+    }
 
     override fun pendingDeviceName(): String? = null
     override suspend fun renameDevice(name: String): DeviceRenameResult = throw UnsupportedOperationException()

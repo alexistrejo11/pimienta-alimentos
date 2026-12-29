@@ -116,3 +116,9 @@ No extra follow-ups from this pass.
 - `PATCH /pos/devices/me` updates only the authenticated device. Tokens, `visibleCode`, and site stay put. Blank or whitespace-only names, and names longer than 40 characters, return 400 `VALIDATION_FAILED` and do not persist. A revoked device returns 403 `POS_DEVICE_REVOKED`.
 
 No extra follow-ups from this pass.
+
+## 2026-12-28 — Device catalog writes are offer-only
+
+- `POST /api/v1/pos/sync/products` and `PUT /api/v1/pos/sync/products/{itemId}` were removed and now return 404. Older POS builds fail when they try to create or rename a product, so update registers together with this backend.
+- `PUT /api/v1/pos/sync/products/{itemId}/offer` only updates an existing offer. It no longer links an inventory item: `CONTROLLED` on a product that does not track stock returns 409 `PRODUCT_STOCK_REQUIRED`.
+- A concurrent retirement and device edit rely on the existing `@Version` of `headquarter_items`; the losing write gets 409.

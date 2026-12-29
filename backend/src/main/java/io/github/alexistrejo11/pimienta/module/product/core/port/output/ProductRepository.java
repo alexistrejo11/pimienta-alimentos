@@ -22,4 +22,7 @@ public interface ProductRepository {
   Product save(Product product);
 
   boolean existsByBarcodeIgnoreCaseExcludingId(String barcode, Long excludeId);
+
+  /** SKU is globally unique in the schema, soft-deleted rows included. */
+  boolean existsBySkuIgnoreCaseExcludingId(String sku, Long excludeId);
 }

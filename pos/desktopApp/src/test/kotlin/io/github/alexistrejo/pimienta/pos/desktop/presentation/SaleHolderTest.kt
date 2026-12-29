@@ -95,6 +95,23 @@ class SaleHolderTest {
     }
 
     @Test
+    fun pendingBarcodeLineOnlyJoinsTheTicket() = holderTest { scope ->
+        val sale = holder(scope)
+        sale.resolveScan("999")
+
+        sale.addPendingCatalogLine("999", 1_500L)
+        settle()
+
+        assertNull(sale.state.value.pendingCatalogBarcode)
+        val line = sale.state.value.cart.single()
+        assertNull(line.productId)
+        assertEquals("999", line.sourceBarcode)
+        assertEquals(1_500L, line.unitPriceCentavos)
+        assertTrue(remote.offerEdits.isEmpty())
+        assertTrue(ops.catalog.isEmpty())
+    }
+
+    @Test
     fun scanDuringCheckoutReturnsToCart() = holderTest { scope ->
         val sale = holder(scope)
         sale.add(testProduct("1"))

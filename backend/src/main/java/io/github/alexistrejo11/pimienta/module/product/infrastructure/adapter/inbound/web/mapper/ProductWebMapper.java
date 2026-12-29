@@ -27,7 +27,8 @@ public final class ProductWebMapper {
         request.unit(),
         request.barcode(),
         request.status(),
-        request.trackStock());
+        request.trackStock(),
+        request.sku());
   }
 
   public static ProductResponse toResponse(Product product) {

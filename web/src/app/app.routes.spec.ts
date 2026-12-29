@@ -1,4 +1,5 @@
 import { routes } from './app.routes';
+import { OPS_NAVIGATION } from './shared/workspace/workspace-sidebar/workspace-sidebar';
 import { AppRole } from './core/model/account/enums';
 
 describe('POS routes and permissions', () => {
@@ -51,6 +52,19 @@ describe('POS routes and permissions', () => {
   it('limits product masters to admin', () => {
     const masters = opsChildren.find((route) => route.path === 'productos-maestros');
     expect(masters?.data?.['access']?.['roles']).toEqual([AppRole.ADMIN]);
+  });
+
+  it('renders the unified catalog for legacy master links', async () => {
+    const catalog = opsChildren.find((route) => route.path === 'pos/catalogo');
+    const unified = await catalog!.loadComponent!();
+    for (const path of ['productos-maestros', 'productos-maestros/nuevo', 'productos-maestros/:id/editar']) {
+      const legacy = opsChildren.find((route) => route.path === path);
+      expect(legacy?.data?.['access']?.['roles']).toEqual([AppRole.ADMIN]);
+      expect(await legacy!.loadComponent!()).toBe(unified);
+    }
+    const links = OPS_NAVIGATION.flatMap((section) => section.items.map((item) => item.route));
+    expect(links.filter((link) => link === '/app/ops/pos/catalogo')).toHaveLength(1);
+    expect(links).not.toContain('/app/ops/productos-maestros');
   });
 
   it('nests ERP under /app/erp for admins only', () => {

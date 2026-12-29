@@ -43,6 +43,21 @@ object PosApiUserMessages {
         return messageFor(errorCode, exception.code())
     }
 
+    /** Spanish line for a failed offer edit; local failures keep their own message. */
+    fun forOfferEdit(throwable: Throwable): String {
+        if (throwable !is HttpException) {
+            return when (throwable) {
+                is IOException, is SerializationException -> from(throwable)
+                else -> throwable.message ?: "No se pudo guardar el producto."
+            }
+        }
+        val errorCode = parseErrorCode(throwable)
+        if (throwable.code() == 409 && errorCode != "PRODUCT_STOCK_REQUIRED") {
+            return "La oferta cambió mientras la editabas. Sincroniza el catálogo e intenta de nuevo."
+        }
+        return messageFor(errorCode, throwable.code())
+    }
+
     fun messageFor(errorCode: String?, httpStatus: Int): String {
         val byCode =
             when (errorCode) {
@@ -78,6 +93,10 @@ object PosApiUserMessages {
                     "Ya existe un producto con ese código de barras."
                 "POS_SALE_CATEGORY_NOT_FOUND" ->
                     "Esa categoría de venta no existe en esta sede."
+                "HEADQUARTER_ITEM_NOT_FOUND" ->
+                    "Este producto ya no tiene oferta en esta sede. Sincroniza el catálogo."
+                "PRODUCT_STOCK_REQUIRED" ->
+                    "Este producto no controla existencias. Actívalo en la Web Central."
                 else -> null
             }
         if (byCode != null) return byCode

@@ -1,7 +1,8 @@
 package io.github.alexistrejo.pimienta.pos.desktop.ui.setup
 import io.github.alexistrejo.pimienta.pos.desktop.DesktopBuildInfo
 import io.github.alexistrejo.pimienta.pos.desktop.ui.common.*
-import io.github.alexistrejo.pimienta.pos.desktop.ui.sale.*
+import io.github.alexistrejo.pimienta.pos.desktop.ui.manager.AuthorizationSummary
+import io.github.alexistrejo.pimienta.pos.desktop.ui.manager.ManagerPinDialog
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -50,9 +50,7 @@ internal fun RuntimeModeBanner(
     availableUpdateVersionName: String? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    var selectedAuthorizerId by rememberSaveable { mutableStateOf(authorizers.firstOrNull()?.id) }
-    val selectedAuthorizer = remember(selectedAuthorizerId, authorizers) { authorizers.firstOrNull { it.id == selectedAuthorizerId } ?: authorizers.firstOrNull() }
-    var pin by rememberSaveable { mutableStateOf("") }
+    var authorizing by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -134,9 +132,8 @@ internal fun RuntimeModeBanner(
             }
             Button(
                 onClick = {
-                    pin = ""
+                    authorizing = false
                     error = null
-                    selectedAuthorizerId = authorizers.firstOrNull()?.id
                     open = true
                 },
                 modifier = Modifier.heightIn(min = 36.dp),
@@ -146,38 +143,58 @@ internal fun RuntimeModeBanner(
         }
     }
 
-    // Modal authorization dialog for switching modes.
+    // Step 1 explains the switch; when a PIN is required, step 2 asks for authorization.
     if (open) {
         val target = if (isTraining) RuntimeMode.PRODUCTION else RuntimeMode.SANDBOX
+        val title = if (isTraining) "Volver a Modo Venta" else "Cambiar a Modo Capacitación"
+        val actionLabel = if (isTraining) "Cambiar a modo venta" else "Cambiar a modo capacitación"
+        val explanation = if (isTraining) {
+            "Saldrás del entorno de prueba para regresar al modo de venta real."
+        } else {
+            "Entrarás al modo de capacitación con datos de prueba. Podrás practicar cobros, agregar productos de prueba y realizar cortes de caja sin afectar la información ni las ventas reales."
+        }
         fun submit() {
             if (requiresPinForSwitch) {
-                if (selectedAuthorizer == null) {
-                    error = "Selecciona un perfil de Gerente o Administrador."
-                    return
-                }
-                if (pin.length < 4) {
-                    error = "Captura los cuatro dígitos del PIN."
-                    return
-                }
+                authorizing = true
+                return
             }
             busy = true
             scope.launch {
-                val ok = onSwitchRequested(
-                    target,
-                    if (requiresPinForSwitch) selectedAuthorizer else null,
-                    if (requiresPinForSwitch) pin else null
-                )
+                val ok = onSwitchRequested(target, null, null)
                 busy = false
                 if (ok) {
                     open = false
                 } else {
-                    error = "PIN de ${selectedAuthorizer?.displayName ?: "Gerente o Administrador"} incorrecto."
-                    pin = ""
+                    error = "No se pudo cambiar de modo."
                 }
             }
         }
 
-        Dialog(onDismissRequest = { if (!busy) open = false }) {
+        if (authorizing && requiresPinForSwitch) {
+            ManagerPinDialog(
+                users = authorizers,
+                title = "Autorizar cambio de modo",
+                training = isTraining,
+                summary = AuthorizationSummary(
+                    title,
+                    if (isTraining) "Regresas al modo de venta real." else "Entras al entorno de prueba, sin afectar ventas reales.",
+                ),
+                confirmLabel = actionLabel,
+                dismissLabel = "Volver",
+                emptyManagersMessage = "No hay usuarios Gerente o Administrador activos registrados en esta caja.",
+                execute = { authorizer, pin ->
+                    if (onSwitchRequested(target, authorizer, pin)) {
+                        authorizing = false
+                        open = false
+                        null
+                    } else {
+                        "PIN de ${authorizer.displayName} incorrecto."
+                    }
+                },
+                onDismiss = { authorizing = false },
+            )
+        } else Dialog(onDismissRequest = { if (!busy) open = false }) {
+            BlockNumpadKeyboard()
             Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface) {
                 Column(
                     Modifier
@@ -186,56 +203,21 @@ internal fun RuntimeModeBanner(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Text(title, style = MaterialTheme.typography.titleLarge)
                     Text(
-                        if (isTraining) "Volver a Modo Venta" else "Cambiar a Modo Capacitación",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    Text(
-                        if (isTraining) {
-                            "Saldrás del entorno de prueba para regresar al modo de venta real."
-                        } else {
-                            "Entrarás al modo de capacitación con datos de prueba. Podrás practicar cobros, agregar productos de prueba y realizar cortes de caja sin afectar la información ni las ventas reales."
-                        },
+                        explanation,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-
-                    if (requiresPinForSwitch) {
-                        Text(
-                            "Selecciona el autorizador (Gerente o Administrador):",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (authorizers.isEmpty()) {
-                            Text(
-                                "No hay usuarios Gerente o Administrador activos registrados en esta caja.",
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        } else {
-                            ProfilePicker(
-                                profiles = authorizers,
-                                selectedId = selectedAuthorizer?.id,
-                                training = isTraining,
-                                onSelect = { selectedAuthorizerId = it.id; error = null },
-                            )
-                        }
-
-                        Text(
-                            "PIN de ${selectedAuthorizer?.displayName ?: "Gerente o Administrador"}",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        Numpad(pin, { pin = it; error = null }, masked = true)
-                    }
 
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PosButton("Cancelar", { open = false }, enabled = !busy, modifier = Modifier.weight(1f))
                         PosButton(
-                            label = if (busy) "Verificando…" else if (isTraining) "Cambiar a modo venta" else "Cambiar a modo capacitación",
+                            label = if (busy) "Verificando…" else if (requiresPinForSwitch) "Continuar" else actionLabel,
                             click = ::submit,
-                            enabled = !busy && (!requiresPinForSwitch || (selectedAuthorizer != null && pin.length >= 4 && authorizers.isNotEmpty())),
+                            enabled = !busy,
                             primary = true,
                             modifier = Modifier.weight(1f),
                         )

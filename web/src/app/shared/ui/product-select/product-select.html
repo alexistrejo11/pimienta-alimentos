@@ -54,7 +54,7 @@
                 (click)="select(product)"
               >
                 <span class="font-medium text-on-surface">{{ product.name }}</span>
-                <span class="font-mono text-xs text-on-surface-variant">{{ product.sku }}</span>
+                <span class="font-mono text-xs text-on-surface-variant">{{ product.sku }}{{ product.barcode ? ' · ' + product.barcode : '' }}</span>
               </button>
             </li>
           }

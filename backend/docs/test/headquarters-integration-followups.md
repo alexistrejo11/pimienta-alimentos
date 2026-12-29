@@ -58,3 +58,17 @@ Non-fatal behaviors, consistency gaps, and product decisions to revisit. **Resol
 ## POS catalog candidates (2026-11-11)
 
 - `GET .../pos-catalog/candidates` returns every active product not already on that headquarter. `posCatalog_candidates_returnsOnlySellableUnassignedItems` now asserts the product this test created, because `PosSyncConcurrencyIntegrationTest` commits rows into the shared H2 database and GitHub Actions can run that class first.
+
+## Editable product SKU (2026-12-28)
+
+- `PUT /products/{id}` accepts an optional `sku`. SKU uniqueness ignoring case and the SKU/barcode cross-check run in application code; the database only enforces the exact `uk_products_sku`. A race can still store a SKU equal to another product's barcode, or two SKUs that differ only by case.
+- Existing rows with those overlaps are left untouched. The checks only run when the SKU or the barcode changes.
+- Catalog rows in the POS change log store only the item id and are projected when a device pulls them.
+- `posProduct_offerFailure_rollsBackMaster` runs committed (`NOT_SUPPORTED`) with a temporary check constraint so the composite rollback is observable.
+- Staff has no endpoint that lists retired offers, so the web catalog can only show "Retirado" for retirements made in the current browser tab. **Resolved:** `GET /headquarters/{id}/pos-catalog/retired` and `GET .../pos-catalog/{productId}?includeRetired=true` now return the latest `headquarter_items` row with `deleted_at`. Default GET stays live-only 404. POS list and bootstrap stay live-only.
+
+## Retired POS offers (2026-12-28)
+
+- Retire then reincorporate creates a new live row. Lookups that include retired rows return the live offer when it exists, otherwise the latest `deleted_at`.
+- `listRetired` loads the sede's live and retired rows and filters in memory. That is acceptable for the current catalog size; a SQL anti-join can replace it if a sede accumulates a large retirement history.
+- No extra follow-ups from this pass.

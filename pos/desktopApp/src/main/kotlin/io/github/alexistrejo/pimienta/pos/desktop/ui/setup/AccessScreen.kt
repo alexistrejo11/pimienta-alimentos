@@ -234,7 +234,10 @@ internal fun Access(
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("2. Ingresa tu PIN de autorización:", style = MaterialTheme.typography.titleSmall)
-                        Numpad(ui.pin, holder::setPin, masked = true)
+                        Numpad(
+                            ui.pin, holder::setPin, masked = true, keyboardEnabled = !busy,
+                            onKeyboardSubmit = { if (!busy && selectedAuthorizer != null) holder.verifyAuthorizer(selectedAuthorizer, users) },
+                        )
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -315,7 +318,7 @@ internal fun Access(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Numpad(ui.opening, holder::setOpening, decimal = true)
+                        Numpad(ui.opening, holder::setOpening, decimal = true, keyboardEnabled = !busy)
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

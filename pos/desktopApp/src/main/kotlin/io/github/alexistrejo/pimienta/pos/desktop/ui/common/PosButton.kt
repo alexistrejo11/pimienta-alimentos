@@ -31,6 +31,7 @@ internal fun PosButton(
     // Regular buttons wrap a long label and grow taller instead of cutting it; compact ones keep their fixed height.
     maxLines: Int = if (compact) 1 else 2,
     textAlign: TextAlign = TextAlign.Start,
+    textStyle: androidx.compose.ui.text.TextStyle? = null,
 ) {
     val emphasized = primary || selected
     val container = when {
@@ -43,7 +44,7 @@ internal fun PosButton(
         emphasized -> MaterialTheme.colorScheme.onPrimary
         else -> MaterialTheme.colorScheme.onSurface
     }
-    val labelStyle = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
+    val labelStyle = textStyle ?: if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
     val labelModifier = if (textAlign != TextAlign.Start) Modifier.fillMaxWidth() else Modifier
 
     // Compact actions draw at 28.dp so secondary labels stay visually smaller than Cobrar.

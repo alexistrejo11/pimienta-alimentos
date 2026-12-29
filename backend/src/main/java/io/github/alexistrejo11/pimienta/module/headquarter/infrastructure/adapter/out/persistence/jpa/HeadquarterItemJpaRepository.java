@@ -13,6 +13,13 @@ public interface HeadquarterItemJpaRepository
   Optional<HeadquarterItemJpaEntity> findByHeadquarterIdAndProductIdAndDeletedAtIsNull(
       Long headquarterId, Long productId);
 
+  Optional<HeadquarterItemJpaEntity>
+      findFirstByHeadquarterIdAndProductIdAndDeletedAtIsNotNullOrderByDeletedAtDescIdDesc(
+          Long headquarterId, Long productId);
+
+  List<HeadquarterItemJpaEntity> findByHeadquarterIdAndDeletedAtIsNotNullOrderByDeletedAtDescIdDesc(
+      Long headquarterId);
+
   Page<HeadquarterItemJpaEntity> findByHeadquarterIdAndDeletedAtIsNull(
       Long headquarterId, Pageable pageable);
 

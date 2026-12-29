@@ -3,7 +3,6 @@ package io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbou
 import static io.github.alexistrejo11.pimienta.shared.web.ApiPaths.BASE;
 
 import io.github.alexistrejo11.pimienta.config.security.DeviceAuthenticationContext;
-import io.github.alexistrejo11.pimienta.module.pos.core.application.command.DeviceCreatePosProductCommand;
 import io.github.alexistrejo11.pimienta.module.pos.core.port.input.PosDeviceCatalogUseCases;
 import io.github.alexistrejo11.pimienta.module.pos.core.port.input.PosSyncBootstrapUseCases;
 import io.github.alexistrejo11.pimienta.module.pos.core.port.input.PosSyncChangesUseCases;
@@ -11,12 +10,8 @@ import io.github.alexistrejo11.pimienta.module.pos.core.port.input.PosSyncEvents
 import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.doc.DocPosDeviceSync;
 import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.doc.DocPosSyncBootstrap;
 import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.doc.DocPosSyncChanges;
-import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.doc.DocPosSyncCreateProduct;
 import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.doc.DocPosSyncEvents;
-import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.doc.DocPosSyncRenameProduct;
 import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.doc.DocPosSyncUpdateProductOffer;
-import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.dto.DeviceCreatePosProductRequest;
-import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.dto.DeviceRenamePosProductRequest;
 import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.dto.DeviceUpdatePosProductOfferRequest;
 import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.dto.PosBootstrapProductResponse;
 import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inbound.web.dto.PosBootstrapResponse;
@@ -27,7 +22,6 @@ import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.inboun
 import io.github.alexistrejo11.pimienta.shared.ratelimit.RateLimit;
 import io.github.alexistrejo11.pimienta.shared.ratelimit.RateLimitProfile;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,7 +30,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -85,36 +78,6 @@ public class PosSyncController {
       @Valid @RequestBody PosSyncEventsRequest request) {
     return PosWebMapper.toSyncEventsResponse(
         eventsUseCases.ingest(device.deviceId(), PosWebMapper.toIngestEventsCommand(request)));
-  }
-
-  @PostMapping("/products")
-  @ResponseStatus(HttpStatus.CREATED)
-  @RateLimit(profile = RateLimitProfile.SENSITIVE_OPERATIONS)
-  @DocPosSyncCreateProduct
-  public PosBootstrapProductResponse createProduct(
-      @AuthenticationPrincipal DeviceAuthenticationContext device,
-      @Valid @RequestBody DeviceCreatePosProductRequest request) {
-    return PosWebMapper.toProductResponse(
-        deviceCatalogUseCases.createProduct(
-            device.deviceId(),
-            new DeviceCreatePosProductCommand(
-                request.name(),
-                request.salePriceCentavos(),
-                request.saleCategory(),
-                request.barcode(),
-                request.createdByOperatorId(),
-                request.stockPolicy())));
-  }
-
-  @PutMapping("/products/{itemId}")
-  @RateLimit(profile = RateLimitProfile.SENSITIVE_OPERATIONS)
-  @DocPosSyncRenameProduct
-  public PosBootstrapProductResponse renameProduct(
-      @AuthenticationPrincipal DeviceAuthenticationContext device,
-      @PathVariable("itemId") long itemId,
-      @Valid @RequestBody DeviceRenamePosProductRequest request) {
-    return PosWebMapper.toProductResponse(
-        deviceCatalogUseCases.renameProduct(device.deviceId(), itemId, request.name(), request.barcode()));
   }
 
   @PutMapping("/products/{itemId}/offer")

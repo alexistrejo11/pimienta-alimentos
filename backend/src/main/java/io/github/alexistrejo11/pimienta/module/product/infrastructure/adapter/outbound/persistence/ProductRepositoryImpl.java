@@ -4,11 +4,13 @@ import io.github.alexistrejo11.pimienta.module.product.core.application.query.Pr
 import io.github.alexistrejo11.pimienta.module.product.core.domain.Product;
 import io.github.alexistrejo11.pimienta.module.product.core.port.output.ProductRepository;
 import io.github.alexistrejo11.pimienta.module.product.infrastructure.adapter.outbound.persistence.entity.ProductJpaEntity;
+import io.github.alexistrejo11.pimienta.module.product.core.domain.exception.ProductSkuConflictException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -74,6 +76,9 @@ public class ProductRepositoryImpl implements ProductRepository {
       entity.setSku(null);
     }
     ProductJpaEntity saved = jpaRepository.save(entity);
+    if (!assignSku) {
+      flushOrTranslateSkuConflict(saved.getSku());
+    }
     if (assignSku) {
       entityManager.flush();
       entityManager.refresh(saved);
@@ -83,6 +88,27 @@ public class ProductRepositoryImpl implements ProductRepository {
       }
     }
     return ProductPersistenceMapper.toDomain(saved);
+  }
+
+  private void flushOrTranslateSkuConflict(String sku) {
+    try {
+      jpaRepository.flush();
+    } catch (DataIntegrityViolationException ex) {
+      String detail = String.valueOf(ex.getMostSpecificCause().getMessage());
+      if (detail.toLowerCase().contains("uk_products_sku")) {
+        throw new ProductSkuConflictException(sku);
+      }
+      throw ex;
+    }
+  }
+
+  @Override
+  public boolean existsBySkuIgnoreCaseExcludingId(String sku, Long excludeId) {
+    if (sku == null || sku.isBlank()) {
+      return false;
+    }
+    long excluded = excludeId != null && excludeId > 0 ? excludeId : 0L;
+    return jpaRepository.existsBySkuIgnoreCaseAndIdNot(sku.trim(), excluded);
   }
 
   private static String fallbackSku() {

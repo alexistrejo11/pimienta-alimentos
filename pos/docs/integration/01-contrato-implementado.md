@@ -28,13 +28,10 @@ abiertos; ver [../implementation/00-estado-actual.md](../implementation/00-estad
 | `GET /api/v1/pos/sync/bootstrap` | Descargar snapshot plano y atómico de la sede. |
 | `GET /api/v1/pos/sync/changes?cursor=` | Descargar `upsert`/`deactivate` y la sede viva; cursor ajeno o inválido devuelve 409 y exige bootstrap. |
 | `POST /api/v1/pos/sync/events` | Enviar lote ordenado por secuencia y recibir resultado individual. |
-| `POST /api/v1/pos/sync/products` | Alta síncrona de un producto vendible en la sede del dispositivo. JWT de tablet; sede del claim. |
-| `PUT /api/v1/pos/sync/products/{itemId}` | Renombra el artículo maestro. No cambia precio ni política de stock. |
-| `PUT /api/v1/pos/sync/products/{itemId}/offer` | Cambia precio de venta y `stockPolicy` en la sede. No cambia el nombre. |
+| `PUT /api/v1/pos/sync/products/{itemId}/offer` | Edita precio, `stockPolicy` y categoría de una oferta existente en la sede del dispositivo. |
 
 El access JWT representa al dispositivo (`typ=device`, `scope=pos:sync`), no
-al cajero. El PIN del operador no viaja. `createdByOperatorId` en el alta de
-producto es auditoría (cajero del turno). Revocación devuelve 401/403 al reconectar: se detiene sync y la app
+al cajero. El PIN del operador no viaja. Revocación devuelve 401/403 al reconectar: se detiene sync y la app
 deja de usar esas credenciales. Revocar cierra la sesión; no banea el
 `devicePublicId`. Un código nuevo y vigente vuelve a enrolar ese id aunque
 siga `AUTHORIZED` o esté `REVOKED`: rota el refresh, conserva la sede y
@@ -52,34 +49,38 @@ token: un dispositivo no puede renombrar a otro. Actualiza `device_name` y
 no cambia `visibleCode` ni la sede. Dispositivo revocado → **403**
 `POS_DEVICE_REVOKED`. Un JWT de staff → **403**.
 
-### Alta de producto desde caja
+### Escritura de catálogo desde caja
 
-Body: `name`, `salePriceCentavos`, `saleCategory` (nombre activo de la sede),
-`barcode` opcional, `createdByOperatorId` opcional, `stockPolicy` opcional
-(`NOT_CONTROLLED` por defecto). Barcode vacío → `null` y SKU interno del
-servidor. Respuesta: la misma proyección de producto que bootstrap. 409
-`ITEM_BARCODE_ALREADY_EXISTS` si el código ya existe.
+La caja no crea productos maestros ni modifica su identidad. Nombre, SKU y
+código de barras se administran en la Web Central. Las rutas anteriores
+`POST /api/v1/pos/sync/products` y `PUT /api/v1/pos/sync/products/{itemId}`
+fueron retiradas y responden **404**; una app antigua que intente usarlas falla
+al crear o renombrar.
 
 Un barcode desconocido en caja sigue pudiendo cobrarse como `PENDING_CATALOG`
 sin crear maestro. Monto abierto no cambia.
 
-### Edición desde el panel de gerente
+### Edición de oferta desde el panel de gerente
 
-El cliente llama solo el lado que cambió. Si cambian nombre y oferta, hace las
-dos peticiones en ese orden.
+`PUT /api/v1/pos/sync/products/{itemId}/offer` con JWT de dispositivo. Body:
+`{ "salePriceCentavos", "stockPolicy", "saleCategory" }`. `saleCategory` es
+opcional y debe ser una categoría activa de la sede; omitida conserva la actual.
+`stockPolicy` es `CONTROLLED` o `NOT_CONTROLLED` y el precio mínimo es 1 centavo.
 
-`PUT /products/{itemId}` body: `{ "name", "barcode" }`. El producto tiene que estar en el
-catálogo de la sede del dispositivo; si no, **404** `HEADQUARTER_ITEM_NOT_FOUND`.
-El SKU no se reescribe. `barcode` vacío, nulo o igual al SKU se guarda como `null`:
-el escáner usa el SKU. Un código distinto reemplaza solo el barcode. Costo y rol no se pisan.
-**409** `ITEM_BARCODE_ALREADY_EXISTS` si ese código ya está en otro artículo.
+`{itemId}` es el id del producto maestro y la sede sale del token. Solo actualiza
+una oferta ya existente: nunca la crea ni escribe el maestro o el inventario.
+Conserva la disponibilidad. Responde la misma proyección de producto que el
+bootstrap, que la app guarda en su caché local.
 
-`PUT /products/{itemId}/offer` body: `{ "salePriceCentavos", "stockPolicy" }`
-con `CONTROLLED` o `NOT_CONTROLLED` y precio mínimo 1 centavo. Categoría,
-disponibilidad y límite negativo se conservan.
+- **404** `HEADQUARTER_ITEM_NOT_FOUND` si la oferta no existe o fue retirada.
+- **404** `POS_SALE_CATEGORY_NOT_FOUND` si la categoría no es de la sede.
+- **409** `PRODUCT_STOCK_REQUIRED` si se pide `CONTROLLED` y el maestro no
+  controla existencias.
+- **409** `CONFLICT` si la oferta cambió o se retiró al mismo tiempo.
 
-Ambas responden la misma proyección de producto que el alta. Un JWT de staff
-sin `scope=pos:sync` recibe **403**. No hay borrado por estas rutas.
+La app muestra el error, no reintenta y deja que la sincronización actualice la
+caché. Un JWT de staff sin `scope=pos:sync` recibe **403**. No hay borrado por
+esta ruta.
 
 ## Bootstrap y deltas
 

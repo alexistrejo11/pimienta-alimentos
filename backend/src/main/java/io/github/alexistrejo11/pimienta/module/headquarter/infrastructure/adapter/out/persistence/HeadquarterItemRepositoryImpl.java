@@ -14,8 +14,12 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -43,6 +47,33 @@ public class HeadquarterItemRepositoryImpl implements HeadquarterItemRepository 
     return jpaRepository
         .findByHeadquarterIdAndProductIdAndDeletedAtIsNull(headquarterId, productId)
         .map(HeadquarterItemPersistenceMapper::toDomain);
+  }
+
+  @Override
+  public Optional<HeadquarterItem> findLatestRetiredByHeadquarterIdAndProductId(
+      long headquarterId, long productId) {
+    return jpaRepository
+        .findFirstByHeadquarterIdAndProductIdAndDeletedAtIsNotNullOrderByDeletedAtDescIdDesc(
+            headquarterId, productId)
+        .map(HeadquarterItemPersistenceMapper::toDomain);
+  }
+
+  @Override
+  public List<HeadquarterItem> findLatestRetiredWithoutLiveOffer(long headquarterId) {
+    Set<Long> liveProductIds =
+        jpaRepository.findByHeadquarterIdAndDeletedAtIsNull(headquarterId).stream()
+            .map(HeadquarterItemJpaEntity::getProductId)
+            .collect(Collectors.toSet());
+    Map<Long, HeadquarterItem> latest = new LinkedHashMap<>();
+    for (HeadquarterItemJpaEntity row :
+        jpaRepository.findByHeadquarterIdAndDeletedAtIsNotNullOrderByDeletedAtDescIdDesc(
+            headquarterId)) {
+      if (liveProductIds.contains(row.getProductId()) || latest.containsKey(row.getProductId())) {
+        continue;
+      }
+      latest.put(row.getProductId(), HeadquarterItemPersistenceMapper.toDomain(row));
+    }
+    return List.copyOf(latest.values());
   }
 
   @Override

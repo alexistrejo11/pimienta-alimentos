@@ -3,4 +3,6 @@
     <color name="pos_background">#FFF7F6F4</color>
     <color name="pos_background_dark">#FF0C0A09</color>
     <color name="pos_primary">#FFAF101A</color>
+    <!-- Matches the white background of the launcher logo. -->
+    <color name="ic_launcher_background">#FFFFFFFF</color>
 </resources>

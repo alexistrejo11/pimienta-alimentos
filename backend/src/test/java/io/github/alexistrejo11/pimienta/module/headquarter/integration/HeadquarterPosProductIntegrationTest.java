@@ -19,9 +19,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -32,6 +34,7 @@ class HeadquarterPosProductIntegrationTest {
 
   @Autowired private MockMvc mockMvc;
   @Autowired private UserJpaRepository userJpaRepository;
+  @Autowired private JdbcTemplate jdbcTemplate;
 
   @Test
   void posProducts_withoutToken_returns401() throws Exception {
@@ -101,6 +104,64 @@ class HeadquarterPosProductIntegrationTest {
                     .formatted(categoryId)))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.errorCode").value("FORBIDDEN"));
+  }
+
+  @Test
+  void posProduct_categoryFromAnotherSede_isRejectedWithoutCreatingProduct() throws Exception {
+    TokenPair admin = obtainToken(Set.of(Role.ADMIN));
+    long hq1 = createHeadquarter(admin.token(), "POS-CAT-1-" + UUID.randomUUID());
+    long hq2 = createHeadquarter(admin.token(), "POS-CAT-2-" + UUID.randomUUID());
+    long foreignCategory = createSaleCategory(admin.token(), hq2, "Ajena");
+    String name = "Sin sede " + UUID.randomUUID();
+
+    mockMvc
+        .perform(
+            AccountTestRequests.postJsonBearer(
+                "/api/v1/headquarters/" + hq1 + "/pos-products",
+                admin.token(),
+                """
+                {"name":"%s","salePrice":10.00,"posSaleCategoryId":%d}
+                """
+                    .formatted(name, foreignCategory)))
+        .andExpect(status().isNotFound());
+    mockMvc
+        .perform(AccountTestRequests.getBearer("/api/v1/products?search=" + name, admin.token()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items").isEmpty());
+  }
+
+  @Test
+  @Transactional(propagation = Propagation.NOT_SUPPORTED)
+  void posProduct_offerFailure_rollsBackMaster() throws Exception {
+    TokenPair admin = obtainToken(Set.of(Role.ADMIN));
+    long hqId = createHeadquarter(admin.token(), "POS-RB-" + UUID.randomUUID());
+    long categoryId = createSaleCategory(admin.token(), hqId, "Rollback");
+    String name = "Rollback " + UUID.randomUUID();
+    jdbcTemplate.execute(
+        "alter table headquarter_items add constraint ck_it_offer_rollback check (sale_price <> 4321)");
+    try {
+      mockMvc
+          .perform(
+              AccountTestRequests.postJsonBearer(
+                  "/api/v1/headquarters/" + hqId + "/pos-products",
+                  admin.token(),
+                  """
+                  {"name":"%s","salePrice":4321,"posSaleCategoryId":%d,"stockPolicy":"NOT_CONTROLLED"}
+                  """
+                      .formatted(name, categoryId)))
+          .andExpect(
+              result -> {
+                if (result.getResponse().getStatus() < 400) {
+                  throw new AssertionError("composite create should fail");
+                }
+              });
+      mockMvc
+          .perform(AccountTestRequests.getBearer("/api/v1/products?search=" + name, admin.token()))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.items").isEmpty());
+    } finally {
+      jdbcTemplate.execute("alter table headquarter_items drop constraint ck_it_offer_rollback");
+    }
   }
 
   private record TokenPair(String token, Long userId) {}

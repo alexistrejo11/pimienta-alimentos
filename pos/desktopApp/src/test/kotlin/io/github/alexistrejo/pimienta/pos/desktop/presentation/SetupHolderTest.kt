@@ -32,20 +32,10 @@ class SetupHolderTest {
     private class RenameRemote(var pending: String? = null) : RemoteOperations {
         val renamed = mutableListOf<String>()
         override suspend fun syncNow() = ""
-        override suspend fun createProduct(
-            name: String,
-            salePriceCentavos: Long,
-            saleCategory: String,
-            barcode: String?,
-            createdByOperatorId: Long?,
-            controlledStock: Boolean,
-        ): Result<Product> = Result.failure(UnsupportedOperationException())
         override suspend fun updateProduct(
             product: Product,
-            name: String,
             salePriceCentavos: Long,
             controlledStock: Boolean,
-            barcode: String?,
             saleCategory: String,
         ): Result<Product> = Result.failure(UnsupportedOperationException())
         override fun pendingDeviceName() = pending

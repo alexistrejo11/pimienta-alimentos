@@ -1,5 +1,6 @@
 package io.github.alexistrejo11.pimienta.module.headquarter.core.application;
 
+import io.github.alexistrejo11.pimienta.module.headquarter.core.application.command.UpdateHeadquarterItemCommand;
 import io.github.alexistrejo11.pimienta.module.headquarter.core.application.command.UpsertHeadquarterItemCommand;
 import io.github.alexistrejo11.pimienta.module.headquarter.core.domain.HeadquarterItem;
 import io.github.alexistrejo11.pimienta.module.headquarter.core.domain.HeadquarterItem.StockPolicy;
@@ -69,6 +70,24 @@ public class HeadquarterPosCatalogUseCasesImpl implements HeadquarterPosCatalogU
   }
 
   @Override
+  public HeadquarterItem getIncludingRetired(long headquarterId, long productId) {
+    assertHeadquarterExists(headquarterId);
+    return headquarterItemRepository
+        .findByHeadquarterIdAndProductId(headquarterId, productId)
+        .or(
+            () ->
+                headquarterItemRepository.findLatestRetiredByHeadquarterIdAndProductId(
+                    headquarterId, productId))
+        .orElseThrow(() -> new HeadquarterItemNotFoundException(headquarterId, productId));
+  }
+
+  @Override
+  public List<HeadquarterItem> listRetired(long headquarterId) {
+    assertHeadquarterExists(headquarterId);
+    return headquarterItemRepository.findLatestRetiredWithoutLiveOffer(headquarterId);
+  }
+
+  @Override
   @Transactional
   public HeadquarterItem upsert(
       long headquarterId, long productId, UpsertHeadquarterItemCommand command) {
@@ -110,6 +129,29 @@ public class HeadquarterPosCatalogUseCasesImpl implements HeadquarterPosCatalogU
                         .withAvailable(command.available() == null || command.available())
                         .withStockPolicy(policy)
                         .register()));
+  }
+
+  @Override
+  @Transactional
+  public HeadquarterItem updateExisting(
+      long headquarterId, long productId, UpdateHeadquarterItemCommand command) {
+    HeadquarterItem existing = get(headquarterId, productId);
+    Product product =
+        productRepository
+            .findById(productId)
+            .orElseThrow(() -> new ProductNotFoundException(productId));
+    StockPolicy policy =
+        command.stockPolicy() != null ? command.stockPolicy() : existing.getStockPolicy();
+    assertControlledHasStock(product, policy);
+
+    // revise() keeps the loaded id and version, so a concurrent retirement fails this write.
+    return headquarterItemRepository.save(
+        HeadquarterItem.builder()
+            .withSaleCategory(resolveCategory(command.saleCategory(), existing.getSaleCategory()))
+            .withSalePrice(resolvePrice(command.salePrice(), existing.getSalePrice()))
+            .withAvailable(existing.isAvailable())
+            .withStockPolicy(policy)
+            .revise(existing));
   }
 
   @Override

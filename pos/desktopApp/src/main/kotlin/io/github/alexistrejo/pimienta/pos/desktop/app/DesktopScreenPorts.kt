@@ -56,23 +56,12 @@ private class DesktopRemoteOperations(private val container: DesktopAppContainer
 
     override suspend fun syncNow(): String = runForegroundSync(container.syncPipeline, container.provider)
 
-    override suspend fun createProduct(
-        name: String,
-        salePriceCentavos: Long,
-        saleCategory: String,
-        barcode: String?,
-        createdByOperatorId: Long?,
-        controlledStock: Boolean,
-    ): Result<Product> = calls.createProduct(name, salePriceCentavos, saleCategory, barcode, createdByOperatorId, controlledStock)
-
     override suspend fun updateProduct(
         product: Product,
-        name: String,
         salePriceCentavos: Long,
         controlledStock: Boolean,
-        barcode: String?,
         saleCategory: String,
-    ): Result<Product> = calls.updateProduct(product, name, salePriceCentavos, controlledStock, barcode, saleCategory)
+    ): Result<Product> = calls.updateProduct(product, salePriceCentavos, controlledStock, saleCategory)
 
     override fun pendingDeviceName(): String? = calls.pendingDeviceName()
 

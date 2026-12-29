@@ -1,7 +1,6 @@
 package io.github.alexistrejo.pimienta.pos.desktop.presentation
 
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
-import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
 import io.github.alexistrejo.pimienta.pos.data.sync.TaskScheduler
 import io.github.alexistrejo.pimienta.pos.domain.CartLine
 import io.github.alexistrejo.pimienta.pos.domain.CashWithdrawal
@@ -19,7 +18,6 @@ import io.github.alexistrejo.pimienta.pos.domain.SaleLineType
 import io.github.alexistrejo.pimienta.pos.domain.Shift
 import io.github.alexistrejo.pimienta.pos.domain.UnusualChangeWarning
 import io.github.alexistrejo.pimienta.pos.domain.formatOpenAmountProductName
-import io.github.alexistrejo.pimienta.pos.domain.sortedCategoryNames
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,17 +54,12 @@ data class SaleUiState(
     val syncBusy: Boolean = false,
     val pendingEvents: Int = 0,
     val deviceVisibleCode: String? = null,
-    val saleCategories: List<String> = emptyList(),
     // Net total shown in the high-sale modal, and the last total the cashier already accepted.
     val highSaleWarningNet: Long? = null,
     val acknowledgedHighSaleNet: Long? = null,
     // Cash tendered awaiting confirmation because the resulting change looks like a typo.
     val unusualChangeTendered: Long? = null,
     val pendingCatalogBarcode: String? = null,
-    val createProductRequested: Boolean = false,
-    val createProductLockedBarcode: String? = null,
-    val createProductBusy: Boolean = false,
-    val createProductError: String? = null,
     val openAmountRequested: Boolean = false,
     val selectedOpenCategory: String? = null,
 ) {
@@ -113,14 +106,6 @@ internal class SaleHolder(
     // Re-reads catalog display toggles; Configuración can change them while the manager panel is open.
     fun refreshDisplaySettings() {
         mutableState.update { it.copy(uppercaseNames = ops.salesCardNamesUppercase(), showSku = ops.salesCardShowSku()) }
-    }
-
-    // Categories offered when creating a product: server names first, catalog names as fallback.
-    suspend fun loadCategories(products: List<Product>) {
-        val names = withContext(io) {
-            ops.saleCategoryNames().ifEmpty { sortedCategoryNames(products.map { it.saleCategory }) }
-        }
-        mutableState.update { it.copy(saleCategories = names) }
     }
 
     fun add(product: Product) {
@@ -227,55 +212,6 @@ internal class SaleHolder(
 
     fun dismissPendingCatalog() = mutableState.update { it.copy(pendingCatalogBarcode = null) }
 
-    // Opens the create-product dialog; a scanned barcode stays locked in the form.
-    fun requestCreateProduct(lockedBarcode: String? = null) = mutableState.update {
-        if (lockedBarcode == null) {
-            it.copy(createProductRequested = true, createProductLockedBarcode = null, createProductError = null)
-        } else {
-            it.copy(createProductRequested = true, createProductLockedBarcode = lockedBarcode)
-        }
-    }
-
-    fun dismissCreateProduct() = mutableState.update {
-        it.copy(createProductRequested = false, createProductLockedBarcode = null, createProductError = null)
-    }
-
-    // Training writes the local catalog; production creates the product on the server first.
-    fun createProduct(name: String, category: String, priceCentavos: Long, barcode: String?, controlled: Boolean) {
-        val current = state.value
-        if (current.createProductBusy) return
-        val training = current.training
-        val operatorId = shift.cashierId.toLongOrNull()
-        mutableState.update { it.copy(createProductBusy = true, createProductError = null) }
-        scope.launch {
-            val result = withContext(io) {
-                if (training) {
-                    ops.createTrainingProduct(name, priceCentavos, category, barcode, controlled)
-                } else {
-                    remote.createProduct(name, priceCentavos, category, barcode, operatorId, controlled)
-                }
-            }
-            mutableState.update { it.copy(createProductBusy = false) }
-            result.fold(
-                onSuccess = { product ->
-                    mutableState.update {
-                        it.copy(createProductRequested = false, createProductLockedBarcode = null, pendingCatalogBarcode = null)
-                    }
-                    add(product)
-                    messageChannel.send("${product.name} guardado en catálogo.")
-                },
-                onFailure = { error ->
-                    val message = if (training) {
-                        error.message ?: "No se pudo guardar el producto de práctica."
-                    } else {
-                        PosApiUserMessages.from(error)
-                    }
-                    mutableState.update { it.copy(createProductError = message) }
-                },
-            )
-        }
-    }
-
     fun openOpenAmount() = mutableState.update { it.copy(pendingCatalogBarcode = null, openAmountRequested = true) }
     fun openOpenAmountCategory(category: String) = mutableState.update { it.copy(selectedOpenCategory = category, openAmountRequested = true) }
     fun dismissOpenAmount() = mutableState.update { it.copy(openAmountRequested = false, selectedOpenCategory = null) }
@@ -287,7 +223,7 @@ internal class SaleHolder(
         scope.launch {
             mutableState.update { it.copy(syncBusy = true) }
             val message = if (training) {
-                "Capacitación: no hay servidor. El producto queda en esta caja."
+                "Capacitación: no hay servidor. El catálogo es local en esta caja."
             } else {
                 withContext(io) { remote.syncNow() }
             }
@@ -414,8 +350,6 @@ internal class SaleHolder(
                 acknowledgedHighSaleNet = current.acknowledgedHighSaleNet,
                 unusualChangeTendered = current.unusualChangeTendered,
                 pendingCatalogBarcode = current.pendingCatalogBarcode,
-                createProductRequested = current.createProductRequested,
-                createProductLockedBarcode = current.createProductLockedBarcode,
                 openAmountRequested = current.openAmountRequested,
                 selectedOpenCategory = current.selectedOpenCategory,
             ),
@@ -454,8 +388,6 @@ internal class SaleHolder(
             acknowledgedHighSaleNet = saved.acknowledgedHighSaleNet,
             unusualChangeTendered = saved.unusualChangeTendered,
             pendingCatalogBarcode = saved.pendingCatalogBarcode,
-            createProductRequested = saved.createProductRequested,
-            createProductLockedBarcode = saved.createProductLockedBarcode,
             openAmountRequested = saved.openAmountRequested,
             selectedOpenCategory = saved.selectedOpenCategory,
         )
@@ -480,8 +412,6 @@ internal data class SaleSnapshot(
     val acknowledgedHighSaleNet: Long? = null,
     val unusualChangeTendered: Long? = null,
     val pendingCatalogBarcode: String? = null,
-    val createProductRequested: Boolean = false,
-    val createProductLockedBarcode: String? = null,
     val openAmountRequested: Boolean = false,
     val selectedOpenCategory: String? = null,
 ) {

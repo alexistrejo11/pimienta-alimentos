@@ -26,6 +26,7 @@ internal fun AmountWarningDialog(
     onContinue: () -> Unit,
 ) {
     Dialog(onDismissRequest = onReview) {
+        BlockNumpadKeyboard()
         Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface) {
             Column(
                 Modifier

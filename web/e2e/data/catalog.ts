@@ -68,6 +68,7 @@ export function posCatalogItem(
     stockPolicy: 'CONTROLLED',
     createdAt: stamp,
     updatedAt: stamp,
+    deletedAt: null,
     version: 0,
     ...overrides,
   };

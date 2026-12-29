@@ -117,19 +117,6 @@ export const OPS_NAVIGATION: readonly WorkspaceNavSection[] = [
     ],
   },
   {
-    id: 'product-masters',
-    label: 'Productos maestros',
-    collapsible: false,
-    items: [
-      {
-        label: 'Productos maestros',
-        icon: 'inventory',
-        route: `${OPS_PATH}/productos-maestros`,
-        roles: ADMIN_ONLY,
-      },
-    ],
-  },
-  {
     id: 'pos',
     label: 'Punto de venta',
     roles: OPS,

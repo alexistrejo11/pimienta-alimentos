@@ -40,22 +40,4 @@ class CatalogMappingsTest {
         assertEquals("Gerente", LocalUserEntity.spanishRoleLabel("MANAGER"))
         assertEquals("Cajero", LocalUserEntity.spanishRoleLabel("CASHIER"))
     }
-
-    @Test
-    fun trainingProductUsesLocalSkuAndCentavos() {
-        val entity = trainingProductEntity(
-            name = "Jugo",
-            saleCategory = "Bebidas",
-            salePriceCentavos = 1800,
-            barcode = "750111",
-            controlledStock = false,
-            id = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
-        )
-        assertEquals("18.00", entity.price)
-        assertEquals("0.00", entity.cost)
-        assertEquals("TRN-aaaaaaaa", entity.sku)
-        assertEquals("750111", entity.barcode)
-        assertEquals("NOT_CONTROLLED", entity.stockPolicy)
-        assertEquals("PIECE", entity.unit)
-    }
 }

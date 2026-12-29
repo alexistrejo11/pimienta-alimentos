@@ -1,15 +1,26 @@
 package io.github.alexistrejo.pimienta.pos.desktop.ui.common
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 
 // Mobile forces the on-screen IME here because a HID scanner counts as a hardware keyboard.
-// A desktop always has a physical keyboard, so this keeps the same signature and does nothing.
+// A desktop always has a physical keyboard; here a focused field only keeps its keys away from numpads.
 @Composable
 internal fun rememberForceSoftKeyboardInteractionSource(): Pair<MutableInteractionSource, () -> Unit> {
     val interactionSource = remember { MutableInteractionSource() }
+    val router = LocalNumpadKeyboard.current
+    if (router != null) {
+        val layer = LocalFocusManager.current
+        val focused by interactionSource.collectIsFocusedAsState()
+        DisposableEffect(router, layer, focused) {
+            router.setFieldFocused(interactionSource, layer, focused)
+            onDispose { router.setFieldFocused(interactionSource, layer, false) }
+        }
+    }
     return interactionSource to {}
 }
 

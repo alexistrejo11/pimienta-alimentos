@@ -10,6 +10,7 @@ import io.github.alexistrejo11.pimienta.module.headquarter.infrastructure.adapte
 import io.github.alexistrejo11.pimienta.module.headquarter.infrastructure.adapter.inbound.web.doc.DocHeadquarterPosCatalogDelete;
 import io.github.alexistrejo11.pimienta.module.headquarter.infrastructure.adapter.inbound.web.doc.DocHeadquarterPosCatalogGet;
 import io.github.alexistrejo11.pimienta.module.headquarter.infrastructure.adapter.inbound.web.doc.DocHeadquarterPosCatalogList;
+import io.github.alexistrejo11.pimienta.module.headquarter.infrastructure.adapter.inbound.web.doc.DocHeadquarterPosCatalogListRetired;
 import io.github.alexistrejo11.pimienta.module.headquarter.infrastructure.adapter.inbound.web.doc.DocHeadquarterPosCatalogPut;
 import io.github.alexistrejo11.pimienta.module.headquarter.infrastructure.adapter.inbound.web.dto.HeadquarterPosCatalogItemRequest;
 import io.github.alexistrejo11.pimienta.module.headquarter.infrastructure.adapter.inbound.web.dto.HeadquarterPosCatalogItemResponse;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -83,15 +85,30 @@ public class HeadquarterPosCatalogController {
         .toList();
   }
 
+  @GetMapping("/retired")
+  @RateLimit(profile = RateLimitProfile.READ_HEAVY)
+  @DocHeadquarterPosCatalogListRetired
+  public List<HeadquarterPosCatalogItemResponse> listRetired(
+      @AuthenticationPrincipal JwtAuthenticationContext principal,
+      @PathVariable("id") Long headquarterId) {
+    headquarterAccessService.requireHeadquarterAccess(principal, headquarterId);
+    return posCatalogUseCases.listRetired(headquarterId).stream().map(this::toResponse).toList();
+  }
+
   @GetMapping("/{productId}")
   @RateLimit(profile = RateLimitProfile.READ_HEAVY)
   @DocHeadquarterPosCatalogGet
   public HeadquarterPosCatalogItemResponse get(
       @AuthenticationPrincipal JwtAuthenticationContext principal,
       @PathVariable("id") Long headquarterId,
-      @PathVariable long productId) {
+      @PathVariable long productId,
+      @RequestParam(defaultValue = "false") boolean includeRetired) {
     headquarterAccessService.requireHeadquarterAccess(principal, headquarterId);
-    return toResponse(posCatalogUseCases.get(headquarterId, productId));
+    HeadquarterItem row =
+        includeRetired
+            ? posCatalogUseCases.getIncludingRetired(headquarterId, productId)
+            : posCatalogUseCases.get(headquarterId, productId);
+    return toResponse(row);
   }
 
   @PutMapping("/{productId}")

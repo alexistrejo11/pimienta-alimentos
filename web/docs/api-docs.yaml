@@ -374,10 +374,11 @@ paths:
       tags:
       - Products
       summary: Update product
-      description: "Updates name, barcode, and whether the product tracks stock. The\
-        \ SKU stays. Turning stock off archives the linked inventory item; **409**\
-        \ `ITEM_HAS_STOCK` if it still has stock, **409** `PRODUCT_STOCK_REQUIRED`\
-        \ if a headquarter controls it."
+      description: "Updates name, barcode, and whether the product tracks stock. Optional\
+        \ sku replaces the current one; omitting it keeps the value. **409** `PRODUCT_SKU_ALREADY_EXISTS`,\
+        \ **400** `PRODUCT_SKU_RESERVED` for the generated CAF- range. Turning stock\
+        \ off archives the linked inventory item; **409** `ITEM_HAS_STOCK` if it still\
+        \ has stock, **409** `PRODUCT_STOCK_REQUIRED` if a headquarter controls it."
       operationId: update_1
       parameters:
       - name: id
@@ -434,86 +435,17 @@ paths:
                 $ref: "#/components/schemas/ApiErrorResponse"
       security:
       - bearer-jwt: []
-  /api/v1/pos/sync/products/{itemId}:
-    put:
-      tags:
-      - POS Device Sync
-      summary: Rename a POS product on this device site
-      description: "Device JWT only. Updates the global item name and barcode. SKU\
-        \ is never rewritten. A blank barcode, or one equal to the SKU, is stored\
-        \ as null and the scanner uses the SKU. The product must already belong to\
-        \ the device headquarter. Requires device JWT (typ=device, scope=pos:sync)."
-      operationId: renameProduct
-      parameters:
-      - name: itemId
-        in: path
-        required: true
-        schema:
-          type: integer
-          format: int64
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DeviceRenamePosProductRequest"
-        required: true
-      responses:
-        "200":
-          description: Updated POS catalog product.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PosBootstrapProductResponse"
-        "404":
-          description: Product is not in this headquarter catalog.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-        "400":
-          description: "Bad request: validation, malformed JSON, or constraint violation.\
-            \ See `errorCode` (e.g. VALIDATION_FAILED, CONSTRAINT_VIOLATION)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-        "401":
-          description: "Unauthorized: missing/invalid Bearer token, bad credentials,\
-            \ or expired access token."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-        "403":
-          description: "Forbidden: authenticated but not allowed for this resource."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-        "429":
-          description: Too many requests (rate limit). Check `Retry-After` and `X-RateLimit-*`
-            response headers.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-        "500":
-          description: Unexpected server error.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-      security:
-      - bearer-jwt: []
   /api/v1/pos/sync/products/{itemId}/offer:
     put:
       tags:
       - POS Device Sync
       summary: "Update price, stock policy, and category for a POS product"
-      description: "Device JWT only. Updates sale price and stock policy on the headquarter\
-        \ catalog row. saleCategory, when sent, must be an active category of the\
-        \ sede; omitted leaves the stored category. Name, availability, and negative-stock\
-        \ limit stay as they are. Requires device JWT (typ=device, scope=pos:sync)."
+      description: "Device JWT only. Updates sale price and stock policy on an existing\
+        \ headquarter catalog row; it never creates a row or changes the master product.\
+        \ CONTROLLED requires a product that already tracks stock. saleCategory, when\
+        \ sent, must be an active category of the sede; omitted leaves the stored\
+        \ category. Name, availability, and negative-stock limit stay as they are.\
+        \ Requires device JWT (typ=device, scope=pos:sync)."
       operationId: updateProductOffer
       parameters:
       - name: itemId
@@ -535,6 +467,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PosBootstrapProductResponse"
+        "409":
+          description: "`PRODUCT_STOCK_REQUIRED` when CONTROLLED is requested for\
+            \ a product without stock, or the catalog row changed concurrently."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
         "404":
           description: Product is not in this headquarter catalog.
           content:
@@ -2059,7 +1998,8 @@ paths:
       tags:
       - Headquarters — POS catalog
       summary: Get POS catalog item
-      description: Effective POS row for one item at the headquarter.
+      description: Live POS row for one product at the headquarter. Pass includeRetired=true
+        to also return the latest retired row, with deletedAt set.
       operationId: get_4
       parameters:
       - name: id
@@ -2076,6 +2016,14 @@ paths:
         schema:
           type: integer
           format: int64
+      - name: includeRetired
+        in: query
+        required: false
+        description: When true, returns the live offer if present, otherwise the latest
+          retired row. Default false keeps 404 when there is no live offer.
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           description: Catalog item.
@@ -3915,69 +3863,6 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/TelemetryAcceptedResponse"
-        "400":
-          description: "Bad request: validation, malformed JSON, or constraint violation.\
-            \ See `errorCode` (e.g. VALIDATION_FAILED, CONSTRAINT_VIOLATION)."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-        "401":
-          description: "Unauthorized: missing/invalid Bearer token, bad credentials,\
-            \ or expired access token."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-        "403":
-          description: "Forbidden: authenticated but not allowed for this resource."
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-        "429":
-          description: Too many requests (rate limit). Check `Retry-After` and `X-RateLimit-*`
-            response headers.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-        "500":
-          description: Unexpected server error.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
-      security:
-      - bearer-jwt: []
-  /api/v1/pos/sync/products:
-    post:
-      tags:
-      - POS Device Sync
-      summary: Create a POS-sellable product for this device site
-      description: "Device JWT only. Headquarter comes from the token. Empty barcode\
-        \ becomes an internal SKU. Does not require a staff user. Requires device\
-        \ JWT (typ=device, scope=pos:sync)."
-      operationId: createProduct
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/DeviceCreatePosProductRequest"
-        required: true
-      responses:
-        "201":
-          description: Created POS catalog product.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PosBootstrapProductResponse"
-        "409":
-          description: Barcode already exists.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiErrorResponse"
         "400":
           description: "Bad request: validation, malformed JSON, or constraint violation.\
             \ See `errorCode` (e.g. VALIDATION_FAILED, CONSTRAINT_VIOLATION)."
@@ -11341,6 +11226,73 @@ paths:
                 $ref: "#/components/schemas/ApiErrorResponse"
       security:
       - bearer-jwt: []
+  /api/v1/headquarters/{id}/pos-catalog/retired:
+    get:
+      tags:
+      - Headquarters — POS catalog
+      summary: List retired POS offers
+      description: Latest soft-deleted catalog rows for products that are not currently
+        offered at the headquarter. POS live catalog and bootstrap stay live-only.
+      operationId: listRetired
+      parameters:
+      - name: id
+        in: path
+        description: Headquarter id.
+        required: true
+        schema:
+          type: integer
+          format: int64
+        example: 1
+      responses:
+        "200":
+          description: Retired catalog items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HeadquarterPosCatalogItemResponse"
+        "404":
+          description: Headquarter not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "400":
+          description: "Bad request: validation, malformed JSON, or constraint violation.\
+            \ See `errorCode` (e.g. VALIDATION_FAILED, CONSTRAINT_VIOLATION)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: "Unauthorized: missing/invalid Bearer token, bad credentials,\
+            \ or expired access token."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "403":
+          description: "Forbidden: authenticated but not allowed for this resource."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "429":
+          description: Too many requests (rate limit). Check `Retry-After` and `X-RateLimit-*`
+            response headers.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+      security:
+      - bearer-jwt: []
   /api/v1/headquarters/{id}/pos-catalog/candidates:
     get:
       tags:
@@ -12822,6 +12774,11 @@ components:
           - DISCONTINUED
         trackStock:
           type: boolean
+        sku:
+          type: string
+          maxLength: 64
+          minLength: 0
+          pattern: (?s).*\S.*
       required:
       - name
       - status
@@ -12871,19 +12828,6 @@ components:
         version:
           type: integer
           format: int64
-    DeviceRenamePosProductRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          maxLength: 300
-          minLength: 0
-        barcode:
-          type: string
-          maxLength: 64
-          minLength: 0
-      required:
-      - name
     PosBootstrapProductResponse:
       type: object
       properties:
@@ -13555,6 +13499,10 @@ components:
         updatedAt:
           type: string
           format: date-time
+        deletedAt:
+          type: string
+          format: date-time
+          description: Set when the offer was retired; null on a live offer.
         version:
           type: integer
           format: int64
@@ -14471,37 +14419,6 @@ components:
       - eventType
       - level
       - message
-    DeviceCreatePosProductRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          maxLength: 300
-          minLength: 0
-        salePriceCentavos:
-          type: integer
-          format: int64
-          minimum: 1
-        saleCategory:
-          type: string
-          maxLength: 64
-          minLength: 0
-        barcode:
-          type: string
-          maxLength: 64
-          minLength: 0
-        createdByOperatorId:
-          type: integer
-          format: int64
-        stockPolicy:
-          type: string
-          enum:
-          - CONTROLLED
-          - NOT_CONTROLLED
-      required:
-      - name
-      - saleCategory
-      - salePriceCentavos
     PosSyncEventEnvelopeRequest:
       type: object
       properties:

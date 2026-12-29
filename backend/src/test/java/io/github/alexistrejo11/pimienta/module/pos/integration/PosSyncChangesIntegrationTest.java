@@ -31,6 +31,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -228,14 +229,7 @@ class PosSyncChangesIntegrationTest {
     String access = enrollDevice(staffToken, hqId, "Caja nombre");
     String cursor = bootstrapCursor(access);
 
-    mockMvc
-        .perform(
-            AccountTestRequests.putJsonBearer(
-                "/api/v1/pos/sync/products/" + productId,
-                access,
-                "{\"name\": \"Cuernito\", \"barcode\": \"%s\"}".formatted(barcode)))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.name").value("Cuernito"));
+    updateProduct(staffToken, productId, "Cuernito", barcode, "");
 
     MvcResult renamed =
         mockMvc
@@ -244,6 +238,8 @@ class PosSyncChangesIntegrationTest {
             .andExpect(jsonPath("$.operations[?(@.entity=='product' && @.op=='upsert')]", hasSize(1)))
             .andExpect(jsonPath("$.operations[?(@.entity=='product')].data.name").value("Cuernito"))
             .andExpect(jsonPath("$.operations[?(@.entity=='product')].data.barcode").value(barcode))
+            .andExpect(jsonPath("$.operations[?(@.entity=='product')].data.priceCentavos").value(1200))
+            .andExpect(jsonPath("$.operations[?(@.entity=='product')].data.saleCategory").value("Pan"))
             .andReturn();
     String afterRename =
         JsonPath.read(renamed.getResponse().getContentAsString(), "$.nextCursor");
@@ -268,6 +264,93 @@ class PosSyncChangesIntegrationTest {
         .perform(AccountTestRequests.getBearer(changesUrl(afterBarcode), access))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.operations", hasSize(0)));
+  }
+
+  @Test
+  void changes_offerLifecycle_staysInsideItsSede() throws Exception {
+    String staffToken = obtainAccessToken();
+    long hqA = createHeadquarter(staffToken, "POS-LIFE-A-" + UUID.randomUUID());
+    long hqB = createHeadquarter(staffToken, "POS-LIFE-B-" + UUID.randomUUID());
+    putPosSettings(staffToken, hqA);
+    putPosSettings(staffToken, hqB);
+    long productId = createItem(staffToken, "LIFE-" + UUID.randomUUID(), "Atole");
+    putCatalog(staffToken, hqA, productId, "Bebidas", "20.00");
+    String deviceA = enrollDevice(staffToken, hqA, "Caja vida A");
+    String deviceB = enrollDevice(staffToken, hqB, "Caja vida B");
+    String cursorA = bootstrapCursor(deviceA);
+    String cursorB = bootstrapCursor(deviceB);
+    String offerB = "/api/v1/headquarters/" + hqB + "/pos-catalog/" + productId;
+    String upsert = "$.operations[?(@.entity=='product' && @.op=='upsert')]";
+    String data = "$.operations[?(@.entity=='product')].data.";
+
+    putCatalog(staffToken, hqB, productId, "Bebidas", "25.00");
+    cursorB =
+        nextCursor(
+            mockMvc
+                .perform(AccountTestRequests.getBearer(changesUrl(cursorB), deviceB))
+                .andExpect(jsonPath(upsert, hasSize(1)))
+                .andExpect(jsonPath(data + "priceCentavos").value(2500)));
+
+    mockMvc
+        .perform(
+            AccountTestRequests.putJsonBearer(
+                offerB,
+                staffToken,
+                "{\"saleCategory\": \"Bebidas\", \"salePrice\": 25.00, \"available\": false, \"stockPolicy\": \"CONTROLLED\"}"))
+        .andExpect(status().isOk());
+    cursorB =
+        nextCursor(
+            mockMvc
+                .perform(AccountTestRequests.getBearer(changesUrl(cursorB), deviceB))
+                .andExpect(jsonPath(upsert, hasSize(1)))
+                .andExpect(jsonPath(data + "available").value(false)));
+
+    mockMvc
+        .perform(
+            AccountTestRequests.putJsonBearer(
+                "/api/v1/pos/sync/products/" + productId + "/offer",
+                deviceB,
+                "{\"salePriceCentavos\": 2600, \"stockPolicy\": \"CONTROLLED\"}"))
+        .andExpect(status().isOk());
+    cursorB =
+        nextCursor(
+            mockMvc
+                .perform(AccountTestRequests.getBearer(changesUrl(cursorB), deviceB))
+                .andExpect(jsonPath(upsert, hasSize(1)))
+                .andExpect(jsonPath(data + "priceCentavos").value(2600))
+                .andExpect(jsonPath(data + "available").value(false)));
+
+    mockMvc.perform(AccountTestRequests.deleteBearer(offerB, staffToken)).andExpect(status().isOk());
+    cursorB =
+        nextCursor(
+            mockMvc
+                .perform(AccountTestRequests.getBearer(changesUrl(cursorB), deviceB))
+                .andExpect(
+                    jsonPath(
+                        "$.operations[?(@.entity=='product' && @.op=='deactivate' && @.id=='%s')]"
+                            .formatted(productId),
+                        hasSize(1))));
+
+    putCatalog(staffToken, hqB, productId, "Bebidas", "27.00");
+    mockMvc
+        .perform(AccountTestRequests.getBearer(changesUrl(cursorB), deviceB))
+        .andExpect(jsonPath(upsert, hasSize(1)))
+        .andExpect(jsonPath(data + "priceCentavos").value(2700))
+        .andExpect(jsonPath(data + "available").value(true));
+
+    mockMvc
+        .perform(AccountTestRequests.getBearer(changesUrl(cursorA), deviceA))
+        .andExpect(jsonPath("$.operations", hasSize(0)));
+    mockMvc
+        .perform(AccountTestRequests.getBearer("/api/v1/pos/sync/bootstrap", deviceB))
+        .andExpect(jsonPath("$.products", hasSize(1)))
+        .andExpect(jsonPath("$.products[0].priceCentavos").value(2700));
+  }
+
+  private static String nextCursor(ResultActions changes) throws Exception {
+    return JsonPath.read(
+        changes.andExpect(status().isOk()).andReturn().getResponse().getContentAsString(),
+        "$.nextCursor");
   }
 
   @Test

@@ -82,29 +82,27 @@ Un barcode escaneado sin coincidencia no se trata como monto abierto manual: abr
 
 Muestra líneas de venta, cantidad, precio capturado, subtotal por línea, controles de aumentar/disminuir/eliminar, descuento total si existe y total final. El encabezado del carrito incluye un icono de papelera para vaciar la venta en curso. El pie del carrito muestra únicamente el total y **Cobrar**. No hay modales de navegación para editar una cantidad o quitar una línea.
 
-**Descuento / cortesía** vive en el menú **Acciones** de la barra superior. Abre la misma superficie temporal, no una pantalla de navegación. Solicita importe fijo en pesos, motivo obligatorio y PIN de Manager/Superadmin. Al aprobarse, el carrito muestra el total bruto, el descuento y el total neto, y Acciones permite editar o quitar el descuento. Si el descuento cubre todo el total, el botón de confirmación pasa a **Confirmar cortesía e imprimir**; no se presenta efectivo ni tarjeta. Esta acción solo está disponible antes de confirmar el cobro.
+**Descuento / cortesía** vive en el menú **Acciones** de la barra superior. Abre la misma superficie temporal, no una pantalla de navegación. Solicita primero el modo, el importe (con numpad) y el motivo obligatorio; **Continuar** abre un modal de autorización con el resumen y el PIN de Manager/Superadmin. **Volver** regresa a la captura sin perderla. Al aprobarse, el carrito muestra el total bruto, el descuento y el total neto, y Acciones permite editar o quitar el descuento. Si el descuento cubre todo el total, el botón de confirmación pasa a **Confirmar cortesía e imprimir**; no se presenta efectivo ni tarjeta. Esta acción solo está disponible antes de confirmar el cobro.
 
 Limpiar carrito solo afecta una venta no confirmada. No equivale a cancelación postventa. Conserva el mismo efecto inmediato de vaciar el carrito.
 
 ### Sangría desde la barra de caja
 
-La barra superior operativa del POS incluye el botón **Sangría** mientras exista un turno abierto. Está fuera del panel derecho de pago: una sangría no es un cobro al cliente. El cajero puede iniciarla sin abandonar ni perder su carrito; se abre un modal temporal con importe numérico, el motivo fijo `Resguardo de efectivo` y el PIN de Manager/Superadmin para firmar la acción.
+La barra superior operativa del POS incluye el botón **Sangría** mientras exista un turno abierto. Está fuera del panel derecho de pago: una sangría no es un cobro al cliente. El cajero puede iniciarla sin abandonar ni perder su carrito; se abre un modal temporal con importe numérico y el motivo fijo `Resguardo de efectivo`. **Continuar** reemplaza ese modal por el de autorización, que muestra el resumen y pide el PIN de Manager/Superadmin. Nunca hay dos numpads en pantalla; **Volver** conserva el importe capturado.
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
 │ Pimienta POS · Turno 104 · Marco       [Sangría] [Bloquear caja] [Admin]   │
 └────────────────────────────────────────────────────────────────────────────┘
 
-                 ┌──────────────────────────────────────────────┐
-                 │ REGISTRAR SANGRÍA · TURNO 104                 │
-                 │ Motivo: Resguardo de efectivo                 │
-                 │                                              │
-                 │ Importe: $ [ 1,500.00 ]                      │
-                 │                                              │
-                 │ PIN Manager / Superadmin: [ • • • • ]        │
-                 │                                              │
-                 │ [Cancelar] [Confirmar e imprimir comprobante]│
-                 └──────────────────────────────────────────────┘
+   ┌──────────────────────────────────┐     ┌──────────────────────────────────────┐
+   │ REGISTRAR SANGRÍA                 │     │ AUTORIZAR SANGRÍA                    │
+   │ Motivo: Resguardo de efectivo     │     │ Sangría de $1,500.00                 │
+   │                                   │     │ Motivo: Resguardo de efectivo        │
+   │ Importe: $ 1,500.00               │ ──► │ [Gerente]                            │
+   │ [Numpad]                          │     │ PIN [ • • • • ]  [Numpad]            │
+   │ [Cancelar] [Continuar]            │     │ [Volver] [Confirmar e imprimir]      │
+   └──────────────────────────────────┘     └──────────────────────────────────────┘
 ```
 
 No se permite abrir este modal durante la confirmación atómica de una venta. Si existe un borrador de pago, el cajero debe volver al carrito primero; no hay pago ni efectivo registrado hasta confirmar la venta. Al confirmar una sangría, el modal se cierra, el carrito permanece intacto y se muestra el comprobante pendiente o impreso según corresponda.
@@ -163,6 +161,8 @@ Con tarjeta externa, el POS no puede saber si la terminal física ya aprobó un 
 El modo cajero se diseña como una experiencia táctil: no depende de un teclado físico ni del teclado nativo de Android. PIN, importes, efectivo y conteo de caja usan numpad integrado.
 
 El lector se prefiere por USB/serial/SPP o SDK del fabricante, para entregar una lectura completa sin tratarlo como teclado de propósito general. Si se usa HID como respaldo, se valida con el modelo real de lector y tablet; la aplicación no debe asumir que puede desactivar globalmente el teclado Android sin efectos secundarios.
+
+En Desktop, todos los numpads aceptan además el teclado físico: dígitos (fila superior y teclado numérico), `.` o `,` para decimales, Retroceso para borrar y Supr para limpiar. Enter confirma el PIN, el código de conexión y los importes de monto abierto, producto pendiente, edición de producto, sangría y descuento. Confirmar el cobro, abrir el turno y enviar el conteo ciego siguen requiriendo su botón. Mientras un campo de texto tiene el foco, las teclas van a ese campo; pulsar una tecla del numpad en pantalla devuelve el teclado al numpad. Si el lector envía un código de barras, sus dígitos se descartan del numpad y su Enter no confirma nada.
 
 ## Flujos excepcionales permitidos
 

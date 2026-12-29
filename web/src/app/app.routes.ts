@@ -205,6 +205,7 @@ const opsChildren: Routes = [
     path: 'pos/catalogo',
     loadComponent: () =>
       import('./pages/app/sedes/sede-pos-page/sede-pos-page').then((m) => m.SedePosPageComponent),
+    canDeactivate: [dirtyFormGuard],
     canActivate: [roleGuard],
     data: { access: { roles: OPS } },
   },
@@ -228,25 +229,26 @@ const opsChildren: Routes = [
   {
     path: 'productos-maestros/nuevo',
     loadComponent: () =>
-      import('./pages/app/productos/producto-form-page').then((m) => m.ProductoFormPageComponent),
+      import('./pages/app/sedes/sede-pos-page/sede-pos-page').then((m) => m.SedePosPageComponent),
     canDeactivate: [dirtyFormGuard],
     canActivate: [roleGuard],
-    data: { access: { roles: ADMIN } },
+    data: { access: { roles: ADMIN }, catalogView: 'create' },
   },
   {
     path: 'productos-maestros/:id/editar',
     loadComponent: () =>
-      import('./pages/app/productos/producto-form-page').then((m) => m.ProductoFormPageComponent),
+      import('./pages/app/sedes/sede-pos-page/sede-pos-page').then((m) => m.SedePosPageComponent),
     canDeactivate: [dirtyFormGuard],
     canActivate: [roleGuard],
-    data: { access: { roles: ADMIN } },
+    data: { access: { roles: ADMIN }, catalogView: 'detail' },
   },
   {
     path: 'productos-maestros',
     loadComponent: () =>
-      import('./pages/app/productos/productos-page').then((m) => m.ProductosPageComponent),
+      import('./pages/app/sedes/sede-pos-page/sede-pos-page').then((m) => m.SedePosPageComponent),
+    canDeactivate: [dirtyFormGuard],
     canActivate: [roleGuard],
-    data: { access: { roles: ADMIN } },
+    data: { access: { roles: ADMIN }, catalogView: 'list' },
   },
   { path: 'catalogo/nuevo/almacen', redirectTo: 'bodega/nuevo' },
   { path: 'catalogo/:id/editar', redirectTo: 'bodega/:id/editar' },

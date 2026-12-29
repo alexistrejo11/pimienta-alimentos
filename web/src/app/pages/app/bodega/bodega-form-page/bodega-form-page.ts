@@ -41,7 +41,7 @@ export class BodegaFormPageComponent implements OnInit {
   readonly loadingExisting = signal(false);
   readonly apiError = signal<ParsedApiError | null>(null);
   readonly itemId = signal<number | null>(null);
-  /** Set when the item backs a product; its name is edited from Productos maestros. */
+  /** Set when the item backs a product; its name is edited from Productos. */
   readonly linkedProductId = signal<number | null>(null);
   readonly isAdmin = this.session.isAdmin;
 

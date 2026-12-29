@@ -1,0 +1,128 @@
+<form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" aria-label="Crear nuevo producto">
+
+  <app-api-form-error [error]="error()" />
+  @if (uncertain()) {
+    <div class="ui-alert-warning flex flex-col gap-2 p-3 text-sm" role="alert">
+      <p class="font-semibold">No sabemos si el producto se creó.</p>
+      <p>Revisa el catálogo antes de volver a enviarlo para no duplicarlo.</p>
+      <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm w-fit" (click)="acknowledgeUncertain()">Ya revisé, permitir enviar de nuevo</button>
+    </div>
+  }
+  @if (owner(); as row) {
+    <p class="text-sm text-on-surface-variant">
+      El código ya pertenece a <span class="font-medium text-on-surface">{{ row.name }}</span> ({{ itemStatusLabel(row.status) }}).
+      <button type="button" class="font-semibold text-primary" (click)="openProduct.emit(row.id)">Abrir su ficha</button>
+    </p>
+  }
+
+  <div class="grid gap-4 xl:grid-cols-2">
+    <section class="ui-panel grid content-start gap-3 p-5 sm:grid-cols-2">
+      <header class="sm:col-span-2">
+        <p class="ui-eyebrow">Todas las sedes</p>
+        <h3 class="font-headline text-lg font-bold">Producto maestro</h3>
+        <p class="mt-1 text-sm text-on-surface-variant">El SKU se asigna automáticamente al guardar.</p>
+      </header>
+      <label class="ui-field sm:col-span-2">
+        <span class="ui-label">Nombre</span>
+        <input class="ui-input" formControlName="name" maxlength="300" />
+      </label>
+      @if (similar().length) {
+        <div class="ui-alert-warning p-3 text-sm sm:col-span-2" role="status">
+          <p class="font-semibold">Este nombre se parece mucho a productos existentes.</p>
+          <ul class="mt-1 space-y-1">
+            @for (row of similar(); track row.id) {
+              <li>
+                {{ row.name }} <span class="font-mono text-xs">{{ row.sku }}</span>
+                <button type="button" class="ml-2 font-semibold underline" (click)="openProduct.emit(row.id)">Abrir ficha</button>
+              </li>
+            }
+          </ul>
+          <p class="mt-1 text-xs">Puedes continuar si de verdad es un producto distinto.</p>
+        </div>
+      }
+      <label class="ui-field">
+        <span class="ui-label">Código de barras (opcional)</span>
+        <input class="ui-input font-mono" formControlName="barcode" maxlength="64" />
+      </label>
+      <label class="ui-field">
+        <span class="ui-label">Unidad</span>
+        <select class="ui-input" formControlName="unit">
+          @for (u of units; track u) {
+            <option [value]="u">{{ itemUnitLabel(u) }}</option>
+          }
+        </select>
+      </label>
+      @if (barcodeOwner(); as row) {
+        <p class="ui-alert-warning p-3 text-sm sm:col-span-2" role="status">
+          Ese código ya lo usa {{ row.name }}.
+          <button type="button" class="font-semibold underline" (click)="openProduct.emit(row.id)">Abrir su ficha</button>
+        </p>
+      }
+      <label class="ui-field sm:col-span-2">
+        <span class="ui-label">Descripción</span>
+        <textarea class="ui-input" rows="2" formControlName="description" maxlength="4000"></textarea>
+      </label>
+      @if (masterOnly()) {
+        <label class="flex items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" class="size-4 accent-primary" formControlName="trackStock" />
+          Controlar existencias
+        </label>
+      }
+    </section>
+
+    <section class="ui-panel flex flex-col gap-3 p-5">
+      <header>
+        <p class="ui-eyebrow">Solo esta sede</p>
+        <h3 class="font-headline text-lg font-bold">En {{ headquarterName() || 'esta sede' }}</h3>
+      </header>
+      @if (canCreateMasterOnly()) {
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" class="size-4 accent-primary" [checked]="masterOnly()" (change)="masterOnly.set($any($event.target).checked)" />
+          Crear solo el producto maestro, sin ponerlo en esta sede
+        </label>
+      }
+      @if (masterOnly()) {
+        <p class="text-sm text-on-surface-variant">Después podrás incorporarlo desde su ficha.</p>
+      } @else if (!choices().length) {
+        <p class="text-sm text-on-surface-variant">Crea una categoría de venta en esta sede antes de poner el producto aquí.</p>
+      } @else {
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="ui-field">
+            <span class="ui-label">Precio de venta</span>
+            <input type="number" step="0.01" min="0" class="ui-input" formControlName="salePrice" />
+          </label>
+          <label class="ui-field">
+            <span class="ui-label">Categoría de venta</span>
+            <select class="ui-input" formControlName="categoryId">
+              @for (category of choices(); track category.id) {
+                <option [ngValue]="category.id">{{ category.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="ui-field">
+            <span class="ui-label">Política de stock</span>
+            <select class="ui-input" formControlName="stockPolicy">
+              @for (policy of stockPolicies; track policy) {
+                <option [value]="policy">{{ stockPolicyLabel(policy) }}</option>
+              }
+            </select>
+          </label>
+          <label class="flex items-center gap-2 text-sm sm:pt-6">
+            <input type="checkbox" class="size-4 accent-primary" formControlName="available" />
+            Disponible en POS
+          </label>
+          @if (form.controls.stockPolicy.value === 'CONTROLLED') {
+            <p class="text-xs text-on-surface-variant sm:col-span-2">Con stock controlado, el producto maestro también activa el seguimiento de existencias.</p>
+          }
+        </div>
+      }
+    </section>
+  </div>
+
+  @if (hint()) {
+    <p class="ui-text-danger text-sm" role="alert">{{ hint() }}</p>
+  }
+  <button type="submit" class="ui-btn ui-btn-primary w-fit" [disabled]="saving() || uncertain() || (!masterOnly() && !choices().length)">
+    {{ saving() ? 'Guardando…' : masterOnly() ? 'Crear producto maestro' : 'Crear y poner en esta sede' }}
+  </button>
+</form>

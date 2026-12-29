@@ -85,7 +85,6 @@ internal fun Sale(
     }
     // Re-read after leaving the manager panel, where Configuración can change it.
     LaunchedEffect(holder, managerId) { holder.refreshDisplaySettings() }
-    LaunchedEffect(holder, products) { holder.loadCategories(products) }
 
     // Drops products that have their own barcode so the grid keeps tap-only items.
     val visibleProductsForCategories = remember(products, hideBarcodedProducts, search) {
@@ -131,6 +130,7 @@ internal fun Sale(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
         val landscape = maxWidth > maxHeight
+        val saleLayout = saleLayoutFor(maxWidth, maxHeight)
         // The authorized Manager panel or the devices screen replaces the sale workspace.
         if (manager != null) {
             ManagerPanel(
@@ -154,221 +154,209 @@ internal fun Sale(
                 onReturn = { devicesOpen = false },
                 returnLabel = "Volver a caja",
             )
-        } else Column(Modifier.fillMaxSize()) {
-            StatusBar(
-                cashier = cashier,
-                pending = ui.pendingEvents,
-                syncLabel = if (policy?.stockless == true) salesOnlySyncLabel(ui.pendingEvents) else inventorySyncLabel(syncState, ui.pendingEvents),
-                landscape = landscape,
-                openManager = { managerAccessRequested = true },
-                openDevices = { devicesOpen = true },
-                openWithdrawal = { withdrawalRequested = true },
-                withdrawalEnabled = !checkout && !busy,
-                printerLabel = printerLabel,
-                printerAlert = printerAlert,
-                scannerLabel = "Lector HID",
-                deviceVisibleCode = ui.deviceVisibleCode,
-                onCreateProduct = { holder.requestCreateProduct() },
-                onSyncNow = holder::syncCatalogNow,
-                syncBusy = ui.syncBusy,
-                createProductEnabled = !ui.createProductBusy,
-                reprintBusy = ui.reprintBusy,
-                onReprintLastTicket = holder::reprintLastTicket,
-                onDiscount = { discountRequested = true },
-                discountEnabled = ui.cart.isNotEmpty() && !checkout && !busy,
-                discountLabel = if (discount == null) "Descuento / cortesía" else "Editar descuento",
-                onClearDiscount = if (discount != null && !checkout && !busy) ({ holder.setDiscount(null) }) else null,
-            )
-            SaleCompleted(ui.completedFolio) { folio -> holder.dismissCompleted(folio) }
-            if (discountRequested) {
-                DiscountAuthorization(
-                    users = users,
-                    lines = ui.cart,
-                    current = discount,
-                    verifyPin = ports.pinCheck,
-                    training = ports.training,
-                    onDismiss = { discountRequested = false },
-                    onAuthorized = { holder.setDiscount(it); discountRequested = false },
+        } else SaleLayoutScope(saleLayout) {
+            Column(Modifier.fillMaxSize()) {
+                StatusBar(
+                    cashier = cashier,
+                    pending = ui.pendingEvents,
+                    syncLabel = if (policy?.stockless == true) salesOnlySyncLabel(ui.pendingEvents) else inventorySyncLabel(syncState, ui.pendingEvents),
+                    landscape = landscape,
+                    openManager = { managerAccessRequested = true },
+                    openDevices = { devicesOpen = true },
+                    openWithdrawal = { withdrawalRequested = true },
+                    withdrawalEnabled = !checkout && !busy,
+                    printerLabel = printerLabel,
+                    printerAlert = printerAlert,
+                    scannerLabel = "Lector HID",
+                    deviceVisibleCode = ui.deviceVisibleCode,
+                    onSyncNow = holder::syncCatalogNow,
+                    syncBusy = ui.syncBusy,
+                    reprintBusy = ui.reprintBusy,
+                    onReprintLastTicket = holder::reprintLastTicket,
+                    onDiscount = { discountRequested = true },
+                    discountEnabled = ui.cart.isNotEmpty() && !checkout && !busy,
+                    discountLabel = if (discount == null) "Descuento / cortesía" else "Editar descuento",
+                    onClearDiscount = if (discount != null && !checkout && !busy) ({ holder.setDiscount(null) }) else null,
                 )
-            }
-            if (withdrawalRequested) {
-                CashWithdrawalAuthorization(
-                    users = users,
-                    training = ports.training,
-                    record = holder::recordWithdrawal,
-                    onDismiss = { withdrawalRequested = false },
-                    onRecorded = { withdrawalRequested = false },
-                )
-            }
-            ui.pendingCatalogBarcode?.let { barcode ->
-                PendingCatalogDialog(
-                    barcode = barcode,
-                    openAmountAvailable = openAmountAllowed,
-                    onDismiss = holder::dismissPendingCatalog,
-                    onConfirm = { holder.addPendingCatalogLine(barcode, it) },
-                    onSaveToCatalog = { holder.requestCreateProduct(lockedBarcode = barcode) },
-                    onOpenAmount = holder::openOpenAmount,
-                )
-            }
-            if (ui.createProductRequested) {
-                CreatePosProductDialog(
-                    categories = ui.saleCategories,
-                    lockedBarcode = ui.createProductLockedBarcode,
-                    sandbox = ui.training,
-                    busy = ui.createProductBusy,
-                    error = ui.createProductError,
-                    onDismiss = holder::dismissCreateProduct,
-                    onSubmit = holder::createProduct,
-                )
-            }
-            if (ui.openAmountRequested) {
-                OpenAmountDialog(
-                    categories = openAmountCategories,
-                    onDismiss = holder::dismissOpenAmount,
-                    onConfirm = { category, centavos, concept ->
-                        holder.addOpenAmountLine(category, centavos, concept)
-                    },
-                    initialCategory = ui.selectedOpenCategory
-                )
-            }
+                SaleCompleted(ui.completedFolio) { folio -> holder.dismissCompleted(folio) }
+                if (discountRequested) {
+                    DiscountAuthorization(
+                        users = users,
+                        lines = ui.cart,
+                        current = discount,
+                        verifyPin = ports.pinCheck,
+                        training = ports.training,
+                        onDismiss = { discountRequested = false },
+                        onAuthorized = { holder.setDiscount(it); discountRequested = false },
+                    )
+                }
+                if (withdrawalRequested) {
+                    CashWithdrawalAuthorization(
+                        users = users,
+                        training = ports.training,
+                        record = holder::recordWithdrawal,
+                        onDismiss = { withdrawalRequested = false },
+                        onRecorded = { withdrawalRequested = false },
+                    )
+                }
+                ui.pendingCatalogBarcode?.let { barcode ->
+                    PendingCatalogDialog(
+                        barcode = barcode,
+                        openAmountAvailable = openAmountAllowed,
+                        onDismiss = holder::dismissPendingCatalog,
+                        onConfirm = { holder.addPendingCatalogLine(barcode, it) },
+                        onOpenAmount = holder::openOpenAmount,
+                    )
+                }
+                if (ui.openAmountRequested) {
+                    OpenAmountDialog(
+                        categories = openAmountCategories,
+                        onDismiss = holder::dismissOpenAmount,
+                        onConfirm = { category, centavos, concept ->
+                            holder.addOpenAmountLine(category, centavos, concept)
+                        },
+                        initialCategory = ui.selectedOpenCategory
+                    )
+                }
 
-            ui.highSaleWarningNet?.let { net ->
-                AmountWarningDialog(
-                    title = "Total inusualmente alto",
-                    amountCentavos = net,
-                    reviewLabel = "Revisar venta",
-                    onReview = holder::reviewHighSale,
-                    onContinue = holder::acceptHighSale,
-                )
-            }
+                ui.highSaleWarningNet?.let { net ->
+                    AmountWarningDialog(
+                        title = "Total inusualmente alto",
+                        amountCentavos = net,
+                        reviewLabel = "Revisar venta",
+                        onReview = holder::reviewHighSale,
+                        onContinue = holder::acceptHighSale,
+                    )
+                }
 
-            ui.unusualChangeTendered?.let { tendered ->
-                AmountWarningDialog(
-                    title = "Cambio inusualmente alto",
-                    amountCentavos = SaleCalculator.changeCentavos(tendered, ui.chargeCentavos),
-                    reviewLabel = "Corregir",
-                    onReview = holder::reviewUnusualChange,
-                    onContinue = holder::acceptUnusualChange,
-                )
-            }
+                ui.unusualChangeTendered?.let { tendered ->
+                    AmountWarningDialog(
+                        title = "Cambio inusualmente alto",
+                        amountCentavos = SaleCalculator.changeCentavos(tendered, ui.chargeCentavos),
+                        reviewLabel = "Corregir",
+                        onReview = holder::reviewUnusualChange,
+                        onContinue = holder::acceptUnusualChange,
+                    )
+                }
 
-            if (sectionsRequested) {
-                SectionsDialog(
-                    categories = categories,
-                    selected = category,
-                    onDismiss = { sectionsRequested = false },
-                    onSelect = { category = it }
-                )
-            }
+                if (sectionsRequested) {
+                    SectionsDialog(
+                        categories = categories,
+                        selected = category,
+                        onDismiss = { sectionsRequested = false },
+                        onSelect = { category = it }
+                    )
+                }
 
-            if (landscape) {
-                val isCatalogVisible = catalogSplitWeight > 0.05f
-                val cartWeight = (1f - catalogSplitWeight).coerceAtLeast(0.2f)
+                if (landscape) {
+                    val isCatalogVisible = catalogSplitWeight > 0.05f
+                    val cartWeight = (1f - catalogSplitWeight).coerceAtLeast(0.2f)
 
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                    val totalWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                        val totalWidthPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
 
-                    Row(Modifier.fillMaxSize()) {
-                        if (isCatalogVisible) {
-                            CatalogPanel(
-                                modifier = Modifier.weight(catalogSplitWeight).fillMaxHeight(),
-                                categories = categories,
-                                selectedCategory = category,
-                                onCategory = { category = it },
-                                search = search,
-                                onSearch = { search = it },
-                                products = filtered,
-                                onProduct = holder::add,
-                                openAmountEnabled = openAmountAllowed,
-                                onOpenAmount = holder::openOpenAmount,
-                                openAmountCategories = openAmountCategories,
-                                onOpenAmountCategory = holder::openOpenAmountCategory,
-                                onOpenSections = { sectionsRequested = true },
-                                hideBarcoded = hideBarcodedProducts,
-                                onToggleHideBarcoded = { hideBarcodedProducts = !hideBarcodedProducts },
-                                uppercaseNames = ui.uppercaseNames,
-                                showSku = ui.showSku,
-                            )
-
-                            CatalogSplitDivider(
-                                onDragDelta = { deltaX ->
-                                    val newWeight = (catalogSplitWeight + deltaX / totalWidthPx).coerceIn(0f, 0.8f)
-                                    catalogSplitWeight = if (newWeight < 0.15f) 0f else newWeight
-                                },
-                                onCollapse = { catalogSplitWeight = 0f },
-                            )
-                        }
-
-                        Box(Modifier.weight(if (isCatalogVisible) cartWeight else 1f).fillMaxHeight()) {
-                            if (checkout) {
-                                Checkout(
-                                    modifier = Modifier.fillMaxSize().padding(12.dp),
-                                    total = ui.chargeCentavos,
-                                    courtesy = ui.courtesySale,
-                                    busy = busy,
-                                    method = ui.paymentMethod,
-                                    onMethodChanged = holder::setPaymentMethod,
-                                    tendered = ui.tendered,
-                                    onTenderedChanged = holder::setTendered,
-                                    back = holder::leaveCheckout,
-                                    confirm = holder::requestConfirm,
+                        Row(Modifier.fillMaxSize()) {
+                            if (isCatalogVisible) {
+                                CatalogPanel(
+                                    modifier = Modifier.weight(catalogSplitWeight).fillMaxHeight(),
+                                    categories = categories,
+                                    selectedCategory = category,
+                                    onCategory = { category = it },
+                                    search = search,
+                                    onSearch = { search = it },
+                                    products = filtered,
+                                    onProduct = holder::add,
+                                    openAmountEnabled = openAmountAllowed,
+                                    onOpenAmount = holder::openOpenAmount,
+                                    openAmountCategories = openAmountCategories,
+                                    onOpenAmountCategory = holder::openOpenAmountCategory,
+                                    onOpenSections = { sectionsRequested = true },
+                                    hideBarcoded = hideBarcodedProducts,
+                                    onToggleHideBarcoded = { hideBarcodedProducts = !hideBarcodedProducts },
+                                    uppercaseNames = ui.uppercaseNames,
+                                    showSku = ui.showSku,
                                 )
-                            } else {
-                                CartPanel(
-                                    modifier = Modifier.fillMaxSize(),
-                                    cart = ui.cart,
-                                    discount = discount,
-                                    onChange = holder::updateCart,
-                                    onShowCatalog = if (!isCatalogVisible) { { catalogSplitWeight = 0.6f } } else null,
-                                    checkout = holder::requestCheckout,
+
+                                CatalogSplitDivider(
+                                    onDragDelta = { deltaX ->
+                                        val newWeight = (catalogSplitWeight + deltaX / totalWidthPx).coerceIn(0f, 0.8f)
+                                        catalogSplitWeight = if (newWeight < 0.15f) 0f else newWeight
+                                    },
+                                    onCollapse = { catalogSplitWeight = 0f },
                                 )
+                            }
+
+                            Box(Modifier.weight(if (isCatalogVisible) cartWeight else 1f).fillMaxHeight()) {
+                                if (checkout) {
+                                    Checkout(
+                                        modifier = Modifier.fillMaxSize().padding(12.dp),
+                                        total = ui.chargeCentavos,
+                                        courtesy = ui.courtesySale,
+                                        busy = busy,
+                                        method = ui.paymentMethod,
+                                        onMethodChanged = holder::setPaymentMethod,
+                                        tendered = ui.tendered,
+                                        onTenderedChanged = holder::setTendered,
+                                        back = holder::leaveCheckout,
+                                        confirm = holder::requestConfirm,
+                                    )
+                                } else {
+                                    CartPanel(
+                                        modifier = Modifier.fillMaxSize(),
+                                        cart = ui.cart,
+                                        discount = discount,
+                                        onChange = holder::updateCart,
+                                        onShowCatalog = if (!isCatalogVisible) { { catalogSplitWeight = 0.6f } } else null,
+                                        checkout = holder::requestCheckout,
+                                    )
+                                }
                             }
                         }
                     }
-                }
-            } else if (checkout) {
-                Checkout(
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(12.dp),
-                    total = ui.chargeCentavos,
-                    courtesy = ui.courtesySale,
-                    busy = busy,
-                    method = ui.paymentMethod,
-                    onMethodChanged = holder::setPaymentMethod,
-                    tendered = ui.tendered,
-                    onTenderedChanged = holder::setTendered,
-                    back = holder::leaveCheckout,
-                    confirm = holder::requestConfirm,
-                )
-            } else {
-                PortraitTabs(ui.portraitPanel, ui.cart.sumOf { it.quantity }, holder::showPortraitPanel)
-                if (ui.portraitPanel == PortraitPanel.CATALOG) {
-                    CatalogPanel(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        categories = categories,
-                        selectedCategory = category,
-                        onCategory = { category = it },
-                        search = search,
-                        onSearch = { search = it },
-                        products = filtered,
-                        onProduct = holder::add,
-                        openAmountEnabled = openAmountAllowed,
-                        onOpenAmount = holder::openOpenAmount,
-                        openAmountCategories = openAmountCategories,
-                        onOpenAmountCategory = holder::openOpenAmountCategory,
-                        onOpenSections = { sectionsRequested = true },
-                        hideBarcoded = hideBarcodedProducts,
-                        onToggleHideBarcoded = { hideBarcodedProducts = !hideBarcodedProducts },
-                        uppercaseNames = ui.uppercaseNames,
-                        showSku = ui.showSku,
+                } else if (checkout) {
+                    Checkout(
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(12.dp),
+                        total = ui.chargeCentavos,
+                        courtesy = ui.courtesySale,
+                        busy = busy,
+                        method = ui.paymentMethod,
+                        onMethodChanged = holder::setPaymentMethod,
+                        tendered = ui.tendered,
+                        onTenderedChanged = holder::setTendered,
+                        back = holder::leaveCheckout,
+                        confirm = holder::requestConfirm,
                     )
                 } else {
-                    CartPanel(
-                        Modifier.weight(1f).fillMaxWidth(),
-                        ui.cart,
-                        discount,
-                        holder::updateCart,
-                        checkout = holder::requestCheckout,
-                    )
+                    PortraitTabs(ui.portraitPanel, ui.cart.sumOf { it.quantity }, holder::showPortraitPanel)
+                    if (ui.portraitPanel == PortraitPanel.CATALOG) {
+                        CatalogPanel(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            categories = categories,
+                            selectedCategory = category,
+                            onCategory = { category = it },
+                            search = search,
+                            onSearch = { search = it },
+                            products = filtered,
+                            onProduct = holder::add,
+                            openAmountEnabled = openAmountAllowed,
+                            onOpenAmount = holder::openOpenAmount,
+                            openAmountCategories = openAmountCategories,
+                            onOpenAmountCategory = holder::openOpenAmountCategory,
+                            onOpenSections = { sectionsRequested = true },
+                            hideBarcoded = hideBarcodedProducts,
+                            onToggleHideBarcoded = { hideBarcodedProducts = !hideBarcodedProducts },
+                            uppercaseNames = ui.uppercaseNames,
+                            showSku = ui.showSku,
+                        )
+                    } else {
+                        CartPanel(
+                            Modifier.weight(1f).fillMaxWidth(),
+                            ui.cart,
+                            discount,
+                            holder::updateCart,
+                            checkout = holder::requestCheckout,
+                        )
+                    }
                 }
             }
         }

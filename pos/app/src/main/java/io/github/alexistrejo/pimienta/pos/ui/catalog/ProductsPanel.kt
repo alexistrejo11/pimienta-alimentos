@@ -46,7 +46,7 @@ internal fun ProductsPanel(products: List<Product>, holder: ManagerHolder, modif
     var editingProductId by rememberSaveable { mutableStateOf<String?>(null) }
     val ui by holder.state.collectAsState()
 
-    // Observes live catalog changes from Room so updates and creations reflect instantly without reloading the screen.
+    // Observes live catalog changes from Room so updates and syncs reflect instantly without reloading the screen.
     val liveProducts by remember(holder, products) {
         holder.products
     }.collectAsState(initial = products)
@@ -65,11 +65,8 @@ internal fun ProductsPanel(products: List<Product>, holder: ManagerHolder, modif
     }
 
     val editing = remember(editingProductId, liveProducts) { liveProducts.firstOrNull { it.id == editingProductId } }
-    var creatingProduct by rememberSaveable { mutableStateOf(false) }
     var busy by rememberSaveable { mutableStateOf(false) }
-    var createBusy by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
-    var createError by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val sandbox = ui.training
     val syncBusy = ui.productSyncBusy
@@ -107,15 +104,6 @@ internal fun ProductsPanel(products: List<Product>, holder: ManagerHolder, modif
                         label = if (syncBusy) "Sincronizando…" else "Sincronizar",
                         click = holder::syncProducts,
                         enabled = !syncBusy,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                    PosButton(
-                        label = "Agregar producto",
-                        click = {
-                            createError = null
-                            creatingProduct = true
-                        },
-                        primary = true,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
@@ -162,33 +150,6 @@ internal fun ProductsPanel(products: List<Product>, holder: ManagerHolder, modif
             }
         }
     }
-    if (creatingProduct) {
-        val createCategories = remember(liveProducts) {
-            val distinct = sortedCategoryNames(liveProducts.map { it.saleCategory })
-            if (distinct.isEmpty()) listOf("General") else distinct
-        }
-        CreatePosProductDialog(
-            categories = createCategories,
-            sandbox = sandbox,
-            busy = createBusy,
-            error = createError,
-            onDismiss = {
-                if (!createBusy) {
-                    creatingProduct = false
-                    createError = null
-                }
-            },
-            onSubmit = { name, cat, cents, barcode, controlled ->
-                createBusy = true
-                createError = null
-                scope.launch {
-                    val failure = holder.createProduct(name, cat, cents, barcode, controlled)
-                    createBusy = false
-                    if (failure == null) creatingProduct = false else createError = failure
-                }
-            },
-        )
-    }
     editing?.let { product ->
         // Include the stored name when it is missing from the other products' categories.
         val editCategories = remember(liveProducts, product.saleCategory) {
@@ -204,18 +165,18 @@ internal fun ProductsPanel(products: List<Product>, holder: ManagerHolder, modif
             productName = product.name,
             categories = editCategories,
             category = product.saleCategory,
-            initialBarcode = product.barcode?.trim().orEmpty(),
+            barcode = product.barcode?.trim().orEmpty(),
             initialPriceCentavos = Money.fromCatalog(product.price),
             initialControlled = product.stockPolicy == "CONTROLLED",
             sandbox = sandbox,
             busy = busy,
             error = error,
             onDismiss = { if (!busy) editingProductId = null },
-            onSubmit = { name, category, cents, controlled, barcode ->
+            onSubmit = { category, cents, controlled ->
                 busy = true
                 error = null
                 scope.launch {
-                    val failure = holder.updateProduct(product, name, category, cents, controlled, barcode)
+                    val failure = holder.updateProduct(product, category, cents, controlled)
                     busy = false
                     if (failure == null) editingProductId = null else error = failure
                 }

@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable, catchError, expand, map, of, reduce, throwError } from 'rxjs';
 
 import { API_BASE_URL } from '../config/api.config';
+import { parseApiError } from '../http/parse-api-error';
 import type {
   HeadquarterPosCatalogItemRequest,
   HeadquarterPosCatalogItemResponse,
@@ -14,6 +15,17 @@ import type {
   PosCatalogCandidateResponse,
 } from '../model/pos/pos.dto';
 import type { PagedResponse } from '../model/common/pagination';
+
+export interface PosCatalogFilters {
+  search?: string;
+  saleCategory?: string;
+  available?: boolean;
+  stockPolicy?: string;
+  hasBarcode?: boolean;
+}
+
+/** Error code the API returns when a product has no live offer in the sede. */
+export const OFFER_NOT_FOUND = 'HEADQUARTER_ITEM_NOT_FOUND';
 
 /** POS por sede: /api/v1/headquarters/{id}/pos-settings y pos-catalog */
 @Injectable({ providedIn: 'root' })
@@ -29,13 +41,7 @@ export class PosCatalogService {
     return this.http.put<PosSettingsResponse>(`${this.hqBase}/${headquarterId}/pos-settings`, body);
   }
 
-  listCatalog(headquarterId: number, page = 0, size = 20, filters: {
-    search?: string;
-    saleCategory?: string;
-    available?: boolean;
-    stockPolicy?: string;
-    hasBarcode?: boolean;
-  } = {}): Observable<PagedResponse<HeadquarterPosCatalogItemResponse>> {
+  listCatalog(headquarterId: number, page = 0, size = 20, filters: PosCatalogFilters = {}): Observable<PagedResponse<HeadquarterPosCatalogItemResponse>> {
     let params = new HttpParams().set('page', page).set('size', size);
     if (filters.search?.trim()) params = params.set('search', filters.search.trim());
     if (filters.saleCategory) params = params.set('saleCategory', filters.saleCategory);
@@ -52,9 +58,45 @@ export class PosCatalogService {
     return this.http.get<PosCatalogCandidateResponse[]>(`${this.hqBase}/${headquarterId}/pos-catalog/candidates`);
   }
 
-  getCatalogItem(headquarterId: number, itemId: number): Observable<HeadquarterPosCatalogItemResponse> {
+  getCatalogItem(
+    headquarterId: number,
+    itemId: number,
+    includeRetired = false,
+  ): Observable<HeadquarterPosCatalogItemResponse> {
+    const params = includeRetired ? new HttpParams().set('includeRetired', true) : undefined;
     return this.http.get<HeadquarterPosCatalogItemResponse>(
       `${this.hqBase}/${headquarterId}/pos-catalog/${itemId}`,
+      params ? { params } : {},
+    );
+  }
+
+  /** Latest retired offers of products that are not currently offered in the sede. */
+  listRetiredCatalog(headquarterId: number): Observable<HeadquarterPosCatalogItemResponse[]> {
+    return this.http.get<HeadquarterPosCatalogItemResponse[]>(
+      `${this.hqBase}/${headquarterId}/pos-catalog/retired`,
+    );
+  }
+
+  /** Every live offer of the sede, walking all pages. */
+  listAllCatalog(headquarterId: number, filters: PosCatalogFilters = {}): Observable<HeadquarterPosCatalogItemResponse[]> {
+    const size = 100;
+    return this.listCatalog(headquarterId, 0, size, filters).pipe(
+      expand((page) =>
+        page.metadata.hasNext ? this.listCatalog(headquarterId, page.metadata.pageNumber + 1, size, filters) : EMPTY,
+      ),
+      reduce((acc, page) => acc.concat(page.items), [] as HeadquarterPosCatalogItemResponse[]),
+    );
+  }
+
+  /** Live or latest retired offer of a product in a sede, or null only when neither exists. */
+  findCatalogItem(headquarterId: number, productId: number): Observable<HeadquarterPosCatalogItemResponse | null> {
+    return this.getCatalogItem(headquarterId, productId, true).pipe(
+      map((row): HeadquarterPosCatalogItemResponse | null => row),
+      catchError((err: unknown) => {
+        const parsed = parseApiError(err);
+        if (parsed.httpStatus === 404 && parsed.errorCode === OFFER_NOT_FOUND) return of(null);
+        return throwError(() => err);
+      }),
     );
   }
 

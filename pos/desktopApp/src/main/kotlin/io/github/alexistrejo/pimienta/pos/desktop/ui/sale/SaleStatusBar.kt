@@ -62,10 +62,8 @@ internal fun StatusBar(
     printerAlert: Boolean,
     scannerLabel: String,
     deviceVisibleCode: String? = null,
-    onCreateProduct: () -> Unit = {},
     onSyncNow: () -> Unit = {},
     syncBusy: Boolean = false,
-    createProductEnabled: Boolean = true,
     onReprintLastTicket: () -> Unit = {},
     reprintBusy: Boolean = false,
     onDiscount: () -> Unit = {},
@@ -74,21 +72,22 @@ internal fun StatusBar(
     onClearDiscount: (() -> Unit)? = null,
 ) {
     var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    val headerBtnPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+    val layout = LocalSaleLayout.current
+    val headerBtnPadding = if (layout.roomy) PaddingValues(horizontal = 14.dp, vertical = 8.dp) else PaddingValues(horizontal = 10.dp, vertical = 4.dp)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable { expanded = !expanded }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = layout.barPaddingH, vertical = layout.barPaddingV),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(layout.barGap),
         ) {
-            PosLogoImage(Modifier.size(24.dp))
+            PosLogoImage(Modifier.size(layout.logoSize))
             Text(
                 if (landscape) "Punto de Venta" else "POS",
                 style = MaterialTheme.typography.titleSmall,
@@ -96,7 +95,7 @@ internal fun StatusBar(
             )
             Row(
                 modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(layout.barGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StatusChip(if (landscape) "Turno: $cashier" else cashier)
@@ -119,15 +118,14 @@ internal fun StatusBar(
         ) {
             Column(
                 modifier = Modifier.padding(top = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(layout.barGap),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(layout.barGap),
                 ) {
                     // Keep this row alphabetical by the idle label so cashiers can scan it.
-                    PosButton("Agregar producto", onCreateProduct, enabled = createProductEnabled, contentPadding = headerBtnPadding)
                     PosButton(discountLabel, onDiscount, enabled = discountEnabled, contentPadding = headerBtnPadding)
                     PosButton("Dispositivos", openDevices, contentPadding = headerBtnPadding)
                     PosButton("Panel Manager", openManager, contentPadding = headerBtnPadding)
@@ -140,7 +138,7 @@ internal fun StatusBar(
                 }
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(layout.barGap),
                 ) {
                     StatusChip(syncLabel, alert = syncLabel.contains("desactualizado", ignoreCase = true))
                     StatusChip(deviceVisibleCode?.takeIf { it.isNotBlank() } ?: "Sin código")

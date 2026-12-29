@@ -7,7 +7,6 @@ import io.github.alexistrejo.pimienta.pos.domain.usecase.ApproveShiftClose
 import io.github.alexistrejo.pimienta.pos.domain.usecase.AuthenticateUser
 import io.github.alexistrejo.pimienta.pos.domain.usecase.CancelCashSale
 import io.github.alexistrejo.pimienta.pos.domain.usecase.ConfirmSale
-import io.github.alexistrejo.pimienta.pos.domain.usecase.CreateTrainingProduct
 import io.github.alexistrejo.pimienta.pos.domain.usecase.OpenShift
 import io.github.alexistrejo.pimienta.pos.domain.usecase.PosLocalStore
 import io.github.alexistrejo.pimienta.pos.domain.usecase.PosQueries
@@ -44,7 +43,6 @@ class PosRepository(
     private val rejectCashCountUseCase = RejectCashCount(store)
     private val approveShiftCloseUseCase = ApproveShiftClose(store, authenticateUser)
     private val requestTicketReprint = RequestTicketReprint(store)
-    private val createTrainingProductUseCase = CreateTrainingProduct(store)
     private val updateTrainingProductUseCase = UpdateTrainingProduct(store)
 
     override fun mode() = mode
@@ -88,7 +86,6 @@ class PosRepository(
     fun observePolicy(): Flow<PosPolicy?> = queries.observePolicy()
     fun observeSyncState(): Flow<SyncStatus?> = queries.observeSyncState()
     override fun observePendingEvents(): Flow<Int> = queries.observePendingEvents()
-    override fun saleCategoryNames(): List<String> = queries.saleCategoryNames()
     override fun findProductByCode(code: String): Product? = queries.findProductByCode(code)
     fun activeShift(): Shift? = queries.activeShift()
     fun observeActiveShift(): Flow<Shift?> = queries.observeActiveShift()
@@ -104,22 +101,12 @@ class PosRepository(
     // Writes (section 4.2 use cases).
     override fun authenticate(userId: String, pin: String): Boolean = authenticateUser(userId, pin)
 
-    override fun createTrainingProduct(
-        name: String,
-        salePriceCentavos: Long,
-        saleCategory: String,
-        barcode: String?,
-        controlledStock: Boolean,
-    ): Result<Product> = createTrainingProductUseCase(name, salePriceCentavos, saleCategory, barcode, controlledStock)
-
     override fun updateTrainingProduct(
         product: Product,
-        name: String,
         salePriceCentavos: Long,
         controlledStock: Boolean,
-        barcode: String?,
         saleCategory: String,
-    ): Result<Product> = updateTrainingProductUseCase(product, name, salePriceCentavos, controlledStock, barcode, saleCategory)
+    ): Result<Product> = updateTrainingProductUseCase(product, salePriceCentavos, controlledStock, saleCategory)
 
     override fun openShift(userId: String, openingCashCentavos: Long): Shift? = openShiftUseCase(userId, openingCashCentavos)
 

@@ -54,8 +54,8 @@ dependencies {
 
 // Single source for the installer version, the S3 release key, and the version shown in the UI.
 // Bump desktopVersionCode (required) and adjust desktopVersionName before a Desktop change should ship.
-val desktopVersionName = "1.0.0"
-val desktopVersionCode = 1
+val desktopVersionName = "1.0.1"
+val desktopVersionCode = 2
 
 // Writes build-info.properties (Desktop's BuildConfig.VERSION_NAME / VERSION_CODE).
 val generateBuildInfo by tasks.registering {
@@ -79,6 +79,8 @@ tasks.processResources {
     from("../app/src/main/assets/pos-training-bootstrap.json")
     from("../app/src/main/res/font") { into("fonts") }
     from("../app/src/main/res/drawable/logo.png")
+    // Square Pimienta icon for the window title bar and taskbar.
+    from("packaging/icons/app-icon.png")
     from(generateBuildInfo)
 }
 
@@ -108,6 +110,8 @@ compose.desktop {
 
             linux {
                 packageName = "pimienta-pos-desktop"
+                // Launcher icon in the app menu; without it jpackage ships the Kotlin logo.
+                iconFile.set(project.file("packaging/icons/app-icon.png"))
                 menuGroup = "Office"
                 shortcut = true
                 debMaintainer = "Pimienta Alimentos"
@@ -116,6 +120,8 @@ compose.desktop {
                 debPackageVersion = "$desktopVersionName-$desktopVersionCode"
             }
             windows {
+                // Windows installers and shortcuts need the same icon in .ico format.
+                iconFile.set(project.file("packaging/icons/app-icon.ico"))
                 menuGroup = "Pimienta Alimentos"
                 shortcut = true
                 dirChooser = true

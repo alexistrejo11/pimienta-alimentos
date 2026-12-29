@@ -79,6 +79,8 @@ export interface HeadquarterPosCatalogItemResponse {
   stockPolicy: StockPolicy;
   createdAt: string;
   updatedAt: string;
+  /** Set when the offer was retired; null on a live offer. */
+  deletedAt: string | null;
   version: number;
 }
 

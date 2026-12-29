@@ -63,19 +63,23 @@ class TrainingDatabaseResetTest {
     }
 
     @Test
-    fun trainingProductIsWipedOnReset() {
+    fun trainingOfferEditKeepsIdentityAndIsWipedOnReset() {
         val repository = io.github.alexistrejo.pimienta.pos.domain.PosRepository(
             provider,
             RuntimeMode.SANDBOX,
             PosLocalPreferences(context),
         )
-        val created = repository.createTrainingProduct("Jugo práctica", 1800, "Bebidas", "750111999", false)
-        assertTrue(created.isSuccess)
-        assertTrue(provider.database(RuntimeMode.SANDBOX).productDao().findByCode("750111999") != null)
+        val seeded = repository.products().first()
+        val edited = repository.updateTrainingProduct(seeded, 99_900, false, seeded.saleCategory).getOrThrow()
+        assertEquals("999.00", edited.price)
+        assertEquals(seeded.name, edited.name)
+        assertEquals(seeded.sku, edited.sku)
+        assertEquals(seeded.barcode, edited.barcode)
+        assertEquals(seeded.available, edited.available)
 
         provider.resetTrainingDatabase()
         TrainingBootstrapImporter(context).resetFromTemplate(provider.database(RuntimeMode.SANDBOX))
 
-        assertNull(provider.database(RuntimeMode.SANDBOX).productDao().findByCode("750111999"))
+        assertEquals(seeded.price, provider.database(RuntimeMode.SANDBOX).productDao().findById(seeded.id)!!.price)
     }
 }

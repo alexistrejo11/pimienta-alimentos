@@ -2,7 +2,6 @@ package io.github.alexistrejo.pimienta.pos.desktop.sync
 
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.data.sync.AuthenticatedCallOutcome
-import io.github.alexistrejo.pimienta.pos.data.sync.CreatePosProductRequest
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceApi
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceConfigStore
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceMeResponse
@@ -10,22 +9,18 @@ import io.github.alexistrejo.pimienta.pos.data.sync.DeviceSession
 import io.github.alexistrejo.pimienta.pos.data.sync.DeviceSessionPolicy
 import io.github.alexistrejo.pimienta.pos.data.sync.ProductDto
 import io.github.alexistrejo.pimienta.pos.data.sync.RenameDeviceRequest
-import io.github.alexistrejo.pimienta.pos.data.sync.RenamePosProductRequest
 import io.github.alexistrejo.pimienta.pos.data.sync.UpdatePosProductOfferRequest
-import io.github.alexistrejo.pimienta.pos.data.sync.applyPlannedProductEdit
-import io.github.alexistrejo.pimienta.pos.data.sync.catalogBarcode
-import io.github.alexistrejo.pimienta.pos.data.sync.planProductEdit
+import io.github.alexistrejo.pimienta.pos.data.sync.offerChanged
 import io.github.alexistrejo.pimienta.pos.desktop.data.DesktopDatabaseProvider
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.CatalogCategoryEntity
 import io.github.alexistrejo.pimienta.pos.desktop.data.entity.ProductEntity
 import io.github.alexistrejo.pimienta.pos.desktop.usecase.toDomain
 import io.github.alexistrejo.pimienta.pos.domain.Money
 import io.github.alexistrejo.pimienta.pos.domain.Product
-import kotlinx.coroutines.CancellationException
 
 /**
  * Production-only server calls behind the screens, ported from Mobile ProvisioningRepository:
- * create and edit a catalog product, and rename this device. Same requests, messages and Room writes.
+ * edit an existing catalog offer, and rename this device. Same requests, messages and Room writes.
  */
 internal class DesktopRemoteCalls(
     private val provider: DesktopDatabaseProvider,
@@ -35,82 +30,28 @@ internal class DesktopRemoteCalls(
 ) {
     private val runner get() = provider.transactionRunner(RuntimeMode.PRODUCTION)
 
-    // Creates a POS-sellable product on the server and upserts it locally; never invents a local id.
-    suspend fun createProduct(
-        name: String,
-        salePriceCentavos: Long,
-        saleCategory: String,
-        barcode: String?,
-        createdByOperatorId: Long?,
-        controlledStock: Boolean,
-    ): Result<Product> {
-        val request = CreatePosProductRequest(
-            name = name.trim(),
-            salePriceCentavos = salePriceCentavos,
-            saleCategory = saleCategory.trim(),
-            barcode = barcode?.trim()?.takeIf { it.isNotEmpty() },
-            createdByOperatorId = createdByOperatorId,
-            stockPolicy = if (controlledStock) "CONTROLLED" else "NOT_CONTROLLED",
-        )
-        return callDevice { api -> persistCreatedProduct(api.createProduct(request)).toDomain() }
-    }
-
-    // Updates name and/or the site offer, skipping the side that did not change and saving after each response.
+    // Edits the existing offer of this sede and saves the server response. A missing offer is never recreated.
     suspend fun updateProduct(
         product: Product,
-        name: String,
         salePriceCentavos: Long,
         controlledStock: Boolean,
-        barcode: String?,
         saleCategory: String,
     ): Result<Product> {
-        val plan = planProductEdit(
-            originalName = product.name,
+        val changed = offerChanged(
             originalPriceCentavos = Money.fromCatalog(product.price),
             originalControlled = product.stockPolicy == "CONTROLLED",
-            originalBarcode = product.barcode,
-            sku = product.sku,
-            name = name,
+            originalCategory = product.saleCategory,
             priceCentavos = salePriceCentavos,
             controlled = controlledStock,
-            barcode = barcode,
-            originalCategory = product.saleCategory,
             category = saleCategory,
         )
-        if (!plan.rename && !plan.offer) return Result.success(product)
-        val saved = mutableListOf<ProductDto>()
-        return try {
-            applyPlannedProductEdit(
-                plan = plan,
-                rename = {
-                    callDevice { api ->
-                        api.renameProduct(product.id, RenamePosProductRequest(name.trim(), catalogBarcode(barcode, product.sku)))
-                    }.getOrThrow()
-                },
-                offer = {
-                    callDevice { api ->
-                        api.updateProductOffer(
-                            product.id,
-                            UpdatePosProductOfferRequest(
-                                salePriceCentavos,
-                                if (controlledStock) "CONTROLLED" else "NOT_CONTROLLED",
-                                saleCategory.trim(),
-                            ),
-                        )
-                    }.getOrThrow()
-                },
-                // applyPlannedProductEdit persists synchronously; the suspend Room write happens right after each call.
-                persist = { dto -> saved += dto },
-            )
-            var latest = product
-            saved.forEach { latest = persistCreatedProduct(it).toDomain() }
-            Result.success(latest)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            saved.forEach { persistCreatedProduct(it) }
-            Result.failure(error)
-        }
+        if (!changed) return Result.success(product)
+        val request = UpdatePosProductOfferRequest(
+            salePriceCentavos,
+            if (controlledStock) "CONTROLLED" else "NOT_CONTROLLED",
+            saleCategory.trim(),
+        )
+        return callDevice { api -> persistUpdatedOffer(api.updateProductOffer(product.id, request)).toDomain() }
     }
 
     fun pendingDeviceName(): String? = catalogSync.pendingDeviceName()
@@ -153,7 +94,8 @@ internal class DesktopRemoteCalls(
         }
     }
 
-    private suspend fun persistCreatedProduct(dto: ProductDto): ProductEntity {
+    // Stores the edited offer and its sale category for the current site.
+    private suspend fun persistUpdatedOffer(dto: ProductDto): ProductEntity {
         val product = dto.toProductEntity()
         runner.write {
             catalogDao().upsertProducts(listOf(product))

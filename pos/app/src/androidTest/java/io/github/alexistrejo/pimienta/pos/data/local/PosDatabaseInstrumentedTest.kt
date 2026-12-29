@@ -84,9 +84,9 @@ class PosDatabaseInstrumentedTest {
    Assert.assertTrue(db.operationsDao().movementsBetween(0, Long.MAX_VALUE).isEmpty())
   }
 
-  // Verifies a Device API create response upserts into Room like persistCreatedProduct.
-  @Test fun createdProductDtoUpsertsIntoCatalog() {
-   val product = ProductDto(
+  // Verifies a Device API offer response replaces the stored row like persistUpdatedOffer.
+  @Test fun offerUpdateDtoReplacesStoredCatalogRow() {
+   val original = ProductDto(
     id = "9",
     sku = "INT-1",
     barcode = null,
@@ -99,14 +99,19 @@ class PosDatabaseInstrumentedTest {
     stockQuantity = 0,
     stockMinQuantity = 0,
     stockPolicy = "NOT_CONTROLLED",
-   ).toProductEntity()
+   )
+   db.productDao().insertAll(listOf(original.toProductEntity()))
+   val product = original.copy(priceCentavos = 1800, saleCategory = "Snacks", stockPolicy = "CONTROLLED").toProductEntity()
    db.runInTransaction {
     db.productDao().insertAll(listOf(product))
     db.syncProjectionDao().insertCategories(listOf(CatalogCategoryEntity("1", product.saleCategory)))
    }
-   Assert.assertEquals("Agua", db.productDao().getAll().single().name)
-   Assert.assertEquals("15.00", db.productDao().getAll().single().price)
-   Assert.assertEquals(listOf("Bebidas"), db.syncProjectionDao().activeCategories("1").map { it.name })
+   val stored = db.productDao().getAll().single()
+   Assert.assertEquals("Agua", stored.name)
+   Assert.assertEquals("18.00", stored.price)
+   Assert.assertEquals("Snacks", stored.saleCategory)
+   Assert.assertEquals("CONTROLLED", stored.stockPolicy)
+   Assert.assertEquals(listOf("Snacks"), db.syncProjectionDao().activeCategories("1").map { it.name })
   }
 
   // Verifies that catalog changes emit immediately to the Compose-facing Room flow.

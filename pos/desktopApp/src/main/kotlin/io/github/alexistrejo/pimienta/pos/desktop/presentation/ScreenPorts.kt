@@ -46,15 +46,7 @@ interface SaleOperations : PinOperations {
     fun observePendingEvents(): Flow<Int>
     suspend fun pendingEvents(): Int
     suspend fun device(): DeviceInfo?
-    suspend fun saleCategoryNames(): List<String>
     suspend fun findProductByCode(code: String): Product?
-    suspend fun createTrainingProduct(
-        name: String,
-        salePriceCentavos: Long,
-        saleCategory: String,
-        barcode: String?,
-        controlledStock: Boolean,
-    ): Result<Product>
     suspend fun confirmSale(
         shift: Shift,
         lines: List<CartLine>,
@@ -97,19 +89,10 @@ interface ManagerOperations : PinOperations {
     suspend fun cancelCashSale(sale: Sale, authorizer: LocalUser, reason: String): Boolean
     suspend fun withdrawalDetails(shiftId: String): List<WithdrawalDetail>
     fun observeProducts(): Flow<List<Product>>
-    suspend fun createTrainingProduct(
-        name: String,
-        salePriceCentavos: Long,
-        saleCategory: String,
-        barcode: String?,
-        controlledStock: Boolean,
-    ): Result<Product>
     suspend fun updateTrainingProduct(
         product: Product,
-        name: String,
         salePriceCentavos: Long,
         controlledStock: Boolean,
-        barcode: String?,
         saleCategory: String,
     ): Result<Product>
 }
@@ -147,23 +130,13 @@ interface SetupOperations {
     suspend fun renameLocalDevice(name: String): Boolean = false
 }
 
-// Server calls that only exist in production: foreground sync, catalog writes, and device rename.
+// Server calls that only exist in production: foreground sync, offer edits, and device rename.
 internal interface RemoteOperations {
     suspend fun syncNow(): String
-    suspend fun createProduct(
-        name: String,
-        salePriceCentavos: Long,
-        saleCategory: String,
-        barcode: String?,
-        createdByOperatorId: Long?,
-        controlledStock: Boolean,
-    ): Result<Product>
     suspend fun updateProduct(
         product: Product,
-        name: String,
         salePriceCentavos: Long,
         controlledStock: Boolean,
-        barcode: String?,
         saleCategory: String,
     ): Result<Product>
     fun pendingDeviceName(): String?

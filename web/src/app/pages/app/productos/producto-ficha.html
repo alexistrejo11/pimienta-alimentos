@@ -1,0 +1,200 @@
+<div class="flex flex-col gap-4">
+  @if (productLoading()) {
+    <p class="text-sm text-on-surface-variant">Cargando producto…</p>
+  } @else if (productError(); as err) {
+    <app-api-form-error [error]="err" />
+    <button type="button" class="ui-btn ui-btn-secondary w-fit" (click)="retry()">Reintentar</button>
+  } @else if (product(); as p) {
+    <div class="flex flex-wrap items-center gap-3">
+      <h2 class="font-headline text-xl font-extrabold text-on-surface">{{ p.name }}</h2>
+      <span class="font-mono text-sm text-on-surface-variant">{{ p.sku }}</span>
+      @if (offerState() === 'ready') {
+        <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="offerRelationBadge(relation())">{{ offerRelationLabel(relation()) }}</span>
+      }
+    </div>
+
+    <div class="grid gap-4 xl:grid-cols-2">
+      <section class="ui-panel flex flex-col gap-4 p-5" aria-labelledby="ficha-maestro">
+        <header>
+          <p class="ui-eyebrow">Todas las sedes</p>
+          <h3 id="ficha-maestro" class="font-headline text-lg font-bold text-on-surface">Producto maestro</h3>
+          <p class="mt-1 text-sm text-on-surface-variant">Identidad y seguimiento globales. Guardar esta sección no cambia precio, categoría ni disponibilidad de las sedes.</p>
+        </header>
+
+        <app-api-form-error [error]="masterError()" />
+        @if (conflictOwner(); as owner) {
+          <p class="text-sm text-on-surface-variant">
+            Ese código pertenece a <span class="font-medium text-on-surface">{{ owner.name }}</span>
+            ({{ itemStatusLabel(owner.status) }}).
+            <button type="button" class="font-semibold text-primary" (click)="openProduct.emit(owner.id)">Abrir su ficha</button>
+          </p>
+        }
+        @if (masterNotice()) {
+          <p class="ui-alert-success p-3 text-sm" role="status">{{ masterNotice() }}</p>
+        }
+
+        <form class="grid gap-3 sm:grid-cols-2" [formGroup]="masterForm" (ngSubmit)="saveMaster()" aria-label="Producto maestro">
+          <label class="ui-field sm:col-span-2">
+            <span class="ui-label">Nombre</span>
+            <input class="ui-input" formControlName="name" maxlength="300" />
+          </label>
+          @if (similar().length) {
+            <div class="ui-alert-warning p-3 text-sm sm:col-span-2" role="status">
+              Ya {{ similar().length === 1 ? 'existe un producto muy parecido' : 'existen productos muy parecidos' }}:
+              @for (row of similar(); track row.id; let last = $last) {
+                <span class="font-medium">{{ row.name }}</span>{{ last ? '.' : ', ' }}
+              }
+            </div>
+          }
+
+          <label class="ui-field">
+            <span class="ui-label">SKU</span>
+            <input class="ui-input font-mono" formControlName="sku" maxlength="64" />
+          </label>
+          <label class="ui-field">
+            <span class="ui-label">Código de barras</span>
+            <input class="ui-input font-mono" formControlName="barcode" maxlength="64" />
+          </label>
+          @if (skuReserved()) {
+            <p class="ui-text-danger text-sm sm:col-span-2" role="alert">Los SKU CAF- numerados están reservados. Usa otro formato.</p>
+          } @else if (skuChanged()) {
+            <p class="ui-alert-warning p-3 text-sm sm:col-span-2" role="status">
+              Cambiar el SKU afecta a todas las sedes. Las etiquetas anteriores pueden dejar de escanearse después del próximo sync.
+            </p>
+          }
+
+          <label class="ui-field">
+            <span class="ui-label">Unidad</span>
+            <select class="ui-input" formControlName="unit">
+              @for (u of units; track u) {
+                <option [value]="u">{{ itemUnitLabel(u) }}</option>
+              }
+            </select>
+          </label>
+          <div class="ui-field">
+            <span class="ui-label">Estado global</span>
+            <p class="flex min-h-11 items-center text-sm font-semibold">{{ itemStatusLabel(p.status) }}</p>
+          </div>
+
+          <label class="flex items-center gap-3 text-sm sm:col-span-2">
+            <input type="checkbox" class="size-4 accent-primary" formControlName="trackStock" />
+            <span>
+              <span class="font-medium text-on-surface">Controlar existencias</span>
+              <span class="block text-on-surface-variant">Vincula un artículo de inventario. Es necesario para vender el producto con stock controlado.</span>
+            </span>
+          </label>
+
+          <label class="ui-field sm:col-span-2">
+            <span class="ui-label">Descripción</span>
+            <textarea class="ui-input" rows="2" formControlName="description" maxlength="4000"></textarea>
+          </label>
+
+          @if (canWriteMaster()) {
+            <div class="flex flex-wrap gap-2 pt-1 sm:col-span-2">
+              <button type="submit" class="ui-btn ui-btn-primary" [disabled]="masterSaving() || skuReserved()">
+                {{ masterSaving() ? 'Guardando…' : 'Guardar producto maestro' }}
+              </button>
+              <button type="button" class="ui-btn ui-btn-ghost" [disabled]="masterSaving()" (click)="resetMaster()">Descartar</button>
+            </div>
+          }
+        </form>
+
+        @if (!canEditMaster()) {
+          <p class="text-xs text-on-surface-variant">SKU, unidad, seguimiento de existencias y estado global los administra un administrador.</p>
+        }
+        @if (p.status === 'DISCONTINUED') {
+          <p class="ui-alert-warning p-3 text-sm">Producto descontinuado: no se incorpora a nuevas sedes. Las sedes que ya lo tienen lo siguen vendiendo hasta retirarlo en cada una.</p>
+        }
+        @if (canEditMaster()) {
+          <div class="ui-panel-muted flex flex-col gap-2 rounded-lg p-3">
+            <p class="text-xs text-on-surface-variant">Descontinuar solo cambia el estado global. No quita el producto de las sedes.</p>
+            <button type="button" class="ui-btn ui-btn-sm w-fit" [class.ui-btn-danger]="p.status === 'ACTIVE'" [class.ui-btn-secondary]="p.status !== 'ACTIVE'"
+              [disabled]="masterSaving()" (click)="toggleDiscontinued()">
+              {{ p.status === 'ACTIVE' ? 'Descontinuar producto' : 'Reactivar producto' }}
+            </button>
+          </div>
+        }
+      </section>
+
+      <section class="ui-panel flex flex-col gap-4 p-5" aria-labelledby="ficha-oferta">
+        <header>
+          <p class="ui-eyebrow">Solo esta sede</p>
+          <h3 id="ficha-oferta" class="font-headline text-lg font-bold text-on-surface">En {{ headquarterName() || 'esta sede' }}</h3>
+          <p class="mt-1 text-sm text-on-surface-variant">Precio, categoría, disponibilidad y política de stock de esta sede. No modifica el producto maestro.</p>
+        </header>
+
+        @if (offerState() === 'loading') {
+          <p class="text-sm text-on-surface-variant" role="status">Revisando el producto en esta sede…</p>
+        } @else if (offerState() === 'error') {
+          <app-api-form-error [error]="offerError()" />
+          <button type="button" class="ui-btn ui-btn-secondary w-fit" (click)="retry()">Reintentar</button>
+        } @else {
+          <app-api-form-error [error]="offerError()" />
+          @if (offerNotice()) {
+            <p class="ui-alert-success p-3 text-sm" role="status">{{ offerNotice() }}</p>
+          }
+
+          @if (!hasOffer() && !canIncorporate()) {
+            <p class="text-sm text-on-surface-variant">Este producto está descontinuado y no puede incorporarse a la sede.</p>
+          } @else if (!hasOffer() && !choices().length) {
+            <p class="text-sm text-on-surface-variant">Crea una categoría de venta en esta sede antes de incorporar el producto.</p>
+          } @else {
+            <form class="grid gap-3 sm:grid-cols-2" [formGroup]="offerForm" (ngSubmit)="saveOffer()" aria-label="En esta sede">
+              <label class="ui-field">
+                <span class="ui-label">Precio de venta</span>
+                <input type="number" step="0.01" min="0" class="ui-input" formControlName="salePrice" />
+                @if (offerForm.controls.salePrice.invalid && offerForm.controls.salePrice.touched) {
+                  <span class="ui-text-danger text-xs">Indica un precio de 0 o mayor.</span>
+                }
+              </label>
+              <label class="ui-field">
+                <span class="ui-label">Categoría de venta</span>
+                <select class="ui-input" formControlName="saleCategory">
+                  @for (name of categoryOptions(); track name) {
+                    <option [value]="name">{{ name }}</option>
+                  }
+                </select>
+              </label>
+              <label class="ui-field">
+                <span class="ui-label">Política de stock</span>
+                <select class="ui-input" formControlName="stockPolicy">
+                  @for (policy of stockPolicies; track policy) {
+                    <option [value]="policy">{{ stockPolicyLabel(policy) }}</option>
+                  }
+                </select>
+              </label>
+              <label class="flex items-center gap-2 text-sm sm:pt-6">
+                <input type="checkbox" class="size-4 accent-primary" formControlName="available" />
+                Disponible en POS
+              </label>
+              @if (offerHint() || needsStockLink()) {
+                <p class="ui-alert-warning p-3 text-sm sm:col-span-2" role="status">{{ offerHint() || stockLinkMessage() }}</p>
+              }
+              @if (canEditOffer()) {
+                <div class="sm:col-span-2">
+                  <button type="submit" class="ui-btn ui-btn-primary" [disabled]="offerSaving()">{{ submitLabel() }}</button>
+                </div>
+              }
+            </form>
+
+            @if (offer(); as row) {
+              @if (canEditOffer()) {
+                <div class="ui-panel-muted flex flex-col gap-3 rounded-lg p-3">
+                  <p class="text-xs text-on-surface-variant">Pausar lo deja en esta sede, sin venderlo. Retirar lo quita solo de esta sede.</p>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" class="ui-btn ui-btn-secondary ui-btn-sm" [disabled]="offerSaving()" (click)="toggleAvailability()">
+                      {{ row.available ? 'Pausar' : 'Reanudar' }}
+                    </button>
+                    <button type="button" class="ui-btn ui-btn-danger ui-btn-sm" [disabled]="offerSaving()" (click)="retireOffer()">
+                      Retirar de esta sede
+                    </button>
+                  </div>
+                </div>
+              }
+            }
+          }
+        }
+      </section>
+    </div>
+  }
+</div>

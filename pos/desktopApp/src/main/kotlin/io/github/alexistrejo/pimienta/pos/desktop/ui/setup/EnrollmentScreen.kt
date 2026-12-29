@@ -56,12 +56,13 @@ internal fun EnrollmentScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text("Código de conexión", style = MaterialTheme.typography.labelLarge)
-            // Same on-screen digits as Mobile; the HID scanner is stopped while this form is visible.
+            // Same on-screen digits as Mobile, plus the physical keyboard; the HID scanner is stopped while this form is visible.
             Numpad(
                 value = code,
                 changed = { incoming -> code = incoming.filter(Char::isDigit).take(6) },
                 masked = true,
                 revealValue = true,
+                keyboardEnabled = !busy,
                 onSubmit = { if (canEnroll) onEnroll(code, name.trim()) },
             )
             OutlinedTextField(

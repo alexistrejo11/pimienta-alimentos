@@ -1,7 +1,7 @@
 package io.github.alexistrejo11.pimienta.module.pos.integration;
 
-import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.hasSize;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -25,6 +25,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -37,170 +38,138 @@ class PosDeviceCatalogIntegrationTest {
   @Autowired private UserJpaRepository userJpaRepository;
 
   @Test
-  void createProduct_deviceJwt_createsSellableInternalSku() throws Exception {
-    String staffToken = obtainAccessToken();
-    long hqId = createHeadquarter(staffToken, "POS-DEV-CAT-" + UUID.randomUUID());
-    putPosSettings(staffToken, hqId);
-    createSaleCategory(staffToken, hqId, "Bebidas");
-    String access = enrollDevice(staffToken, hqId, "Caja catalogo");
+  void updateOffer_onlyChangesThisSedeOffer() throws Exception {
+    String staff = obtainAccessToken();
+    long hqA = sede(staff, "A");
+    long hqB = sede(staff, "B");
+    String barcode = "750" + ThreadLocalRandom.current().nextLong(1_000_000_000L, 9_999_999_999L);
+    long productId = createProduct(staff, "Agua natural", barcode, false);
+    putOffer(staff, hqA, productId, "20.00", true);
+    long offerB = putOffer(staff, hqB, productId, "15.00", false);
+    String before = master(staff, productId);
+    String device = enrollDevice(staff, hqB, "Caja B");
 
     mockMvc
-        .perform(
-            AccountTestRequests.postJsonBearer(
-                "/api/v1/pos/sync/products",
-                access,
-                """
-                {
-                  "name": "Agua natural",
-                  "salePriceCentavos": 1500,
-                  "saleCategory": "Bebidas"
-                }
-                """))
-        .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.id", not(nullValue())))
-        .andExpect(jsonPath("$.sku", not(nullValue())))
-        .andExpect(jsonPath("$.barcode").doesNotExist())
+        .perform(offerEdit(device, productId, "{\"salePriceCentavos\": 1800, \"stockPolicy\": \"NOT_CONTROLLED\", \"name\": \"Otro\", \"barcode\": \"999\"}"))
+        .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("Agua natural"))
-        .andExpect(jsonPath("$.saleCategory").value("Bebidas"))
-        .andExpect(jsonPath("$.priceCentavos").value(1500))
-        .andExpect(jsonPath("$.costCentavos").value(0))
-        .andExpect(jsonPath("$.available").value(true))
-        .andExpect(jsonPath("$.stockPolicy").value("NOT_CONTROLLED"))
-        .andExpect(jsonPath("$.unit").value("PIECE"));
-
-    mockMvc
-        .perform(AccountTestRequests.getBearer("/api/v1/pos/sync/bootstrap", access))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.products[0].name").value("Agua natural"))
-        .andExpect(jsonPath("$.products[0].stockPolicy").value("NOT_CONTROLLED"));
-  }
-
-  @Test
-  void createProduct_duplicateBarcode_returns409() throws Exception {
-    String staffToken = obtainAccessToken();
-    long hqId = createHeadquarter(staffToken, "POS-DEV-BAR-" + UUID.randomUUID());
-    putPosSettings(staffToken, hqId);
-    createSaleCategory(staffToken, hqId, "Snacks");
-    String access = enrollDevice(staffToken, hqId, "Caja barcode");
-    String barcode = "750" + ThreadLocalRandom.current().nextLong(1_000_000_000L, 9_999_999_999L);
-
-    String body =
-        """
-        {
-          "name": "Papas",
-          "salePriceCentavos": 2000,
-          "saleCategory": "Snacks",
-          "barcode": "%s"
-        }
-        """
-            .formatted(barcode);
-    mockMvc
-        .perform(AccountTestRequests.postJsonBearer("/api/v1/pos/sync/products", access, body))
-        .andExpect(status().isCreated());
-    mockMvc
-        .perform(AccountTestRequests.postJsonBearer("/api/v1/pos/sync/products", access, body))
-        .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.errorCode").value("PRODUCT_BARCODE_ALREADY_EXISTS"));
-  }
-
-  @Test
-  void updateProduct_renamesWithoutPrice_andOfferWithoutName() throws Exception {
-    String staffToken = obtainAccessToken();
-    long hqId = createHeadquarter(staffToken, "POS-DEV-EDIT-" + UUID.randomUUID());
-    putPosSettings(staffToken, hqId);
-    createSaleCategory(staffToken, hqId, "Bebidas");
-    String access = enrollDevice(staffToken, hqId, "Caja editar");
-    String barcode = "750" + ThreadLocalRandom.current().nextLong(1_000_000_000L, 9_999_999_999L);
-
-    MvcResult created =
-        mockMvc
-            .perform(
-                AccountTestRequests.postJsonBearer(
-                    "/api/v1/pos/sync/products",
-                    access,
-                    """
-                    {
-                      "name": "Agua natural",
-                      "salePriceCentavos": 1500,
-                      "saleCategory": "Bebidas",
-                      "barcode": "%s"
-                    }
-                    """
-                        .formatted(barcode)))
-            .andExpect(status().isCreated())
-            .andReturn();
-    String body = created.getResponse().getContentAsString();
-    String itemId = String.valueOf((Object) JsonPath.read(body, "$.id"));
-    String sku = JsonPath.read(body, "$.sku");
-
-    mockMvc
-        .perform(
-            AccountTestRequests.putJsonBearer(
-                "/api/v1/pos/sync/products/" + itemId,
-                access,
-                "{\"name\": \"Agua de horchata\", \"barcode\": \"%s\"}".formatted(barcode)))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.name").value("Agua de horchata"))
-        .andExpect(jsonPath("$.priceCentavos").value(1500))
-        .andExpect(jsonPath("$.stockPolicy").value("NOT_CONTROLLED"))
-        .andExpect(jsonPath("$.sku").value(sku))
-        .andExpect(jsonPath("$.barcode").value(barcode));
-
-    String replacement = "750" + ThreadLocalRandom.current().nextLong(1_000_000_000L, 9_999_999_999L);
-    mockMvc
-        .perform(
-            AccountTestRequests.putJsonBearer(
-                "/api/v1/pos/sync/products/" + itemId,
-                access,
-                "{\"name\": \"Agua de horchata\", \"barcode\": \"%s\"}".formatted(replacement)))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.sku").value(sku))
-        .andExpect(jsonPath("$.barcode").value(replacement));
-
-    mockMvc
-        .perform(
-            AccountTestRequests.putJsonBearer(
-                "/api/v1/pos/sync/products/" + itemId,
-                access,
-                "{\"name\": \"Agua de horchata\", \"barcode\": \"%s\"}".formatted(sku)))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.sku").value(sku))
-        .andExpect(jsonPath("$.barcode").doesNotExist());
-
-    mockMvc
-        .perform(
-            AccountTestRequests.putJsonBearer(
-                "/api/v1/pos/sync/products/" + itemId + "/offer",
-                access,
-                "{\"salePriceCentavos\": 1800, \"stockPolicy\": \"CONTROLLED\"}"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.name").value("Agua de horchata"))
+        .andExpect(jsonPath("$.barcode").value(barcode))
         .andExpect(jsonPath("$.priceCentavos").value(1800))
-        .andExpect(jsonPath("$.stockPolicy").value("CONTROLLED"))
+        .andExpect(jsonPath("$.available").value(false))
+        .andExpect(jsonPath("$.stockPolicy").value("NOT_CONTROLLED"))
         .andExpect(jsonPath("$.saleCategory").value("Bebidas"));
 
-    createSaleCategory(staffToken, hqId, "Snacks");
+    createSaleCategory(staff, hqB, "Snacks");
     mockMvc
-        .perform(
-            AccountTestRequests.putJsonBearer(
-                "/api/v1/pos/sync/products/" + itemId + "/offer",
-                access,
-                "{\"salePriceCentavos\": 1800, \"stockPolicy\": \"CONTROLLED\", \"saleCategory\": \"Snacks\"}"))
+        .perform(offerEdit(device, productId, "{\"salePriceCentavos\": 1900, \"stockPolicy\": \"NOT_CONTROLLED\", \"saleCategory\": \"Snacks\"}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.saleCategory").value("Snacks"))
-        .andExpect(jsonPath("$.priceCentavos").value(1800));
+        .andExpect(jsonPath("$.available").value(false));
+
+    assertEquals(before, master(staff, productId));
+    mockMvc
+        .perform(AccountTestRequests.getBearer(offerUrl(hqA, productId), staff))
+        .andExpect(jsonPath("$.salePrice").value(20.00))
+        .andExpect(jsonPath("$.saleCategory").value("Bebidas"))
+        .andExpect(jsonPath("$.available").value(true));
+    mockMvc
+        .perform(AccountTestRequests.getBearer(offerUrl(hqB, productId), staff))
+        .andExpect(jsonPath("$.id").value(offerB))
+        .andExpect(jsonPath("$.salePrice").value(19.00))
+        .andExpect(jsonPath("$.available").value(false));
   }
 
   @Test
-  void updateProduct_staffJwt_returns403() throws Exception {
-    String staffToken = obtainAccessToken();
+  void updateOffer_missingForeignOrRetired_returns404WithoutInserting() throws Exception {
+    String staff = obtainAccessToken();
+    long ownerHq = sede(staff, "OWN");
+    long otherHq = sede(staff, "OTH");
+    long productId = createProduct(staff, "Agua", null, false);
+    putOffer(staff, ownerHq, productId, "10.00", true);
+    String owner = enrollDevice(staff, ownerHq, "Caja dueña");
+    String other = enrollDevice(staff, otherHq, "Caja ajena");
+    String body = "{\"salePriceCentavos\": 1200, \"stockPolicy\": \"NOT_CONTROLLED\"}";
+
     mockMvc
-        .perform(
-            put("/api/v1/pos/sync/products/1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .header("Authorization", "Bearer " + staffToken)
-                .content("{\"name\": \"X\"}"))
-        .andExpect(status().isForbidden());
+        .perform(offerEdit(other, productId, body))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.errorCode").value("HEADQUARTER_ITEM_NOT_FOUND"));
+    mockMvc
+        .perform(AccountTestRequests.getBearer(offerUrl(otherHq, productId), staff))
+        .andExpect(status().isNotFound());
+    mockMvc
+        .perform(offerEdit(other, 999_999_999L, body))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.errorCode").value("HEADQUARTER_ITEM_NOT_FOUND"));
+
+    mockMvc
+        .perform(AccountTestRequests.deleteBearer(offerUrl(ownerHq, productId), staff))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(offerEdit(owner, productId, body))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.errorCode").value("HEADQUARTER_ITEM_NOT_FOUND"));
+    mockMvc
+        .perform(AccountTestRequests.getBearer(offerUrl(ownerHq, productId), staff))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void updateOffer_controlledWithoutStock_returns409AndKeepsMaster() throws Exception {
+    String staff = obtainAccessToken();
+    long hqId = sede(staff, "CTRL");
+    long productId = createProduct(staff, "Chapata", null, false);
+    putOffer(staff, hqId, productId, "10.00", true);
+    String before = master(staff, productId);
+    String device = enrollDevice(staff, hqId, "Caja stock");
+
+    mockMvc
+        .perform(offerEdit(device, productId, "{\"salePriceCentavos\": 1100, \"stockPolicy\": \"CONTROLLED\"}"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.errorCode").value("PRODUCT_STOCK_REQUIRED"));
+
+    assertEquals(before, master(staff, productId));
+    mockMvc
+        .perform(AccountTestRequests.getBearer(offerUrl(hqId, productId), staff))
+        .andExpect(jsonPath("$.stockPolicy").value("NOT_CONTROLLED"))
+        .andExpect(jsonPath("$.salePrice").value(10.00));
+  }
+
+  @Test
+  void updateOffer_controlledWithStock_isAccepted() throws Exception {
+    String staff = obtainAccessToken();
+    long hqId = sede(staff, "CTRL-OK");
+    long productId = createProduct(staff, "Galleta", null, true);
+    putOffer(staff, hqId, productId, "10.00", true);
+    String before = master(staff, productId);
+    String device = enrollDevice(staff, hqId, "Caja stock ok");
+
+    mockMvc
+        .perform(offerEdit(device, productId, "{\"salePriceCentavos\": 1100, \"stockPolicy\": \"CONTROLLED\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.stockPolicy").value("CONTROLLED"));
+    assertEquals(before, master(staff, productId));
+  }
+
+  @Test
+  void updateOffer_foreignCategory_returns404() throws Exception {
+    String staff = obtainAccessToken();
+    long hqId = sede(staff, "MISS");
+    long otherHq = sede(staff, "MISS-O");
+    createSaleCategory(staff, otherHq, "Ajena");
+    long productId = createProduct(staff, "Jugo", null, false);
+    putOffer(staff, hqId, productId, "10.00", true);
+    String device = enrollDevice(staff, hqId, "Caja miss");
+
+    mockMvc
+        .perform(offerEdit(device, productId, "{\"salePriceCentavos\": 1800, \"stockPolicy\": \"NOT_CONTROLLED\", \"saleCategory\": \"Ajena\"}"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.errorCode").value("POS_SALE_CATEGORY_NOT_FOUND"));
+  }
+
+  @Test
+  void updateOffer_staffJwt_returns403() throws Exception {
+    String staffToken = obtainAccessToken();
     mockMvc
         .perform(
             put("/api/v1/pos/sync/products/1/offer")
@@ -211,78 +180,91 @@ class PosDeviceCatalogIntegrationTest {
   }
 
   @Test
-  void updateProduct_otherHeadquarter_returns404() throws Exception {
-    String staffToken = obtainAccessToken();
-    long ownerHq = createHeadquarter(staffToken, "POS-DEV-OWN-" + UUID.randomUUID());
-    long otherHq = createHeadquarter(staffToken, "POS-DEV-OTH-" + UUID.randomUUID());
-    putPosSettings(staffToken, ownerHq);
-    putPosSettings(staffToken, otherHq);
-    createSaleCategory(staffToken, ownerHq, "Bebidas");
-    String owner = enrollDevice(staffToken, ownerHq, "Caja dueña");
-    String other = enrollDevice(staffToken, otherHq, "Caja ajena");
-    MvcResult created =
-        mockMvc
-            .perform(
-                AccountTestRequests.postJsonBearer(
-                    "/api/v1/pos/sync/products",
-                    owner,
-                    """
-                    {
-                      "name": "Agua",
-                      "salePriceCentavos": 1000,
-                      "saleCategory": "Bebidas"
-                    }
-                    """))
-            .andExpect(status().isCreated())
-            .andReturn();
-    String itemId = String.valueOf((Object) JsonPath.read(created.getResponse().getContentAsString(), "$.id"));
+  void legacyDeviceWrites_areGone() throws Exception {
+    String staff = obtainAccessToken();
+    long hqId = sede(staff, "LEG");
+    long productId = createProduct(staff, "Tamal", null, false);
+    putOffer(staff, hqId, productId, "10.00", true);
+    String before = master(staff, productId);
+    String device = enrollDevice(staff, hqId, "Caja legacy");
 
+    mockMvc
+        .perform(
+            AccountTestRequests.postJsonBearer(
+                "/api/v1/pos/sync/products",
+                device,
+                "{\"name\": \"Legado\", \"salePriceCentavos\": 1500, \"saleCategory\": \"Bebidas\"}"))
+        .andExpect(status().isNotFound());
     mockMvc
         .perform(
             AccountTestRequests.putJsonBearer(
-                "/api/v1/pos/sync/products/" + itemId, other, "{\"name\": \"Ajeno\"}"))
-        .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.errorCode").value("HEADQUARTER_ITEM_NOT_FOUND"));
+                "/api/v1/pos/sync/products/" + productId, device, "{\"name\": \"Renombrado\"}"))
+        .andExpect(status().isNotFound());
+
+    assertEquals(before, master(staff, productId));
+    mockMvc
+        .perform(AccountTestRequests.getBearer("/api/v1/pos/sync/bootstrap", device))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.products", hasSize(1)))
+        .andExpect(jsonPath("$.products[0].name").value("Tamal"));
   }
 
-  @Test
-  void createProduct_staffJwt_returns403() throws Exception {
-    String staffToken = obtainAccessToken();
-    mockMvc
-        .perform(
-            AccountTestRequests.postJsonBearer(
-                "/api/v1/pos/sync/products",
-                staffToken,
-                """
-                {
-                  "name": "X",
-                  "salePriceCentavos": 100,
-                  "saleCategory": "Bebidas"
-                }
-                """))
-        .andExpect(status().isForbidden());
+  private long sede(String staff, String prefix) throws Exception {
+    long hqId = createHeadquarter(staff, "POS-DEV-" + prefix + "-" + UUID.randomUUID());
+    putPosSettings(staff, hqId);
+    createSaleCategory(staff, hqId, "Bebidas");
+    return hqId;
   }
 
-  @Test
-  void createProduct_unknownCategory_returns404() throws Exception {
-    String staffToken = obtainAccessToken();
-    long hqId = createHeadquarter(staffToken, "POS-DEV-CAT-MISS-" + UUID.randomUUID());
-    putPosSettings(staffToken, hqId);
-    String access = enrollDevice(staffToken, hqId, "Caja miss");
-    mockMvc
-        .perform(
-            AccountTestRequests.postJsonBearer(
-                "/api/v1/pos/sync/products",
-                access,
-                """
-                {
-                  "name": "Jugo",
-                  "salePriceCentavos": 1800,
-                  "saleCategory": "No existe"
-                }
-                """))
-        .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.errorCode").value("POS_SALE_CATEGORY_NOT_FOUND"));
+  private static MockHttpServletRequestBuilder offerEdit(String device, long productId, String body) {
+    return AccountTestRequests.putJsonBearer(
+        "/api/v1/pos/sync/products/" + productId + "/offer", device, body);
+  }
+
+  private static String offerUrl(long hqId, long productId) {
+    return "/api/v1/headquarters/" + hqId + "/pos-catalog/" + productId;
+  }
+
+  private long createProduct(String token, String name, String barcode, boolean trackStock)
+      throws Exception {
+    String barcodeField = barcode == null ? "" : ", \"barcode\": \"%s\"".formatted(barcode);
+    MvcResult r =
+        mockMvc
+            .perform(
+                AccountTestRequests.postJsonBearer(
+                    "/api/v1/products",
+                    token,
+                    "{\"name\": \"%s\", \"unit\": \"PIECE\", \"trackStock\": %s%s}"
+                        .formatted(name, trackStock, barcodeField)))
+            .andExpect(status().isCreated())
+            .andReturn();
+    Number n = JsonPath.read(r.getResponse().getContentAsString(), "$.id");
+    return n.longValue();
+  }
+
+  private long putOffer(String token, long hqId, long productId, String price, boolean available)
+      throws Exception {
+    MvcResult r =
+        mockMvc
+            .perform(
+                AccountTestRequests.putJsonBearer(
+                    offerUrl(hqId, productId),
+                    token,
+                    "{\"saleCategory\": \"Bebidas\", \"salePrice\": %s, \"available\": %s, \"stockPolicy\": \"NOT_CONTROLLED\"}"
+                        .formatted(price, available)))
+            .andExpect(status().isOk())
+            .andReturn();
+    Number n = JsonPath.read(r.getResponse().getContentAsString(), "$.id");
+    return n.longValue();
+  }
+
+  private String master(String token, long productId) throws Exception {
+    return mockMvc
+        .perform(AccountTestRequests.getBearer("/api/v1/products/" + productId, token))
+        .andExpect(status().isOk())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
   }
 
   private void createSaleCategory(String token, long hqId, String name) throws Exception {

@@ -15,6 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 
 import type { ProductResponse, ProductStatus } from '../../../core/model/product/product.dto';
+import { exactCodeMatch } from '../../../core/product/product-match';
 import { ProductService } from '../../../core/product/product.service';
 
 @Component({
@@ -124,12 +125,7 @@ export class ProductSelectComponent implements OnInit {
     }
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    const needle = this.query().trim().toLowerCase();
-    const exact = this.options().find(
-      (product) =>
-        product.sku.toLowerCase() === needle ||
-        (product.barcode?.toLowerCase() ?? '') === needle,
-    );
+    const exact = this.options().find((product) => exactCodeMatch(product, this.query()) != null);
     if (exact) {
       this.select(exact);
       return;

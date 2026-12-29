@@ -27,13 +27,23 @@ import java.lang.annotation.Target;
     example = "1",
     schema = @Schema(type = "integer", format = "int64"))
 @Parameter(
-    name = "itemId",
+    name = "productId",
     in = ParameterIn.PATH,
     required = true,
-    description = "Global inventory item id.",
+    description = "Global product id.",
     example = "10",
     schema = @Schema(type = "integer", format = "int64"))
-@Operation(summary = "Get POS catalog item", description = "Effective POS row for one item at the headquarter.")
+@Parameter(
+    name = "includeRetired",
+    in = ParameterIn.QUERY,
+    required = false,
+    description =
+        "When true, returns the live offer if present, otherwise the latest retired row. Default false keeps 404 when there is no live offer.",
+    schema = @Schema(type = "boolean", defaultValue = "false"))
+@Operation(
+    summary = "Get POS catalog item",
+    description =
+        "Live POS row for one product at the headquarter. Pass includeRetired=true to also return the latest retired row, with deletedAt set.")
 @ApiResponse(
     responseCode = "200",
     description = "Catalog item.",

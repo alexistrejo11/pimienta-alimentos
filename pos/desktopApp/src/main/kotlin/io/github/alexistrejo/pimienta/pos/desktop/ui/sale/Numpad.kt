@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,7 +37,7 @@ private fun NumpadDisplay(
     Spacer(Modifier.height(4.dp))
 }
 
-// Provides number-only input without a nested scroll grid so parent screens can render cleanly.
+// Provides number-only input, by click or physical keyboard, without a nested scroll grid so parent screens can render cleanly.
 @Composable
 internal fun Numpad(
     value: String,
@@ -48,7 +49,13 @@ internal fun Numpad(
     showDisplay: Boolean = true,
     keyHeight: androidx.compose.ui.unit.Dp = 38.dp,
     keySpacing: androidx.compose.ui.unit.Dp = 5.dp,
+    keyTextStyle: androidx.compose.ui.text.TextStyle? = null,
+    keyboardEnabled: Boolean = true,
+    // Physical Enter only; unlike [onSubmit] it adds no "Entrar" key to the keypad.
+    onKeyboardSubmit: (() -> Unit)? = onSubmit,
 ) {
+    val focusManager = LocalFocusManager.current
+    NumpadKeyboardInput(value, decimal, keyboardEnabled, changed, onKeyboardSubmit)
     val keys = when {
         decimal -> listOf("7", "8", "9", "4", "5", "6", "1", "2", "3", "0", ".", "⌫")
         onSubmit != null -> listOf("7", "8", "9", "4", "5", "6", "1", "2", "3", "0", "⌫", "Entrar")
@@ -74,26 +81,19 @@ internal fun Numpad(
                             PosButton(
                                 key,
                                 {
-                                    when (key) {
-                                        "⌫" -> {
-                                            when {
-                                                value.endsWith(".00") -> changed(value.dropLast(3))
-                                                value.endsWith(".0") -> changed(value.dropLast(2))
-                                                else -> changed(value.dropLast(1))
-                                            }
-                                        }
-                                        "Entrar" -> onSubmit?.invoke()
-                                        "." -> if (!value.contains('.')) changed(if (value.isBlank()) "0." else "$value.")
-                                        else -> {
-                                            val fraction = value.substringAfter('.', missingDelimiterValue = "")
-                                            val blocksExtraDecimals = value.contains('.') && fraction.length >= 2
-                                            if (!blocksExtraDecimals && value.length < 8) changed(value + key)
-                                        }
+                                    // Clicking the keypad hands the keyboard back from any focused text field.
+                                    focusManager.clearFocus()
+                                    if (key == "Entrar") {
+                                        onSubmit?.invoke()
+                                    } else {
+                                        val next = applyNumpadKey(value, key, decimal)
+                                        if (next != value || key == NUMPAD_BACKSPACE) changed(next)
                                     }
                                 },
                                 enabled = key != "Entrar" || (onSubmit != null && value.isNotBlank()),
                                 modifier = Modifier.weight(1f).height(keyHeight),
                                 contentPadding = PaddingValues(0.dp),
+                                textStyle = keyTextStyle,
                             )
                         }
                     }

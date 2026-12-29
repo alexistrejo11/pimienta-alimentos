@@ -3,7 +3,7 @@ package io.github.alexistrejo.pimienta.pos.desktop.presentation
 import io.github.alexistrejo.pimienta.pos.data.local.RuntimeMode
 import io.github.alexistrejo.pimienta.pos.data.sync.PosApiUserMessages
 import io.github.alexistrejo.pimienta.pos.data.sync.TaskScheduler
-import io.github.alexistrejo.pimienta.pos.data.sync.planProductEdit
+import io.github.alexistrejo.pimienta.pos.data.sync.offerChanged
 import io.github.alexistrejo.pimienta.pos.domain.DashboardSummary
 import io.github.alexistrejo.pimienta.pos.domain.LocalUser
 import io.github.alexistrejo.pimienta.pos.domain.Money
@@ -34,7 +34,7 @@ data class ManagerUiState(
     val productSyncMessage: String? = null,
 )
 
-// Owns manager reads and actions (reprint, cancel, product writes); form fields stay in the dialogs.
+// Owns manager reads and actions (reprint, cancel, offer edits); form fields stay in the dialogs.
 internal class ManagerHolder(
     private val manager: LocalUser,
     private val ops: ManagerOperations,
@@ -51,7 +51,7 @@ internal class ManagerHolder(
     )
     val state: StateFlow<ManagerUiState> = mutableState.asStateFlow()
 
-    // Live catalog so edits and creations show without reloading the screen.
+    // Live catalog so edits and syncs show without reloading the screen.
     val products: Flow<List<Product>> = ops.observeProducts()
 
     suspend fun loadSummary() {
@@ -117,53 +117,31 @@ internal class ManagerHolder(
         }
     }
 
-    // Returns the error copy, or null when the product was saved.
-    suspend fun createProduct(name: String, category: String, priceCentavos: Long, barcode: String?, controlled: Boolean): String? {
-        val training = state.value.training
-        val result = withContext(io) {
-            if (training) {
-                ops.createTrainingProduct(name, priceCentavos, category, barcode, controlled)
-            } else {
-                remote.createProduct(name, priceCentavos, category, barcode, null, controlled)
-            }
-        }
-        return result.exceptionOrNull()?.let { error ->
-            if (training) error.message ?: "No se pudo guardar el producto." else PosApiUserMessages.from(error)
-        }
-    }
-
-    // Returns the error copy, or null when the product was saved or nothing changed.
+    // Saves only this sede's offer. Returns the error copy, or null when it was saved or nothing changed.
     suspend fun updateProduct(
         product: Product,
-        name: String,
         category: String,
         priceCentavos: Long,
         controlled: Boolean,
-        barcode: String?,
     ): String? {
-        val plan = planProductEdit(
-            product.name,
+        val changed = offerChanged(
             Money.fromCatalog(product.price),
             product.stockPolicy == "CONTROLLED",
-            product.barcode,
-            product.sku,
-            name,
+            product.saleCategory,
             priceCentavos,
             controlled,
-            barcode,
-            product.saleCategory,
             category,
         )
-        if (!plan.rename && !plan.offer) return null
+        if (!changed) return null
         val training = state.value.training
         val result = withContext(io) {
             if (training) {
-                ops.updateTrainingProduct(product, name, priceCentavos, controlled, barcode, category)
+                ops.updateTrainingProduct(product, priceCentavos, controlled, category)
             } else {
-                remote.updateProduct(product, name, priceCentavos, controlled, barcode, category)
+                remote.updateProduct(product, priceCentavos, controlled, category)
             }
         }
-        return result.exceptionOrNull()?.let { it.message ?: "No se pudo guardar el producto." }
+        return result.exceptionOrNull()?.let(PosApiUserMessages::forOfferEdit)
     }
 }
 

@@ -31,8 +31,9 @@ internal fun CartPanel(
     val accepted = quote as? DiscountQuote.Accepted
     val blocked = quote as? DiscountQuote.Blocked
     val total = accepted?.chargeCentavos ?: gross
+    val layout = LocalSaleLayout.current
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.fillMaxSize().padding(12.dp)) {
+        Column(Modifier.fillMaxSize().padding(layout.cartPadding)) {
             // Compact header: region title plus a quiet article count, matching the catalog split.
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -68,9 +69,9 @@ internal fun CartPanel(
                     )
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(layout.cartGap - 2.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(layout.cartGap))
 
             if (cart.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -117,13 +118,17 @@ internal fun CartPanel(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = layout.cartGap + 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (draft == null || accepted == null) {
                     Text("Total", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(Money.format(total), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        Money.format(total),
+                        style = if (layout.roomy) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
                 } else {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         TotalLine("Venta bruta", Money.format(gross))
@@ -134,13 +139,14 @@ internal fun CartPanel(
                 }
             }
             blocked?.let { Text(discountBlockMessage(it.block, it.lineNames), color = MaterialTheme.colorScheme.error) }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(layout.cartGap))
             PosButton(
                 "Cobrar ${Money.format(total)}",
                 checkout,
                 enabled = cart.isNotEmpty() && blocked == null,
                 primary = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = layout.checkoutButton),
+                textStyle = if (layout.roomy) MaterialTheme.typography.titleLarge else null,
             )
         }
     }
@@ -165,22 +171,31 @@ internal fun CartLineRow(
     increase: () -> Unit,
     quantityAdjustable: Boolean = true,
 ) {
+    val layout = LocalSaleLayout.current
+    val type = MaterialTheme.typography
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = layout.cartRowPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(line.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(layout.cartLineGap)) {
+            Text(line.name, style = type.titleSmall.scaled(layout.cartTextScale), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 "${line.quantity} × ${Money.format(line.unitPriceCentavos)}",
-                style = MaterialTheme.typography.labelMedium,
+                style = type.labelMedium.scaled(layout.cartTextScale),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(Money.format(line.subtotalCentavos), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(layout.cartRowGap))
+        Text(Money.format(line.subtotalCentavos), style = type.bodyMedium.scaled(layout.cartTextScale), fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(layout.cartRowGap))
         QuantityButton("−", decrease)
-        Text("${line.quantity}", modifier = Modifier.padding(horizontal = 8.dp), fontWeight = FontWeight.Bold)
+        // Fixed minimum width keeps the − and + buttons aligned across rows.
+        Text(
+            "${line.quantity}",
+            modifier = Modifier.padding(horizontal = 8.dp).widthIn(min = 20.dp),
+            textAlign = TextAlign.Center,
+            fontWeight = FontWeight.Bold,
+        )
         QuantityButton("+", increase, enabled = quantityAdjustable)
     }
 }
@@ -192,7 +207,7 @@ internal fun QuantityButton(label: String, click: () -> Unit, enabled: Boolean =
     Button(
         onClick = click,
         enabled = enabled,
-        modifier = Modifier.size(36.dp),
+        modifier = Modifier.size(LocalSaleLayout.current.quantityButton),
         shape = MaterialTheme.shapes.extraSmall,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(

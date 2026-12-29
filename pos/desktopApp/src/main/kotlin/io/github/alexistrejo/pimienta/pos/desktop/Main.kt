@@ -28,6 +28,9 @@ import io.github.alexistrejo.pimienta.pos.desktop.hardware.DesktopHidBarcodeScan
 import io.github.alexistrejo.pimienta.pos.desktop.hardware.DesktopScannerRegistry
 import io.github.alexistrejo.pimienta.pos.desktop.sync.loadProperties
 import io.github.alexistrejo.pimienta.pos.desktop.sync.updateProperties
+import io.github.alexistrejo.pimienta.pos.desktop.ui.common.NumpadKeyboardRouter
+import io.github.alexistrejo.pimienta.pos.desktop.ui.common.ProvideNumpadKeyboard
+import io.github.alexistrejo.pimienta.pos.desktop.ui.theme.PosAppIcon
 import io.github.alexistrejo.pimienta.pos.desktop.ui.theme.PosTheme
 import kotlinx.coroutines.launch
 
@@ -53,6 +56,7 @@ fun main() {
     container.start()
     val hidScanner = DesktopHidBarcodeScanner()
     DesktopScannerRegistry.primary = hidScanner
+    val numpadKeyboard = NumpadKeyboardRouter()
     val uiPreferences = container.dataDir.resolve(UI_PREFERENCES_FILE)
     application {
         // Dark theme by default and persisted per register, like Mobile's "dark-theme" preference.
@@ -77,14 +81,17 @@ fun main() {
                 }
             },
             visible = !closing,
-            onPreviewKeyEvent = hidScanner::onPreviewKeyEvent,
+            onPreviewKeyEvent = { numpadKeyboard.dispatch(hidScanner, it) },
             title = APP_TITLE,
+            icon = PosAppIcon,
             state = rememberWindowState(placement = WindowPlacement.Maximized, width = 1280.dp, height = 800.dp),
         ) {
-            PosTheme(dark) {
-                PosApp(container, hidScanner, dark) { enabled ->
-                    dark = enabled
-                    updateProperties(uiPreferences) { setProperty(DARK_THEME_KEY, enabled.toString()) }
+            ProvideNumpadKeyboard(numpadKeyboard) {
+                PosTheme(dark) {
+                    PosApp(container, hidScanner, dark) { enabled ->
+                        dark = enabled
+                        updateProperties(uiPreferences) { setProperty(DARK_THEME_KEY, enabled.toString()) }
+                    }
                 }
             }
         }
@@ -96,6 +103,7 @@ private fun alreadyRunningNotice() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = APP_TITLE,
+        icon = PosAppIcon,
         resizable = false,
         state = rememberWindowState(position = WindowPosition.Aligned(Alignment.Center), width = 460.dp, height = 220.dp),
     ) {

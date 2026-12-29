@@ -22,7 +22,9 @@ import java.lang.annotation.Target;
 @Operation(
     summary = "Update product",
     description =
-        "Updates name, barcode, and whether the product tracks stock. The SKU stays. Turning"
+        "Updates name, barcode, and whether the product tracks stock. Optional sku replaces the"
+            + " current one; omitting it keeps the value. **409** `PRODUCT_SKU_ALREADY_EXISTS`,"
+            + " **400** `PRODUCT_SKU_RESERVED` for the generated CAF- range. Turning"
             + " stock off archives the linked inventory item; **409** `ITEM_HAS_STOCK` if it still"
             + " has stock, **409** `PRODUCT_STOCK_REQUIRED` if a headquarter controls it.")
 @RequestBody(

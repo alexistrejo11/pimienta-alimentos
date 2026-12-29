@@ -19,4 +19,6 @@ public record HeadquarterPosCatalogItemResponse(
     StockPolicy stockPolicy,
     LocalDateTime createdAt,
     LocalDateTime updatedAt,
+    @Schema(description = "Set when the offer was retired; null on a live offer.")
+        LocalDateTime deletedAt,
     Long version) {}

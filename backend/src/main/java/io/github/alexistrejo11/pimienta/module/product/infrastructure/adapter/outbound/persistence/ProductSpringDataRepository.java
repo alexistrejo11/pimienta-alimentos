@@ -36,6 +36,15 @@ public interface ProductSpringDataRepository
       @Param("barcode") String barcode, @Param("excludeId") Long excludeId);
 
   @Query(
+      """
+      select case when count(p) > 0 then true else false end from ProductJpaEntity p
+      where p.sku is not null
+        and lower(p.sku) = lower(:sku)
+        and p.id <> :excludeId
+      """)
+  boolean existsBySkuIgnoreCaseAndIdNot(@Param("sku") String sku, @Param("excludeId") Long excludeId);
+
+  @Query(
       value =
           """
           select p.* from products p

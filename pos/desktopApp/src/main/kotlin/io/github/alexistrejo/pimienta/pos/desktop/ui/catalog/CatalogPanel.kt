@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.alexistrejo.pimienta.pos.domain.*
 import io.github.alexistrejo.pimienta.pos.desktop.presentation.PortraitPanel
+import io.github.alexistrejo.pimienta.pos.desktop.ui.sale.LocalSaleLayout
 
 // Lets portrait users switch between catalog and cart while preserving one draft sale.
 @Composable
@@ -51,6 +52,8 @@ internal fun CatalogPanel(
     uppercaseNames: Boolean = false,
     showSku: Boolean = true,
 ) {
+    val layout = LocalSaleLayout.current
+    val chipPaddingV = if (layout.roomy) 8.dp else 4.dp
     val categoryListState = rememberLazyListState()
     val selectedIndex = remember(categories, selectedCategory) {
         categories.indexOf(selectedCategory)
@@ -63,7 +66,7 @@ internal fun CatalogPanel(
     }
 
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.fillMaxSize().padding(10.dp)) {
+        Column(Modifier.fillMaxSize().padding(layout.catalogPadding)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -80,41 +83,41 @@ internal fun CatalogPanel(
                     )
                 }
                 if (onToggleHideBarcoded != null) {
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(layout.catalogGap))
                     PosButton(
                         label = if (hideBarcoded) "Sin código de barras" else "Todos",
                         click = onToggleHideBarcoded,
                         selected = hideBarcoded,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = chipPaddingV),
                     )
                 }
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(layout.catalogGap))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PosButton(
                     label = "☰",
                     click = onOpenSections,
-                    modifier = Modifier.padding(end = 6.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(end = layout.catalogGap),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = chipPaddingV),
                 )
                 LazyRow(
                     state = categoryListState,
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(layout.catalogGap),
                 ) {
                     items(categories, key = { it }) { item ->
                         PosButton(
                             label = item,
                             click = { onCategory(item) },
                             selected = selectedCategory == item,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = chipPaddingV),
                         )
                     }
                 }
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(layout.catalogGap))
             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(layout.catalogGap))
 
             val openCategoriesFiltered = remember(openAmountCategories, selectedCategory, search) {
                 openAmountCategories.filter { cat ->
@@ -135,10 +138,10 @@ internal fun CatalogPanel(
                 }
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 152.dp),
+                    columns = GridCells.Adaptive(minSize = layout.tileMinWidth),
                     modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(layout.tileGap),
+                    verticalArrangement = Arrangement.spacedBy(layout.tileGap),
                 ) {
                     if (selectedCategory == "Monto Abierto") {
                         items(openCategoriesFiltered) { cat ->
@@ -161,20 +164,23 @@ internal fun tileName(name: String, uppercase: Boolean): String =
 // Shows a virtual product tile for open amount categories.
 @Composable
 internal fun OpenProductTile(category: String, uppercaseNames: Boolean = false, onClick: () -> Unit) {
+    val layout = LocalSaleLayout.current
     Button(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = layout.tileMinHeight),
         shape = MaterialTheme.shapes.small,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
         ),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = layout.tilePaddingH, vertical = layout.tilePaddingV),
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Text(
                 text = tileName("$category (Abierto)", uppercaseNames),
                 style = MaterialTheme.typography.titleMedium,
+                // Lighter than the bold price, for the same contrast Mobile shows.
+                fontWeight = FontWeight.Normal,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -199,7 +205,8 @@ internal fun ProductTile(
         product.sku.takeIf { it.isNotBlank() && !it.equals("null", ignoreCase = true) }
     } else null
     val hasSku = skuText != null
-    val minHeight = if (hasSku || unavailable) 100.dp else 88.dp
+    val layout = LocalSaleLayout.current
+    val minHeight = if (hasSku || unavailable) layout.tileMinHeight + 12.dp else layout.tileMinHeight
 
     Button(
         onClick = onClick,
@@ -212,7 +219,7 @@ internal fun ProductTile(
             disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = layout.tilePaddingH, vertical = layout.tilePaddingV),
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -221,6 +228,8 @@ internal fun ProductTile(
             Text(
                 text = tileName(product.name, uppercaseNames),
                 style = MaterialTheme.typography.titleMedium,
+                // Lighter than the bold price, for the same contrast Mobile shows.
+                fontWeight = FontWeight.Normal,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )

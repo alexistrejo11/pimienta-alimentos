@@ -62,39 +62,10 @@ class DeviceApiMockWebServerTest {
   server.enqueue(MockResponse().setResponseCode(200).setBody("""{"results":[{"eventId":"a","status":"ACCEPTED"},{"eventId":"b","status":"REQUIRES_REVIEW","incidentId":"inc-1"},{"eventId":"c","status":"REJECTED"}]}""").addHeader("Content-Type","application/json"))
   val result=api.events(EventsRequest(emptyList())); Assert.assertEquals(listOf("ACCEPTED","REQUIRES_REVIEW","REJECTED"),result.results.map{it.status})
  }
- @Test fun createProductPostsDeviceCatalogBody()=runBlocking{
-  server.enqueue(MockResponse().setResponseCode(201).setBody("""{"id":"9","sku":"INT-1","name":"Agua","saleCategory":"Bebidas","unit":"PIECE","priceCentavos":1500,"costCentavos":0,"available":true,"stockQuantity":0,"stockMinQuantity":0,"stockPolicy":"NOT_CONTROLLED"}""").addHeader("Content-Type","application/json"))
-  val created=api.createProduct(CreatePosProductRequest("Agua",1500,"Bebidas",null,42,"NOT_CONTROLLED"))
-  Assert.assertEquals("9",created.id)
-  Assert.assertEquals(1500L,created.priceCentavos)
-  val recorded=server.takeRequest()
-  Assert.assertEquals("/api/v1/pos/sync/products",recorded.path)
-  Assert.assertEquals("POST",recorded.method)
-  val body=recorded.body.readUtf8()
-  Assert.assertTrue(body.contains("\"saleCategory\":\"Bebidas\""))
-  Assert.assertTrue(body.contains("\"createdByOperatorId\":42"))
-  Assert.assertTrue(body.contains("\"stockPolicy\":\"NOT_CONTROLLED\""))
- }
- @Test fun renameProductPutsNameOnly()=runBlocking{
-  server.enqueue(MockResponse().setResponseCode(200).setBody("""{"id":"9","sku":"INT-1","name":"Horchata","saleCategory":"Bebidas","unit":"PIECE","priceCentavos":1500,"costCentavos":0,"available":true,"stockQuantity":0,"stockMinQuantity":0,"stockPolicy":"NOT_CONTROLLED"}""").addHeader("Content-Type","application/json"))
-  val updated=api.renameProduct("9", RenamePosProductRequest("Horchata", "7501"))
-  Assert.assertEquals("Horchata", updated.name)
-  val recorded=server.takeRequest()
-  Assert.assertEquals("PUT", recorded.method)
-  Assert.assertEquals("/api/v1/pos/sync/products/9", recorded.path)
-  val body=recorded.body.readUtf8()
-  Assert.assertTrue(body.contains("\"name\":\"Horchata\""))
-  Assert.assertTrue(body.contains("\"barcode\":\"7501\""))
-  Assert.assertEquals(1, server.requestCount)
- }
  @Test fun updateOfferPutsPriceAndStockPolicy()=runBlocking{
   server.enqueue(MockResponse().setResponseCode(200).setBody("""{"id":"9","sku":"INT-1","name":"Agua","saleCategory":"Bebidas","unit":"PIECE","priceCentavos":1800,"costCentavos":0,"available":true,"stockQuantity":0,"stockMinQuantity":0,"stockPolicy":"CONTROLLED"}""").addHeader("Content-Type","application/json"))
-  applyPlannedProductEdit(
-   plan = ProductEditPlan(rename = false, offer = true),
-   rename = { api.renameProduct("9", RenamePosProductRequest("No")) },
-   offer = { api.updateProductOffer("9", UpdatePosProductOfferRequest(1800, "CONTROLLED")) },
-   persist = {},
-  )
+  val updated=api.updateProductOffer("9", UpdatePosProductOfferRequest(1800, "CONTROLLED", "Bebidas"))
+  Assert.assertEquals(1800L, updated.priceCentavos)
   Assert.assertEquals(1, server.requestCount)
   val recorded=server.takeRequest()
   Assert.assertEquals("PUT", recorded.method)
@@ -102,5 +73,18 @@ class DeviceApiMockWebServerTest {
   val body=recorded.body.readUtf8()
   Assert.assertTrue(body.contains("\"salePriceCentavos\":1800"))
   Assert.assertTrue(body.contains("\"stockPolicy\":\"CONTROLLED\""))
+  Assert.assertTrue(body.contains("\"saleCategory\":\"Bebidas\""))
+  Assert.assertFalse(body.contains("\"name\""))
+  Assert.assertFalse(body.contains("\"barcode\""))
+ }
+ @Test fun onlyCatalogWriteIsTheOfferEdit(){
+  val paths=DeviceApi::class.java.declaredMethods.flatMap { m -> m.annotations.mapNotNull { a -> a.annotationClass.java.methods.firstOrNull { it.name=="value" }?.invoke(a) as? String } }
+  Assert.assertEquals(listOf("api/v1/pos/sync/products/{itemId}/offer"), paths.filter { it.contains("products") })
+ }
+ @Test fun missingOfferMapsToSpanishCopy()=runBlocking{
+  server.enqueue(MockResponse().setResponseCode(404).setBody("""{"errorCode":"HEADQUARTER_ITEM_NOT_FOUND"}""").addHeader("Content-Type","application/json"))
+  val failure=runCatching { api.updateProductOffer("9", UpdatePosProductOfferRequest(1800, "NOT_CONTROLLED")) }.exceptionOrNull()!!
+  Assert.assertEquals("Este producto ya no tiene oferta en esta sede. Sincroniza el catálogo.", PosApiUserMessages.forOfferEdit(failure))
+  Assert.assertEquals(1, server.requestCount)
  }
 }

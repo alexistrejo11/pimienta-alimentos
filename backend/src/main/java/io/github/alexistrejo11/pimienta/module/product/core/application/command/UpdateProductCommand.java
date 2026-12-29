@@ -9,4 +9,17 @@ public record UpdateProductCommand(
     Unit unit,
     String barcode,
     Status status,
-    boolean trackStock) {}
+    boolean trackStock,
+    String sku) {
+
+  /** Update that keeps the current SKU. */
+  public UpdateProductCommand(
+      String name,
+      String description,
+      Unit unit,
+      String barcode,
+      Status status,
+      boolean trackStock) {
+    this(name, description, unit, barcode, status, trackStock, null);
+  }
+}

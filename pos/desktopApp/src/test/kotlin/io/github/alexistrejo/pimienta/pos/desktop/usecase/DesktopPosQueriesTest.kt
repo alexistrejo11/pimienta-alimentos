@@ -51,7 +51,7 @@ class DesktopPosQueriesTest {
     }
 
     @Test
-    fun saleCategoryNamesComeFromTheCurrentSiteOnly() = runBlocking {
+    fun storedSaleCategoriesComeFromTheCurrentSiteOnly() = runBlocking {
         fixture().use {
             it.seed()
             it.runner.write {
@@ -64,7 +64,8 @@ class DesktopPosQueriesTest {
                 )
             }
 
-            val names = DesktopPosQueries(it.db).saleCategoryNames()
+            val catalog = it.db.catalogDao()
+            val names = catalog.activeCategoriesForSite(catalog.currentSite()!!.id).map { c -> c.name }
 
             assertEquals(listOf("Bebidas", "Snacks"), names)
         }

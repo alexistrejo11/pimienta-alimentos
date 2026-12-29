@@ -12,22 +12,19 @@
     <div class="flex max-w-2xl flex-col gap-3 rounded-xl ui-panel p-4 text-sm">
       <p class="text-on-surface">
         Este artículo pertenece a un producto.
-        @if (isAdmin()) {
-          Su nombre se edita en Productos maestros.
-        } @else {
-          Su nombre se edita en Productos.
-        }
+        Su nombre se edita en la ficha del producto en Productos.
       </p>
       @if (isAdmin()) {
         <a
           [routerLink]="['/app/ops/productos-maestros', linkedProductId(), 'editar']"
           class="ui-btn ui-btn-primary w-fit"
         >
-          Ir a Productos maestros
+          Ir a la ficha del producto
         </a>
       } @else {
         <a
           routerLink="/app/ops/pos/catalogo"
+          [queryParams]="{ producto: linkedProductId() }"
           class="ui-btn ui-btn-primary w-fit"
         >
           Ir a Productos

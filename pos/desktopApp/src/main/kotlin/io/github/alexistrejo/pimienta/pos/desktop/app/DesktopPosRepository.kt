@@ -8,7 +8,6 @@ import io.github.alexistrejo.pimienta.pos.desktop.presentation.SaleOperations
 import io.github.alexistrejo.pimienta.pos.desktop.presentation.SetupOperations
 import io.github.alexistrejo.pimienta.pos.desktop.presentation.ShiftCloseOperations
 import io.github.alexistrejo.pimienta.pos.desktop.presentation.ShiftOpeningOperations
-import io.github.alexistrejo.pimienta.pos.desktop.usecase.DesktopCreateTrainingProduct
 import io.github.alexistrejo.pimienta.pos.desktop.usecase.DesktopPosQueries
 import io.github.alexistrejo.pimienta.pos.desktop.usecase.DesktopUpdateTrainingProduct
 import io.github.alexistrejo.pimienta.pos.domain.CartLine
@@ -37,7 +36,6 @@ class DesktopPosRepository(
 ) : SaleOperations, ShiftOpeningOperations, ShiftCloseOperations, ManagerOperations, DevicesOperations, SetupOperations {
     private val mode: RuntimeMode = operations.mode
     val queries = DesktopPosQueries(operations.runner.database)
-    private val createTrainingProductUseCase = DesktopCreateTrainingProduct(operations.runner, mode)
     private val updateTrainingProductUseCase = DesktopUpdateTrainingProduct(operations.runner, mode)
 
     override fun mode() = mode
@@ -74,7 +72,6 @@ class DesktopPosRepository(
     }
     override fun observeProducts(): Flow<List<Product>> = queries.observeProducts()
     override fun observePendingEvents(): Flow<Int> = queries.observePendingEvents()
-    override suspend fun saleCategoryNames(): List<String> = queries.saleCategoryNames()
     override suspend fun findProductByCode(code: String): Product? = queries.findProductByCode(code)
     override suspend fun pendingEvents(): Int = queries.pendingEvents()
     override suspend fun withdrawalDetails(shiftId: String): List<WithdrawalDetail> = queries.withdrawalDetails(shiftId)
@@ -87,22 +84,12 @@ class DesktopPosRepository(
     // Writes.
     override suspend fun authenticate(userId: String, pin: String): Boolean = operations.authenticate(userId, pin)
 
-    override suspend fun createTrainingProduct(
-        name: String,
-        salePriceCentavos: Long,
-        saleCategory: String,
-        barcode: String?,
-        controlledStock: Boolean,
-    ): Result<Product> = createTrainingProductUseCase(name, salePriceCentavos, saleCategory, barcode, controlledStock)
-
     override suspend fun updateTrainingProduct(
         product: Product,
-        name: String,
         salePriceCentavos: Long,
         controlledStock: Boolean,
-        barcode: String?,
         saleCategory: String,
-    ): Result<Product> = updateTrainingProductUseCase(product, name, salePriceCentavos, controlledStock, barcode, saleCategory)
+    ): Result<Product> = updateTrainingProductUseCase(product, salePriceCentavos, controlledStock, saleCategory)
 
     override suspend fun openShift(userId: String, openingCashCentavos: Long): Shift? =
         operations.openShift(userId, openingCashCentavos)

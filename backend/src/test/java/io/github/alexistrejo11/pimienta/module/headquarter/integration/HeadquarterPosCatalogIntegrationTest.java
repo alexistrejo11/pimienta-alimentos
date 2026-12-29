@@ -1,7 +1,9 @@
 package io.github.alexistrejo11.pimienta.module.headquarter.integration;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -13,6 +15,7 @@ import io.github.alexistrejo11.pimienta.module.account.user.core.domain.enums.Ac
 import io.github.alexistrejo11.pimienta.module.account.user.core.domain.enums.Role;
 import io.github.alexistrejo11.pimienta.module.account.user.infrastructure.adapter.out.persistence.UserJpaEntity;
 import io.github.alexistrejo11.pimienta.module.account.user.infrastructure.adapter.out.persistence.UserJpaRepository;
+import io.github.alexistrejo11.pimienta.module.pos.infrastructure.adapter.outbound.persistence.repository.PosChangeLogSpringDataRepository;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -25,6 +28,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
@@ -36,6 +40,8 @@ class HeadquarterPosCatalogIntegrationTest {
   @Autowired private MockMvc mockMvc;
 
   @Autowired private UserJpaRepository userJpaRepository;
+
+  @Autowired private PosChangeLogSpringDataRepository changeLogRepository;
 
   @Test
   void posSettings_withoutToken_returns401() throws Exception {
@@ -316,6 +322,111 @@ class HeadquarterPosCatalogIntegrationTest {
   }
 
   @Test
+  void posCatalog_retiredOffer_isVisibleOnlyWhenRequested() throws Exception {
+    String token = obtainAccessToken();
+    long hqId = createHeadquarter(token, "RETIRED-HQ-" + UUID.randomUUID());
+    long productId = createProduct(token, "Cafe de olla", null, true);
+    String catalogBody =
+        """
+        {"saleCategory":"BEVERAGE","salePrice":18.00,"available":true,"stockPolicy":"CONTROLLED"}
+        """;
+
+    mockMvc
+        .perform(
+            AccountTestRequests.putJsonBearer(
+                "/api/v1/headquarters/" + hqId + "/pos-catalog/" + productId, token, catalogBody))
+        .andExpect(status().isOk());
+
+    mockMvc
+        .perform(AccountTestRequests.deleteBearer(
+            "/api/v1/headquarters/" + hqId + "/pos-catalog/" + productId, token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.deletedAt").isNotEmpty());
+
+    mockMvc
+        .perform(
+            AccountTestRequests.getBearer(
+                "/api/v1/headquarters/" + hqId + "/pos-catalog/" + productId, token))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.errorCode").value("HEADQUARTER_ITEM_NOT_FOUND"));
+
+    mockMvc
+        .perform(
+            AccountTestRequests.getBearer(
+                "/api/v1/headquarters/"
+                    + hqId
+                    + "/pos-catalog/"
+                    + productId
+                    + "?includeRetired=true",
+                token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.productId").value(productId))
+        .andExpect(jsonPath("$.salePrice").value(18.00))
+        .andExpect(jsonPath("$.deletedAt").isNotEmpty());
+
+    mockMvc
+        .perform(
+            AccountTestRequests.getBearer(
+                "/api/v1/headquarters/" + hqId + "/pos-catalog/retired", token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(1)))
+        .andExpect(jsonPath("$[0].productId").value(productId))
+        .andExpect(jsonPath("$[0].deletedAt").isNotEmpty());
+
+    mockMvc
+        .perform(
+            AccountTestRequests.getBearer(
+                "/api/v1/headquarters/" + hqId + "/pos-catalog?page=0&size=20", token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.items", hasSize(0)));
+
+    mockMvc
+        .perform(
+            AccountTestRequests.putJsonBearer(
+                "/api/v1/headquarters/" + hqId + "/pos-catalog/" + productId, token, catalogBody))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.deletedAt").value(nullValue()));
+
+    mockMvc
+        .perform(
+            AccountTestRequests.getBearer(
+                "/api/v1/headquarters/"
+                    + hqId
+                    + "/pos-catalog/"
+                    + productId
+                    + "?includeRetired=true",
+                token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.deletedAt").value(nullValue()));
+
+    mockMvc
+        .perform(
+            AccountTestRequests.getBearer(
+                "/api/v1/headquarters/" + hqId + "/pos-catalog/retired", token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(0)));
+  }
+
+  @Test
+  void posCatalog_retiredOffer_neverOffered_returns404() throws Exception {
+    String token = obtainAccessToken();
+    long hqId = createHeadquarter(token, "NEVER-HQ-" + UUID.randomUUID());
+    long productId = createProduct(token, "Agua", null, true);
+
+    mockMvc
+        .perform(
+            AccountTestRequests.getBearer(
+                "/api/v1/headquarters/"
+                    + hqId
+                    + "/pos-catalog/"
+                    + productId
+                    + "?includeRetired=true",
+                token))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.errorCode").value("HEADQUARTER_ITEM_NOT_FOUND"));
+  }
+
+  @Test
   void posCatalog_controlledWithoutStock_returns409() throws Exception {
     String token = obtainAccessToken();
     long hqId = createHeadquarter(token, "NO-STOCK-" + UUID.randomUUID());
@@ -352,6 +463,146 @@ class HeadquarterPosCatalogIntegrationTest {
                 .header("Authorization", "Bearer " + token))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.errorCode").value("PRODUCT_BARCODE_ALREADY_EXISTS"));
+  }
+
+  @Test
+  void productSku_omittedKeepsValue_blankAndReservedAreRejected() throws Exception {
+    String token = obtainAccessToken();
+    long id = createProduct(token, "SKU keep", "BAR-" + UUID.randomUUID(), false);
+    String original = skuOf(token, id);
+
+    mockMvc
+        .perform(updateProductRequest(token, id, "SKU keep", null, null))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.sku").value(original));
+
+    mockMvc
+        .perform(updateProductRequest(token, id, "SKU keep", null, original))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.sku").value(original));
+
+    mockMvc
+        .perform(updateProductRequest(token, id, "SKU keep", null, "  "))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"));
+
+    mockMvc
+        .perform(updateProductRequest(token, id, "SKU keep", null, "caf-999999"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errorCode").value("PRODUCT_SKU_RESERVED"));
+  }
+
+  @Test
+  void productSku_duplicateAndBarcodeCross_return409() throws Exception {
+    String token = obtainAccessToken();
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    long a = createProduct(token, "Cruzado A", "BAR-A-" + suffix, false);
+    long b = createProduct(token, "Cruzado B", "BAR-B-" + suffix, false);
+    String custom = "MENU-" + suffix;
+    mockMvc
+        .perform(updateProductRequest(token, a, "Cruzado A", "BAR-A-" + suffix, custom))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.sku").value(custom));
+
+    mockMvc
+        .perform(updateProductRequest(token, b, "Cruzado B", "BAR-B-" + suffix, custom.toLowerCase()))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.errorCode").value("PRODUCT_SKU_ALREADY_EXISTS"));
+
+    mockMvc
+        .perform(updateProductRequest(token, b, "Cruzado B", "BAR-B-" + suffix, "BAR-A-" + suffix))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.errorCode").value("PRODUCT_SKU_ALREADY_EXISTS"));
+
+    mockMvc
+        .perform(updateProductRequest(token, b, "Cruzado B", custom, null))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.errorCode").value("PRODUCT_BARCODE_ALREADY_EXISTS"));
+
+    mockMvc
+        .perform(
+            AccountTestRequests.postJson("/api/v1/products", productJson("Cruzado C", custom, false))
+                .header("Authorization", "Bearer " + token))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.errorCode").value("PRODUCT_BARCODE_ALREADY_EXISTS"));
+  }
+
+  @Test
+  void productSku_changePublishesToEverySedeWithoutChangingOffers() throws Exception {
+    String token = obtainAccessToken();
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    long hqA = createHeadquarter(token, "SKU-A-" + suffix);
+    long hqB = createHeadquarter(token, "SKU-B-" + suffix);
+    long id = createProduct(token, "Tamal", "BAR-" + suffix, false);
+    long offerA = putOffer(token, hqA, id, "18.00");
+    long offerB = putOffer(token, hqB, id, "22.00");
+    long beforeA = changeLogRepository.findFirstByHeadquarterIdOrderBySequenceDesc(hqA).orElseThrow().getSequence();
+    long beforeB = changeLogRepository.findFirstByHeadquarterIdOrderBySequenceDesc(hqB).orElseThrow().getSequence();
+
+    String next = "TAMAL-" + suffix;
+    mockMvc
+        .perform(updateProductRequest(token, id, "Tamal", "BAR-" + suffix, next))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(id))
+        .andExpect(jsonPath("$.sku").value(next));
+
+    assertLatestChange(hqA, beforeA, id);
+    assertLatestChange(hqB, beforeB, id);
+    mockMvc
+        .perform(AccountTestRequests.getBearer("/api/v1/headquarters/" + hqB + "/pos-catalog/" + id, token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(offerB))
+        .andExpect(jsonPath("$.productSku").value(next))
+        .andExpect(jsonPath("$.salePrice").value(22.00));
+    mockMvc
+        .perform(AccountTestRequests.getBearer("/api/v1/headquarters/" + hqA + "/pos-catalog/" + id, token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(offerA))
+        .andExpect(jsonPath("$.salePrice").value(18.00));
+  }
+
+  private void assertLatestChange(long hqId, long previous, long productId) {
+    var latest = changeLogRepository.findFirstByHeadquarterIdOrderBySequenceDesc(hqId).orElseThrow();
+    assertThat(latest.getSequence()).isGreaterThan(previous);
+    assertThat(latest.getEntityType()).isEqualTo("CATALOG_ITEM");
+    assertThat(latest.getEntityId()).isEqualTo(String.valueOf(productId));
+  }
+
+  private long putOffer(String token, long hqId, long productId, String price) throws Exception {
+    String body =
+        """
+        {"saleCategory": "Antojitos", "salePrice": %s, "available": true, "stockPolicy": "NOT_CONTROLLED"}
+        """
+            .formatted(price);
+    MvcResult r =
+        mockMvc
+            .perform(
+                AccountTestRequests.putJsonBearer(
+                    "/api/v1/headquarters/" + hqId + "/pos-catalog/" + productId, token, body))
+            .andExpect(status().isOk())
+            .andReturn();
+    return extractLongId(r.getResponse().getContentAsString(), "$.id");
+  }
+
+  private String skuOf(String token, long id) throws Exception {
+    MvcResult r =
+        mockMvc
+            .perform(AccountTestRequests.getBearer("/api/v1/products/" + id, token))
+            .andExpect(status().isOk())
+            .andReturn();
+    return JsonPath.read(r.getResponse().getContentAsString(), "$.sku");
+  }
+
+  private static RequestBuilder updateProductRequest(
+      String token, long id, String name, String barcode, String sku) {
+    String barcodeField = barcode == null ? "" : ", \"barcode\": \"%s\"".formatted(barcode);
+    String skuField = sku == null ? "" : ", \"sku\": \"%s\"".formatted(sku);
+    String body =
+        """
+        {"name": "%s", "unit": "PIECE", "status": "ACTIVE", "trackStock": false%s%s}
+        """
+            .formatted(name, barcodeField, skuField);
+    return AccountTestRequests.putJsonBearer("/api/v1/products/" + id, token, body);
   }
 
   private long createHeadquarter(String token, String name) throws Exception {

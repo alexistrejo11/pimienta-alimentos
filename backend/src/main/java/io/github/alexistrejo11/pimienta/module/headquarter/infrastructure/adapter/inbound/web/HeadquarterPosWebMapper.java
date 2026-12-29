@@ -65,6 +65,7 @@ public final class HeadquarterPosWebMapper {
         item.getStockPolicy(),
         item.getCreatedAt(),
         item.getUpdatedAt(),
+        item.getDeletedAt(),
         item.getVersion());
   }
 
@@ -82,6 +83,7 @@ public final class HeadquarterPosWebMapper {
         row.getStockPolicy(),
         row.getCreatedAt(),
         row.getUpdatedAt(),
+        row.getDeletedAt(),
         row.getVersion());
   }
 }

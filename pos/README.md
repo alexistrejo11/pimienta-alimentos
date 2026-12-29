@@ -21,9 +21,9 @@ clients sharing domain rules, hardware contracts, and sync protocol:
 
 ## Status
 
-- **Android (`:app`):** Version `1.2.2` (`versionCode` 17). Signed release APKs
+- **Android (`:app`):** Version `1.2.3` (`versionCode` 18). Signed release APKs
   are published to S3 by GitHub Actions after merges to `main`.
-- **Desktop (`:desktopApp`):** Version `1.0.0` (`desktopVersionCode` 1). Feature-
+- **Desktop (`:desktopApp`):** Version `1.0.1` (`desktopVersionCode` 2). Feature-
   and UI-complete port of Mobile; Linux `.deb` packages publish to S3 after
   merges to `main`. Pending manual QA and real-hardware validation
   (Linux/Windows, POS-5890A, DPAPI/libsecret).

@@ -13,14 +13,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import io.github.alexistrejo.pimienta.pos.domain.*
 
-// Captures price for an unknown barcode without creating a catalog product by default.
+// Captures price for an unknown barcode without creating a catalog product.
 @Composable
 internal fun PendingCatalogDialog(
     barcode: String,
     openAmountAvailable: Boolean = false,
     onDismiss: () -> Unit,
     onConfirm: (Long) -> Unit,
-    onSaveToCatalog: () -> Unit = {},
     onOpenAmount: () -> Unit = {},
 ) {
     var amount by remember { mutableStateOf("") }
@@ -48,7 +47,7 @@ internal fun PendingCatalogDialog(
                 Text("Código escaneado", style = MaterialTheme.typography.labelLarge)
                 Text(barcode, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Cobra esta venta con el importe, o guarda el producto si ya conoces el nombre.",
+                    "Cobra esta venta con el importe. Para agregarlo al catálogo usa la Web Central.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text("Importe", style = MaterialTheme.typography.labelLarge)
@@ -58,7 +57,6 @@ internal fun PendingCatalogDialog(
                     PosButton("Cancelar", onDismiss, modifier = Modifier.weight(1f))
                     PosButton("Agregar a esta venta", ::submit, primary = true, modifier = Modifier.weight(1f))
                 }
-                PosButton("Guardar en catálogo", onSaveToCatalog, modifier = Modifier.fillMaxWidth())
                 if (openAmountAvailable) {
                     PosButton("Usar Monto abierto", onOpenAmount, modifier = Modifier.fillMaxWidth())
                 }

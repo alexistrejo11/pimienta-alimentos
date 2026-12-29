@@ -16,8 +16,7 @@ interface DeviceApi {
     @GET("api/v1/pos/sync/bootstrap") suspend fun bootstrap(): BootstrapResponse
     @GET("api/v1/pos/sync/changes") suspend fun changes(@Query("cursor") cursor: String): ChangesResponse
     @POST("api/v1/pos/sync/events") suspend fun events(@Body body: EventsRequest): EventsResponse
-    @POST("api/v1/pos/sync/products") suspend fun createProduct(@Body body: CreatePosProductRequest): ProductDto
-    @PUT("api/v1/pos/sync/products/{itemId}") suspend fun renameProduct(@Path("itemId") itemId: String, @Body body: RenamePosProductRequest): ProductDto
+    // Only catalog write a device has: edits an existing offer of its own sede.
     @PUT("api/v1/pos/sync/products/{itemId}/offer") suspend fun updateProductOffer(@Path("itemId") itemId: String, @Body body: UpdatePosProductOfferRequest): ProductDto
     @POST("api/v1/pos/telemetry/events") suspend fun telemetry(@Body body: TelemetryBatchRequest): TelemetryAcceptedResponse
 }

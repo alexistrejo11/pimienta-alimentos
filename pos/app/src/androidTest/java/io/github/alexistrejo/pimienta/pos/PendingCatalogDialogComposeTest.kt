@@ -28,7 +28,6 @@ class PendingCatalogDialogComposeTest {
                     barcode = "750111",
                     onDismiss = {},
                     onConfirm = { added = it },
-                    onSaveToCatalog = {},
                 )
             }
         }
@@ -40,19 +39,21 @@ class PendingCatalogDialogComposeTest {
     }
 
     @Test
-    fun secondaryActionOpensCatalogSave() {
-        var save = false
+    fun offersOpenAmountButNoCatalogSave() {
+        var openAmount = false
         composeRule.setContent {
             PosTheme(darkTheme = true) {
                 PendingCatalogDialog(
                     barcode = "750111",
+                    openAmountAvailable = true,
                     onDismiss = {},
                     onConfirm = {},
-                    onSaveToCatalog = { save = true },
+                    onOpenAmount = { openAmount = true },
                 )
             }
         }
-        composeRule.onNodeWithText("Guardar en catálogo").performClick()
-        assertTrue(save)
+        composeRule.onNodeWithText("Guardar en catálogo").assertDoesNotExist()
+        composeRule.onNodeWithText("Usar Monto abierto").performClick()
+        assertTrue(openAmount)
     }
 }

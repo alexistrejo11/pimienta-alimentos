@@ -41,6 +41,7 @@ POS Desktop (`:desktopApp` + `:desktop-data`) es un **port funcional y de UI** d
   - **Cola del sistema** (`SpoolerPrintTransport`, `javax.print` / CUPS raw en Linux o driver en Windows).
   - **Puerto directo** (`DevicePortPrintTransport`, `/dev/usb/lp*`, `/dev/ttyUSB*`, `/dev/ttyACM*`, `/dev/rfcomm*` en Linux y `COMn` en Windows) con timeout de escritura de 10 s.
 - **Lector HID:** `DesktopHidBarcodeScanner` captura ráfagas de teclado en `onPreviewKeyEvent` de la ventana.
+- **Teclado en numpads:** `NumpadKeyboardRouter` recibe en ese mismo `onPreviewKeyEvent` las teclas que el lector no consume y las envía al numpad superior (un diálogo gana sobre la pantalla de fondo). Los diálogos sin numpad que pueden cubrir uno llaman a `BlockNumpadKeyboard()`; los campos de texto reservan el teclado mediante `rememberForceSoftKeyboardInteractionSource()`.
 
 ## Ciclo de vida del proceso y empaquetado
 

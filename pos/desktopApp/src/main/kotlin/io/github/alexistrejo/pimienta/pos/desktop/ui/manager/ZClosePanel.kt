@@ -254,7 +254,7 @@ private fun ZCloseDialog(
                             "Captura el efectivo físico en cajón. No se muestra el monto esperado ni la diferencia.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Numpad(ui.count, holder::setCount, decimal = true)
+                        Numpad(ui.count, holder::setCount, decimal = true, keyboardEnabled = !ui.working)
                         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PosButton("Cancelar", onDismiss, modifier = Modifier.weight(1f))

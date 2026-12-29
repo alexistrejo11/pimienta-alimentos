@@ -83,7 +83,6 @@ internal fun Sale(
     }
     // Re-read after leaving the manager panel, where Configuración can change it.
     LaunchedEffect(holder, managerId) { holder.refreshDisplaySettings() }
-    LaunchedEffect(holder, products) { holder.loadCategories(products) }
 
     // Drops products that have their own barcode so the grid keeps tap-only items.
     val visibleProductsForCategories = remember(products, hideBarcodedProducts, search) {
@@ -165,10 +164,8 @@ internal fun Sale(
                 printerAlert = printerAlert,
                 scannerLabel = "Lector HID",
                 deviceVisibleCode = ui.deviceVisibleCode,
-                onCreateProduct = { holder.requestCreateProduct() },
                 onSyncNow = holder::syncCatalogNow,
                 syncBusy = ui.syncBusy,
-                createProductEnabled = !ui.createProductBusy,
                 reprintBusy = ui.reprintBusy,
                 onReprintLastTicket = holder::reprintLastTicket,
                 onDiscount = { discountRequested = true },
@@ -203,19 +200,7 @@ internal fun Sale(
                     openAmountAvailable = openAmountAllowed,
                     onDismiss = holder::dismissPendingCatalog,
                     onConfirm = { holder.addPendingCatalogLine(barcode, it) },
-                    onSaveToCatalog = { holder.requestCreateProduct(lockedBarcode = barcode) },
                     onOpenAmount = holder::openOpenAmount,
-                )
-            }
-            if (ui.createProductRequested) {
-                CreatePosProductDialog(
-                    categories = ui.saleCategories,
-                    lockedBarcode = ui.createProductLockedBarcode,
-                    sandbox = ui.training,
-                    busy = ui.createProductBusy,
-                    error = ui.createProductError,
-                    onDismiss = holder::dismissCreateProduct,
-                    onSubmit = holder::createProduct,
                 )
             }
             if (ui.openAmountRequested) {

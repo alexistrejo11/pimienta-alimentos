@@ -41,23 +41,12 @@ private class AndroidRemoteOperations(private val app: PosApplication) : RemoteO
 
     override suspend fun syncNow(): String = runForegroundSync(app)
 
-    override suspend fun createProduct(
-        name: String,
-        salePriceCentavos: Long,
-        saleCategory: String,
-        barcode: String?,
-        createdByOperatorId: Long?,
-        controlledStock: Boolean,
-    ): Result<Product> = provisioning.createProduct(name, salePriceCentavos, saleCategory, barcode, createdByOperatorId, controlledStock)
-
     override suspend fun updateProduct(
         product: Product,
-        name: String,
         salePriceCentavos: Long,
         controlledStock: Boolean,
-        barcode: String?,
         saleCategory: String,
-    ): Result<Product> = provisioning.updateProduct(product, name, salePriceCentavos, controlledStock, barcode, saleCategory)
+    ): Result<Product> = provisioning.updateProduct(product, salePriceCentavos, controlledStock, saleCategory)
 
     override fun pendingDeviceName(): String? = provisioning.pendingDeviceName()
 

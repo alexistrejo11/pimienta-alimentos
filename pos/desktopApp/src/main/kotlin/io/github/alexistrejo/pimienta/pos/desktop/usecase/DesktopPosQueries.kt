@@ -17,7 +17,6 @@ import io.github.alexistrejo.pimienta.pos.domain.SyncStatus
 import io.github.alexistrejo.pimienta.pos.domain.TopProductSummary
 import io.github.alexistrejo.pimienta.pos.domain.UnusualChangeWarning
 import io.github.alexistrejo.pimienta.pos.domain.WithdrawalDetail
-import io.github.alexistrejo.pimienta.pos.domain.sortedCategoryNames
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
@@ -46,11 +45,6 @@ class DesktopPosQueries(private val database: DesktopPosDatabase) {
     // Effective site thresholds from the cached policy; null when the site disabled the warning.
     suspend fun highSaleWarningCentavos(): Long? = HighSaleWarning.thresholdCentavos(policy())
     suspend fun highChangeWarningCentavos(): Long? = UnusualChangeWarning.thresholdCentavos(policy())
-
-    suspend fun saleCategoryNames(): List<String> {
-        val siteId = database.catalogDao().currentSite()?.id ?: return emptyList()
-        return sortedCategoryNames(database.catalogDao().activeCategoriesForSite(siteId).map { it.name })
-    }
 
     // Shift history, withdrawals, blind counts, Corte Z and print queue.
     suspend fun salesForShift(shiftId: String): List<Sale> = database.operationsDao().listSalesByShift(shiftId).map { it.toDomain() }

@@ -11,6 +11,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
 
@@ -89,9 +91,15 @@ fun PosTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
 }
 
 // Pimienta logo, the same PNG as Mobile's R.drawable.logo (copied by Gradle).
-val PosLogo: ImageBitmap by lazy {
-    val bytes = requireNotNull(object {}.javaClass.getResourceAsStream("/logo.png")) { "Missing logo.png" }.use { it.readBytes() }
-    org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
+val PosLogo: ImageBitmap by lazy { loadBundledImage("logo.png") }
+
+// Square Pimienta icon for the window and taskbar; replaces the default Java icon.
+val PosAppIcon: Painter by lazy { BitmapPainter(loadBundledImage("app-icon.png")) }
+
+// Decodes a PNG that Gradle copies into the Desktop resources.
+private fun loadBundledImage(name: String): ImageBitmap {
+    val bytes = requireNotNull(object {}.javaClass.getResourceAsStream("/$name")) { "Missing $name" }.use { it.readBytes() }
+    return org.jetbrains.skia.Image.makeFromEncoded(bytes).toComposeImageBitmap()
 }
 
 // Draws the bundled logo where Mobile uses painterResource(R.drawable.logo).

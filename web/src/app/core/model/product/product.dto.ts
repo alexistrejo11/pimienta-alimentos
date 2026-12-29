@@ -32,6 +32,8 @@ export interface ProductUpdateRequest {
   barcode?: string;
   status: ProductStatus;
   trackStock: boolean;
+  /** Omit to keep the current SKU. */
+  sku?: string;
 }
 
 export interface ProductSearchParams {
